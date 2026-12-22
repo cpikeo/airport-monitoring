@@ -1,3 +1,4 @@
+import { Select } from './Select';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Checkbox from '@radix-ui/react-checkbox';
 import * as Popover from '@radix-ui/react-popover';
@@ -220,13 +221,21 @@ export function DataView<T>({
 
     if (viewMode === 'card' && sortableColumns.length > 0) {
       return (
-        <label className="inline-flex items-center gap-1.5 text-[#5A6578]">
+        <div className="inline-flex items-center gap-1.5 text-[#5A6578]">
           <span>排序</span>
-          <select
+          <Select
+            size="sm"
+            className="w-[168px]"
             aria-label="卡片排序字段"
             value={sortState ? `${sortState.key}:${sortState.dir}` : 'default'}
-            onChange={(e) => {
-              const v = e.target.value;
+            options={[
+              { value: 'default', label: '默认顺序' },
+              ...sortableColumns.flatMap((col) => [
+                { value: `${col.key}:desc`, label: `${col.title} 降序` },
+                { value: `${col.key}:asc`, label: `${col.title} 升序` },
+              ]),
+            ]}
+            onChange={(v) => {
               if (v === 'default') {
                 setSortState(null);
               } else {
@@ -235,17 +244,8 @@ export function DataView<T>({
               }
               setPage(1);
             }}
-            className="h-7 px-2 rounded-[6px] border border-[#D6D2C8] bg-white text-[12px] text-[#141F33] hover:border-[#C7C2B6] focus:border-[#2457B8] focus:outline-none transition-colors"
-          >
-            <option value="default">默认顺序</option>
-            {sortableColumns.map((col) => (
-              <React.Fragment key={col.key}>
-                <option value={`${col.key}:desc`}>{col.title} 降序</option>
-                <option value={`${col.key}:asc`}>{col.title} 升序</option>
-              </React.Fragment>
-            ))}
-          </select>
-        </label>
+          />
+        </div>
       );
     }
 

@@ -9,15 +9,16 @@ import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/co
 import { EChart } from '../../components/common/EChart';
 import { Button } from '../../components/common/Button';
 import { computeEventHistogram } from '../../services/domainLogic';
+import { compareAlertPriority, isAlertClosed } from '../../services/alertRules';
 import { AirportSchematicMap } from './AirportSchematicMap';
 
 type TimeRange = '6小时' | '12小时' | '24小时';
 const WINDOW_HOURS: Record<TimeRange, number> = { '6小时': 6, '12小时': 12, '24小时': 24 };
 
 const SEVERITY_COLOR: Record<string, string> = {
-  严重: '#C13A3A',
-  预警: '#B97A16',
-  提示: '#4C77A3',
+  高风险: '#C13A3A',
+  中风险: '#B97A16',
+  低风险: '#4C77A3',
 };
 
 const FONT_FAMILY = 'IBM Plex Sans, Noto Sans SC, sans-serif';
@@ -75,10 +76,10 @@ export const DashboardView: React.FC = () => {
   const [timeRange, setTimeRange] = useState<TimeRange>('24小时');
 
   const activeAlerts = useMemo(
-    () => state.alerts.filter((a) => a.status === '待确认' || a.status === '处理中'),
+    () => state.alerts.filter((a) => !isAlertClosed(a.status)),
     [state.alerts]
   );
-  const openAlertCount = useMemo(() => state.alerts.filter((a) => a.status !== '已关闭').length, [state.alerts]);
+  const openAlertCount = activeAlerts.length;
 
   const pendingAuthCount = useMemo(
     () => state.authorizations.filter((a) => a.status === '待审批').length,
@@ -108,10 +109,7 @@ export const DashboardView: React.FC = () => {
   }, [state.inspections]);
 
   const sortedQueue = useMemo(() => {
-    const rank: Record<string, number> = { 严重: 0, 预警: 1, 提示: 2 };
-    return [...activeAlerts].sort(
-      (a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || b.triggeredAt.localeCompare(a.triggeredAt)
-    );
+    return [...activeAlerts].sort(compareAlertPriority);
   }, [activeAlerts]);
 
   // 历史统计：按小时汇总真实进出登记与告警触发（与上方实时态势分开口径），不含任何模拟数据。
@@ -177,12 +175,12 @@ export const DashboardView: React.FC = () => {
     () =>
       state.zones.map((zone) => {
         const open = activeAlerts.filter((a) => a.zoneId === zone.id);
-        const level = open.some((a) => a.severity === '严重')
-          ? '严重'
-          : open.some((a) => a.severity === '预警')
-            ? '预警'
+        const level = open.some((a) => a.risk.level === '高')
+          ? '高风险'
+          : open.some((a) => a.risk.level === '中')
+            ? '中风险'
             : open.length > 0
-              ? '提示'
+              ? '低风险'
               : '正常';
         return {
           id: zone.id,
@@ -205,7 +203,7 @@ export const DashboardView: React.FC = () => {
 
   const workflowCounts = useMemo(
     () =>
-      (['待确认', '处理中', '已处置', '已关闭'] as const).map((status) => ({
+      (['待核实', '已确认', '处置中', '待复核'] as const).map((status) => ({
         status,
         count: state.alerts.filter((a) => a.status === status).length,
       })),
@@ -262,9 +260,9 @@ export const DashboardView: React.FC = () => {
           foot={
             severityTotal > 0 ? (
               <span className="flex items-center gap-3">
-                <span style={{ color: SEVERITY_COLOR['严重'] }}>严重 {metrics.criticalAlertsCount}</span>
-                <span style={{ color: SEVERITY_COLOR['预警'] }}>预警 {metrics.warningAlertsCount}</span>
-                <span style={{ color: SEVERITY_COLOR['提示'] }}>提示 {metrics.infoAlertsCount}</span>
+                <span style={{ color: SEVERITY_COLOR['高风险'] }}>高风险 {metrics.criticalAlertsCount}</span>
+                <span style={{ color: SEVERITY_COLOR['中风险'] }}>中风险 {metrics.warningAlertsCount}</span>
+                <span style={{ color: SEVERITY_COLOR['低风险'] }}>低风险 {metrics.infoAlertsCount}</span>
               </span>
             ) : (
               '当前无未闭环告警'
@@ -421,11 +419,11 @@ export const DashboardView: React.FC = () => {
                     <span
                       aria-hidden="true"
                       className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r"
-                      style={{ background: SEVERITY_COLOR[alert.severity] ?? '#C7C2B6' }}
+                      style={{ background: SEVERITY_COLOR[`${alert.risk.level}风险`] ?? '#C7C2B6' }}
                     />
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2 min-w-0">
-                        <StatusTag label={alert.severity} tone={mapStatusToTone(alert.severity)} />
+                        <StatusTag label={`${alert.risk.level}风险`} tone={mapStatusToTone(`${alert.risk.level}风险`)} />
                         <span className="text-[13px] font-semibold text-[#141F33] truncate">{alert.title}</span>
                       </div>
                       <span className="font-mono-data text-[11.5px] text-[#828B9B] shrink-0 pt-0.5">
@@ -449,7 +447,7 @@ export const DashboardView: React.FC = () => {
             </ul>
           )}
           <div className="mt-auto shrink-0 border-t border-[#EBE8E1] px-4 py-2.5 bg-[#FAF9F6] rounded-b-[8px]">
-            <div className="text-[11.5px] font-medium text-[#828B9B] mb-1.5">处置闭环 · 全部告警</div>
+            <div className="text-[11.5px] font-medium text-[#828B9B] mb-1.5">处置流程 · 未闭环告警</div>
             <ol className="flex items-center gap-1.5">
               {workflowCounts.map((w, i) => (
                 <li key={w.status} className="flex items-center gap-1.5 flex-1 min-w-0">
@@ -527,14 +525,14 @@ export const DashboardView: React.FC = () => {
             </ul>
           )}
           <div className="mt-auto pt-2.5 border-t border-[#EBE8E1] flex items-center gap-4 text-[12px] text-[#5A6578]">
-            {(['严重', '预警', '提示'] as const).map((sev) => (
+            {(['高风险', '中风险', '低风险'] as const).map((sev) => (
               <span key={sev} className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full" style={{ background: SEVERITY_COLOR[sev] }} />
                 {sev}
                 <span className="font-mono-data text-[#141F33] font-semibold">
-                  {sev === '严重'
+                  {sev === '高风险'
                     ? metrics.criticalAlertsCount
-                    : sev === '预警'
+                    : sev === '中风险'
                       ? metrics.warningAlertsCount
                       : metrics.infoAlertsCount}
                 </span>

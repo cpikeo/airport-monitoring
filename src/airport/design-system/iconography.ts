@@ -455,6 +455,7 @@ export function getOperationalStatusMeta(
       };
     case '运行中':
     case '执行中':
+    case '处置中':
     case '已发放':
       return {
         icon: 'activity',
@@ -479,6 +480,7 @@ export function getOperationalStatusMeta(
       };
     case '待审批':
     case '待确认':
+    case '待核实':
     case '待整改':
     case '待复核':
     case '处理中':
@@ -492,6 +494,33 @@ export function getOperationalStatusMeta(
         tooltip: tooltipOverride || `需关注状态：${status}`,
         tone: 'warning',
         emphasis: 'warning',
+      };
+    case '已确认':
+      return {
+        icon: 'checkCircle',
+        label: status,
+        tooltip: tooltipOverride || '事件已核实属实，待派发处置',
+        tone: 'primary',
+        emphasis: 'calm',
+      };
+    case '误报':
+    case '已排除':
+      return {
+        icon: 'circleSlash',
+        label: status,
+        tooltip: tooltipOverride || (status === '误报' ? '判定为误报，事件已结束' : '事件已排除，无需处置'),
+        tone: 'neutral',
+        emphasis: 'calm',
+      };
+    case '高风险':
+    case '中风险':
+    case '低风险':
+      return {
+        icon: status === '高风险' ? 'alertTriangle' : status === '中风险' ? 'alertCircle' : 'info',
+        label: status,
+        tooltip: tooltipOverride || `${status}：依据风险研判规则得出（规则待运行部门确认）`,
+        tone: status === '高风险' ? 'danger' : status === '中风险' ? 'warning' : 'info',
+        emphasis: status === '高风险' ? 'critical' : 'warning',
       };
     case '预警':
       return {

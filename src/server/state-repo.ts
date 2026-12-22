@@ -22,7 +22,10 @@ function seedRows() {
 /** 首次访问时写入演示种子数据（幂等，使用事务级咨询锁防并发重复） */
 export async function ensureSeeded(): Promise<void> {
   const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(entities);
-  if (count > 0) return;
+  if (count > 0) {
+    await migrateLegacyAlerts();
+    return;
+  }
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${SEED_LOCK})`);
     const [{ count: again }] = await tx.select({ count: sql<number>`count(*)::int` }).from(entities);
@@ -35,6 +38,45 @@ export async function ensureSeeded(): Promise<void> {
       .insert(appMeta)
       .values({ key: VERSION_KEY, value: "1" })
       .onConflictDoNothing();
+  });
+}
+
+/**
+ * 旧版告警（单一泛化模型：severity / 待确认 / 处理中…）→ 新版空地双体系。
+ * 旧数据无法无损映射（缺少分类、证据、研判因子），因此整体替换为新版演示数据；
+ * 同时补齐「告警复核与关闭」权限点，并授予已拥有「告警核实与处置」的内置运行角色。
+ */
+async function migrateLegacyAlerts(): Promise<void> {
+  const legacy = await db.execute(
+    sql`select 1 from entities where collection = 'alerts' and data->>'domain' is null limit 1`,
+  );
+  if (legacy.rows.length === 0) return;
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${SEED_LOCK})`);
+    const again = await tx.execute(
+      sql`select 1 from entities where collection = 'alerts' and data->>'domain' is null limit 1`,
+    );
+    if (again.rows.length === 0) return;
+    await tx.delete(entities).where(eq(entities.collection, "alerts"));
+    const alerts = INITIAL_AIRPORT_STATE.alerts as unknown as Row[];
+    await tx.insert(entities).values(
+      alerts.map((item, index) => ({ collection: "alerts", id: item.id, data: item, sortOrder: index * 10, updatedBy: "migration" })),
+    );
+    const perm = (INITIAL_AIRPORT_STATE.permissions as unknown as Row[]).find((p) => p.code === "action:alert-review");
+    if (perm) {
+      await tx
+        .insert(entities)
+        .values({ collection: "permissions", id: perm.id, data: perm, sortOrder: 205, updatedBy: "migration" })
+        .onConflictDoNothing();
+    }
+    await tx.execute(sql`
+      update entities
+      set data = jsonb_set(data, '{permissionCodes}', (data->'permissionCodes') || '"action:alert-review"'::jsonb)
+      where collection = 'roles'
+        and data->>'code' in ('ROLE_SAFETY_ADMIN', 'ROLE_DUTY_OFFICER')
+        and data->'permissionCodes' ? 'action:alert-handle'
+        and not (data->'permissionCodes' ? 'action:alert-review')`);
+    await bumpVersion(tx);
   });
 }
 

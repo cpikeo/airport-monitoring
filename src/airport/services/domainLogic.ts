@@ -1,6 +1,10 @@
+import { ALERT_ACTIONS, isAlertClosed } from './alertRules';
 import {
   AirportPlatformState,
+  AlertActionKey,
   AlertEvent,
+  AlertTask,
+  RiskLevel,
   AlertStatus,
   AuthStatus,
   AuthorizationScheme,
@@ -13,11 +17,15 @@ import {
   VehicleTerminal,
 } from '../types/domain';
 
+/** 告警状态机（待核实→已确认→处置中→待复核→已完成；核实阶段可判定误报/已排除）。转交不改变状态，见 ALERT_ACTIONS.transfer */
 const ALERT_TRANSITIONS: Record<AlertStatus, AlertStatus[]> = {
-  待确认: ['处理中'],
-  处理中: ['已处置'],
-  已处置: ['已关闭', '处理中'],
-  已关闭: [],
+  待核实: ['已确认', '误报', '已排除'],
+  已确认: ['处置中'],
+  处置中: ['待复核'],
+  待复核: ['已完成', '处置中'],
+  已完成: [],
+  误报: [],
+  已排除: [],
 };
 
 const AUTH_TRANSITIONS: Record<AuthStatus, AuthStatus[]> = {
@@ -114,41 +122,107 @@ export function validateAccessAuthorization(params: {
   };
 }
 
-export function transitionAlertEvent(params: {
+export interface AlertActionParams {
   alert: AlertEvent;
-  toStatus: AlertStatus;
+  action: AlertActionKey;
   operator: string;
   note: string;
   timestamp: string;
   assigneeId?: string | null;
-}): AlertEvent {
-  const { alert, toStatus, operator, note, timestamp, assigneeId } = params;
-  if (!canTransitionAlertStatus(alert.status, toStatus)) {
-    throw new Error(`不允许从「${alert.status}」流转到「${toStatus}」`);
+  assigneeName?: string;
+  dueAt?: string | null;
+  riskLevel?: RiskLevel;
+  riskReason?: string;
+  measures?: string[];
+  attachments?: Array<{ name: string; size: number }>;
+}
+
+/**
+ * 执行一次告警动作：校验状态机 → 更新状态/责任人/处置任务/风险等级 → 追加不可改写的时间线。
+ * 业务前置条件不满足时抛出带中文原因的 Error，由调用方反馈给用户。
+ */
+export function applyAlertAction(params: AlertActionParams): AlertEvent {
+  const { alert, action, operator, note, timestamp, assigneeId, assigneeName, dueAt, riskLevel, riskReason, measures, attachments } = params;
+  const def = ALERT_ACTIONS[action];
+  if (alert.status !== def.from) throw new Error(`当前状态「${alert.status}」不支持「${def.label}」`);
+  if (def.to !== def.from && !canTransitionAlertStatus(alert.status, def.to)) {
+    throw new Error(`不允许从「${alert.status}」流转到「${def.to}」`);
+  }
+  if (def.noteRequired && !note.trim()) throw new Error(`请填写${def.noteLabel}`);
+  if (def.needsAssignee && !assigneeId) throw new Error('请选择责任人');
+  if (action === 'transfer' && assigneeId === alert.assigneeId) throw new Error('转交对象不能与当前责任人相同');
+  if (def.needsMeasures && (!measures || measures.length === 0)) throw new Error('请至少选择一项已采取的处置措施');
+
+  let risk = alert.risk;
+  if (action === 'confirm' && riskLevel && riskLevel !== alert.risk.level) {
+    if (!riskReason?.trim()) throw new Error('调整风险等级必须填写调整原因');
+    risk = { ...alert.risk, level: riskLevel, overrideReason: riskReason.trim(), overriddenBy: operator };
   }
 
-  const actionLabelMap: Record<AlertStatus, string> = {
-    待确认: '新建告警',
-    处理中: '确认并指派处置',
-    已处置: '提交现场处置结果',
-    已关闭: '复核并关闭告警',
-  };
+  let tasks = alert.tasks;
+  let nextAssignee = alert.assigneeId;
+  const newTask = (resultNote?: string): AlertTask => ({
+    id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    assigneeId: assigneeId as string,
+    requirement: note.trim(),
+    dueAt: dueAt || null,
+    status: '进行中',
+    createdAt: timestamp,
+    resultNote,
+  });
+  const closeOpen = (status: AlertTask['status'], extra: Partial<AlertTask> = {}) =>
+    tasks.map((t) => (t.status === '进行中' ? { ...t, status, ...extra } : t));
+
+  switch (action) {
+    case 'dispatch':
+      nextAssignee = assigneeId as string;
+      tasks = [...tasks, newTask()];
+      break;
+    case 'transfer':
+      nextAssignee = assigneeId as string;
+      tasks = [...closeOpen('已转交', { resultNote: `已转交：${note.trim()}` }), newTask()];
+      break;
+    case 'submit-disposal':
+      tasks = closeOpen('已提交', { resultNote: note.trim(), measures, attachments });
+      break;
+    case 'review-pass':
+      tasks = tasks.map((t) => (t.status === '已提交' ? { ...t, status: '已完成' as const } : t));
+      break;
+    case 'review-return': {
+      const last = [...tasks].reverse().find((t) => t.status === '已提交');
+      tasks = tasks.map((t) => (t === last ? { ...t, status: '已退回' as const } : t));
+      if (last) tasks = [...tasks, { ...last, id: `task-${Date.now()}-r`, requirement: `退回重新处置：${note.trim()}`, status: '进行中', createdAt: timestamp, resultNote: undefined, measures: undefined, attachments: undefined }];
+      break;
+    }
+    default:
+      break;
+  }
+
+  const extra =
+    action === 'dispatch' || action === 'transfer'
+      ? `（责任人：${assigneeName || assigneeId}${dueAt ? `，要求完成：${dueAt}` : ''}）`
+      : '';
+  const riskExtra = risk !== alert.risk ? `；风险等级由「${alert.risk.level}」调整为「${risk.level}」，原因：${risk.overrideReason}` : '';
 
   return {
     ...alert,
-    status: toStatus,
-    assigneeId: assigneeId !== undefined ? assigneeId : alert.assigneeId,
+    status: def.to,
+    assigneeId: nextAssignee,
+    risk,
+    tasks,
+    // 时间线按发生先后「追加」存储（服务端守卫要求只增不改）；界面按需倒序展示
     timeline: [
+      ...alert.timeline,
       {
         id: `tl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         time: timestamp,
         operator,
-        action: actionLabelMap[toStatus],
+        action: def.label,
+        actionKey: action,
         fromStatus: alert.status,
-        toStatus,
-        note: note.trim() || actionLabelMap[toStatus],
+        toStatus: def.to,
+        note: `${note.trim()}${extra}${riskExtra}`,
       },
-      ...alert.timeline,
     ],
   };
 }
@@ -337,10 +411,11 @@ export interface DashboardMetrics {
 }
 
 export function computeDashboardMetrics(state: AirportPlatformState): DashboardMetrics {
-  const activeAlerts = state.alerts.filter((a) => a.status === '待确认' || a.status === '处理中');
-  const criticalAlertsCount = activeAlerts.filter((a) => a.severity === '严重').length;
-  const warningAlertsCount = activeAlerts.filter((a) => a.severity === '预警').length;
-  const infoAlertsCount = activeAlerts.filter((a) => a.severity === '提示').length;
+  // 「未闭环」= 尚未 已完成 / 误报 / 已排除；critical/warning/info 分别对应 高/中/低 风险
+  const activeAlerts = state.alerts.filter((a) => !isAlertClosed(a.status));
+  const criticalAlertsCount = activeAlerts.filter((a) => a.risk.level === '高').length;
+  const warningAlertsCount = activeAlerts.filter((a) => a.risk.level === '中').length;
+  const infoAlertsCount = activeAlerts.filter((a) => a.risk.level === '低').length;
 
   const activeRecords = state.runwayAccessRecords.filter(
     (r) => r.status === '在场' || r.status === '异常告警'
@@ -377,7 +452,7 @@ export function computeDashboardMetrics(state: AirportPlatformState): DashboardM
   // Risk distribution across zones based on active/recent alerts
   const zoneCounts = new Map<string, number>();
   for (const alert of state.alerts) {
-    if (alert.status !== '已关闭') {
+    if (!isAlertClosed(alert.status)) {
       zoneCounts.set(alert.zoneId, (zoneCounts.get(alert.zoneId) || 0) + 1);
     }
   }

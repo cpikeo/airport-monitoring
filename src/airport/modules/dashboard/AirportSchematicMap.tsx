@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AppIcon } from '../../design-system/icons';
 import { SCHEMATIC_NOTICE_TEXT } from '../../design-system/tokens';
 import { useAirportStore } from '../../stores/AirportStoreContext';
+import { isAlertClosed } from '../../services/alertRules';
 import { StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
 
 interface SelectedPinInfo {
@@ -31,16 +32,16 @@ export const AirportSchematicMap: React.FC = () => {
 
   const hasZoneAlert = (zoneId: string) =>
     state.alerts.some(
-      (a) => a.zoneId === zoneId && (a.status === '待确认' || a.status === '处理中')
+      (a) => a.zoneId === zoneId && !isAlertClosed(a.status)
     );
 
   const getZoneRiskSeverity = (zoneId: string) => {
     const zoneAlerts = state.alerts.filter(
-      (a) => a.zoneId === zoneId && (a.status === '待确认' || a.status === '处理中')
+      (a) => a.zoneId === zoneId && !isAlertClosed(a.status)
     );
-    if (zoneAlerts.some((a) => a.severity === '严重')) return '严重';
-    if (zoneAlerts.some((a) => a.severity === '预警')) return '预警';
-    if (zoneAlerts.some((a) => a.severity === '提示')) return '提示';
+    if (zoneAlerts.some((a) => a.risk.level === '高')) return '严重';
+    if (zoneAlerts.some((a) => a.risk.level === '中')) return '预警';
+    if (zoneAlerts.some((a) => a.risk.level === '低')) return '提示';
     return '正常';
   };
 
@@ -255,7 +256,7 @@ export const AirportSchematicMap: React.FC = () => {
             if (!badge.schematicPos) return null;
             const holderName = getPersonnelName(badge.holderId);
             const hasDanger = state.alerts.some(
-              (a) => a.deviceId === badge.id && a.status !== '已关闭' && a.severity === '严重'
+              (a) => a.ground?.deviceId === badge.id && !isAlertClosed(a.status) && a.risk.level === '高'
             );
             const color = hasDanger
               ? '#C13A3A'
@@ -301,7 +302,7 @@ export const AirportSchematicMap: React.FC = () => {
             if (!trm.schematicPos) return null;
             const veh = state.vehicles.find((v) => v.id === trm.vehicleId);
             const hasWarn = state.alerts.some(
-              (a) => a.deviceId === trm.id && a.status !== '已关闭'
+              (a) => a.ground?.deviceId === trm.id && !isAlertClosed(a.status)
             );
             const color = hasWarn ? '#B97A16' : '#2457B8';
 

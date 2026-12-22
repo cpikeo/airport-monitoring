@@ -1,3 +1,4 @@
+import { Select } from './Select';
 import React, { useMemo } from 'react';
 import { AppIcon } from '../../design-system/icons';
 import { AppTooltip } from './Tooltip';
@@ -72,21 +73,17 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           <strong className="font-semibold text-[#141F33]">{total}</strong> 条记录
         </span>
 
-        <label className="inline-flex items-center gap-1.5 text-[#5A6578]">
+        <div className="inline-flex items-center gap-1.5 text-[#5A6578]">
           <span>每页</span>
-          <select
+          <Select
+            size="sm"
+            className="w-[84px]"
             aria-label="每页显示条数"
-            value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-7 px-2 rounded-[6px] border border-[#D6D2C8] bg-white text-[12px] text-[#141F33] hover:border-[#C7C2B6] focus:border-[#2457B8] focus:outline-none transition-colors"
-          >
-            {normalizedPageSizeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt} 条
-              </option>
-            ))}
-          </select>
-        </label>
+            value={String(pageSize)}
+            options={normalizedPageSizeOptions.map((opt) => ({ value: String(opt), label: `${opt} 条` }))}
+            onChange={(v) => onPageSizeChange(Number(v))}
+          />
+        </div>
 
         {leftSlot}
       </div>

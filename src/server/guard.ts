@@ -10,6 +10,7 @@ import {
   canTransitionAuthStatus,
   canTransitionInspectionStatus,
 } from "@/airport/services/domainLogic";
+import { ALERT_ACTIONS } from "@/airport/services/alertRules";
 import type { AirportPlatformState, AlertStatus, AuthStatus, InspectionStatus } from "@/airport/types/domain";
 
 export type CollectionKey = Exclude<keyof AirportPlatformState, "currentUserId">;
@@ -284,16 +285,51 @@ export function evaluateChanges(
         }
 
         case "alerts": {
-          if (!perms.has("action:alert-handle")) {
-            fail(deniedMsg("告警确认与处置", "action:alert-handle"));
-            break;
-          }
           if (!before) {
             fail("告警由感知链路生成，不允许人工创建");
             break;
           }
-          if (before.status !== row.status && !canTransitionAlertStatus(before.status as AlertStatus, row.status as AlertStatus))
-            fail(`告警状态不允许由「${before.status}」变更为「${row.status}」`);
+          if (!perms.has("action:alert-handle") && !perms.has("action:alert-review")) {
+            fail(deniedMsg("告警核实与处置", "action:alert-handle"));
+            break;
+          }
+          // 事件本体（分类、位置、来源、目标属性、监测证据、研判因子）由感知链路写入，处置过程不得改写
+          const FROZEN = ["alertNo", "domain", "category", "title", "description", "zoneId", "locationDetail", "source", "sourceDevice", "triggeredAt", "impact", "ground", "airspace", "evidence", "dataOrigin"];
+          const changed = FROZEN.find((k) => stable(before[k]) !== stable(row[k]));
+          if (changed) {
+            fail(`告警事件本体字段「${changed}」由感知链路写入，不可修改`);
+            break;
+          }
+          const bRisk = before.risk ?? {};
+          const rRisk = row.risk ?? {};
+          if (stable(bRisk.factors) !== stable(rRisk.factors) || bRisk.autoLevel !== rRisk.autoLevel || bRisk.ruleVersion !== rRisk.ruleVersion) {
+            fail("风险研判因子与系统建议等级不可改写");
+            break;
+          }
+          const bs = before.status as AlertStatus;
+          const as = row.status as AlertStatus;
+          const grew = (row.timeline?.length ?? 0) > (before.timeline?.length ?? 0);
+          if (bs === as) {
+            if (before.assigneeId !== row.assigneeId) {
+              // 转交：仅「处置中」允许，且必须追加记录、指定新责任人
+              if (bs !== "处置中") fail("仅「处置中」的告警可以转交");
+              else if (!perms.has("action:alert-handle")) fail(deniedMsg("告警转交", "action:alert-handle"));
+              else if (!row.assigneeId) fail("转交必须指定新的责任人");
+              else if (!grew) fail("转交必须追加处置记录");
+            } else if (stable(before) !== stable(row)) {
+              fail("告警状态未变化时不允许修改内容");
+            }
+          } else {
+            const def = Object.values(ALERT_ACTIONS).find((d) => d.from === bs && d.to === as);
+            if (!def || !canTransitionAlertStatus(bs, as)) fail(`告警状态不允许由「${bs}」变更为「${as}」`);
+            else if (!perms.has(def.permission)) fail(deniedMsg(`告警「${def.label}」`, def.permission));
+            else if (!grew) fail("告警状态变更必须追加处置记录");
+            else if (as === "处置中" && !row.assigneeId) fail("派发处置必须指定责任人");
+          }
+          if (rRisk.level !== bRisk.level) {
+            if (!(bs === "待核实" && as === "已确认")) fail("风险等级只能在「确认属实」时调整");
+            else if (!String(rRisk.overrideReason ?? "").trim()) fail("调整风险等级必须填写原因");
+          }
           if (!timelinePreserved(before.timeline, row.timeline)) fail("告警处置时间线只能追加，不可改写");
           else if (!appendedOperatorsOk(before.timeline, row.timeline, actor.displayName))
             fail("告警处置记录的操作人必须为当前登录用户");

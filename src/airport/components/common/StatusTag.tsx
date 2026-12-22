@@ -115,6 +115,7 @@ export function mapStatusToTone(status: string): SemanticTone {
     case '已授权合规':
     case '已授权':
     case '已完成':
+    case '已确认':
     case '已处置':
     case '已离场':
     case '在岗':
@@ -124,6 +125,7 @@ export function mapStatusToTone(status: string): SemanticTone {
       return 'success';
     case '在场':
     case '运行中':
+    case '处置中':
     case '处理中':
     case '执行中':
     case '已发放':
@@ -133,6 +135,8 @@ export function mapStatusToTone(status: string): SemanticTone {
     case '预警':
     case '待审批':
     case '待确认':
+    case '待核实':
+    case '中风险':
     case '待整改':
     case '待复核':
     case '超时滞留':
@@ -144,6 +148,7 @@ export function mapStatusToTone(status: string): SemanticTone {
       return 'warning';
     case '一级预警':
     case '严重':
+    case '高风险':
     case '异常':
     case '异常告警':
     case '未授权闯入':
@@ -156,6 +161,9 @@ export function mapStatusToTone(status: string): SemanticTone {
     case '告警':
       return 'danger';
     case '提示':
+    case '低风险':
+    case '误报':
+    case '已排除':
     case '库存待发':
     case '待执行':
       return 'info';

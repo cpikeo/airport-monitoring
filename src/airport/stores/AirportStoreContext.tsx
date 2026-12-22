@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AirportPlatformState,
-  AlertStatus,
+  AlertActionKey,
+  AlertEvent,
+  RiskLevel,
   AuthStatus,
   AuthorizationScheme,
   BadgeDevice,
@@ -19,6 +21,7 @@ import {
   VehicleTerminal,
 } from '../types/domain';
 import { ALL_NAV_ITEMS } from '../routes/navigation';
+import { ALERT_ACTIONS } from '../services/alertRules';
 import { useToast } from '../components/common/ToastProvider';
 import { BootSplash } from '../components/common/StateViews';
 import {
@@ -27,7 +30,7 @@ import {
   computeDashboardMetrics,
   DashboardMetrics,
   getUserEffectivePermissions,
-  transitionAlertEvent,
+  applyAlertAction,
   transitionAuthorizationScheme,
   transitionInspectionTask,
   validateAccessAuthorization,
@@ -121,12 +124,18 @@ interface AirportStoreContextValue {
   getTerminalCode: (terminalId: string | null) => string;
 
   // Mutations
-  handleAlertTransition: (params: {
+  /** 执行告警动作；失败（前置条件不满足/状态不允许）返回 { ok:false, error } 供界面提示 */
+  handleAlertAction: (params: {
     alertId: string;
-    toStatus: AlertStatus;
+    action: AlertActionKey;
     note: string;
     assigneeId?: string | null;
-  }) => void;
+    dueAt?: string | null;
+    riskLevel?: RiskLevel;
+    riskReason?: string;
+    measures?: string[];
+    attachments?: Array<{ name: string; size: number }>;
+  }) => { ok: true } | { ok: false; error: string };
   createRunwayAccessRequest: (params: {
     targetType: 'personnel' | 'vehicle';
     targetId: string;
@@ -462,36 +471,45 @@ const AirportStoreInner: React.FC<{
     [state.terminals]
   );
 
-  const handleAlertTransition = useCallback(
-    ({ alertId, toStatus, note, assigneeId }: { alertId: string; toStatus: AlertStatus; note: string; assigneeId?: string | null }) => {
-      setState((prev) => {
-        const actor = prev.users.find((u) => u.id === prev.currentUserId)?.displayName || '管理员';
-        const target = prev.alerts.find((a) => a.id === alertId);
-        if (!target) return prev;
-        const updated = transitionAlertEvent({
+  const handleAlertAction = useCallback<AirportStoreContextValue['handleAlertAction']>(
+    (params) => {
+      const prev = stateRef.current;
+      const actor = prev.users.find((u) => u.id === prev.currentUserId)?.displayName || '管理员';
+      const target = prev.alerts.find((a) => a.id === params.alertId);
+      if (!target) return { ok: false, error: '告警不存在或已被删除' };
+      const def = ALERT_ACTIONS[params.action];
+      const perms = new Set(
+        prev.roles.filter((r) => prev.users.find((u) => u.id === prev.currentUserId)?.roleIds.includes(r.id)).flatMap((r) => r.permissionCodes),
+      );
+      if (!perms.has(def.permission)) return { ok: false, error: `当前账号无「${def.label}」权限（需要 ${def.permission}）` };
+      let updated: AlertEvent;
+      try {
+        updated = applyAlertAction({
           alert: target,
-          toStatus,
+          ...params,
+          assigneeName: params.assigneeId ? prev.personnel.find((p) => p.id === params.assigneeId)?.name : undefined,
           operator: actor,
-          note,
           timestamp: nowTimestamp(),
-          assigneeId,
         });
-        return {
-          ...prev,
-          alerts: prev.alerts.map((a) => (a.id === alertId ? updated : a)),
-          logs: appendLog(prev.logs, {
-            category: '异常日志',
-            actor,
-            module: '告警管理',
-            action: `告警状态流转至「${toStatus}」`,
-            target: target.alertNo,
-            result: '成功',
-            detail: `${target.title}：${note || '无附加说明'}`,
-          }),
-        };
-      });
+      } catch (e) {
+        return { ok: false, error: e instanceof Error ? e.message : '操作失败' };
+      }
+      setState((cur) => ({
+        ...cur,
+        alerts: cur.alerts.map((a) => (a.id === params.alertId ? updated : a)),
+        logs: appendLog(cur.logs, {
+          category: '异常日志',
+          actor,
+          module: '告警管理',
+          action: `告警「${def.label}」`,
+          target: target.alertNo,
+          result: '成功',
+          detail: `${target.title}：${params.note.trim() || '无附加说明'}（${target.status} → ${updated.status}）`,
+        }),
+      }));
+      return { ok: true };
     },
-    []
+    [setState],
   );
 
   const createRunwayAccessRequest = useCallback(
@@ -1317,7 +1335,7 @@ const AirportStoreInner: React.FC<{
         getVehicleLabel,
         getBadgeCode,
         getTerminalCode,
-        handleAlertTransition,
+        handleAlertAction,
         createRunwayAccessRequest,
         approveOrRejectAccess,
         markAccessExited,

@@ -1,4 +1,5 @@
 import { AirportPlatformState } from '../types/domain';
+import { buildSeedAlerts } from './alertSeed';
 
 export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
   currentUserId: 'usr-01',
@@ -170,7 +171,8 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
     { id: 'perm-04', code: 'menu:inspections', name: '场务巡检菜单', moduleKey: 'inspections', moduleName: '场务巡检管理', type: '菜单权限', description: '查看巡检计划与任务进度' },
     { id: 'perm-05', code: 'action:inspection-review', name: '巡检整改复核', moduleKey: 'inspections', moduleName: '场务巡检管理', type: '操作权限', description: '复核关闭巡检整改任务' },
     { id: 'perm-06', code: 'menu:alerts', name: '告警管理菜单', moduleKey: 'alerts', moduleName: '告警管理', type: '菜单权限', description: '查看实时与历史告警记录' },
-    { id: 'perm-07', code: 'action:alert-handle', name: '告警确认与处置', moduleKey: 'alerts', moduleName: '告警管理', type: '操作权限', description: '确认、分派、处置及关闭告警' },
+    { id: 'perm-07', code: 'action:alert-handle', name: '告警核实与处置', moduleKey: 'alerts', moduleName: '告警管理', type: '操作权限', description: '核实、确认、派发、转交、提交处置结果；判定误报或排除' },
+    { id: 'perm-21', code: 'action:alert-review', name: '告警复核与关闭', moduleKey: 'alerts', moduleName: '告警管理', type: '操作权限', description: '复核处置结果，通过关闭或退回重新处置' },
     { id: 'perm-08', code: 'menu:badges', name: '工牌管理菜单', moduleKey: 'badges', moduleName: '工牌管理', type: '菜单权限', description: '查看工牌在线状态与台账' },
     { id: 'perm-09', code: 'action:device-bind', name: '设备绑定与解绑', moduleKey: 'badges', moduleName: '工牌/终端管理', type: '操作权限', description: '发放、回收、绑定工牌与车载终端' },
     { id: 'perm-10', code: 'menu:terminals', name: '车载终端菜单', moduleKey: 'terminals', moduleName: '车载终端管理', type: '菜单权限', description: '查看车载终端通信及故障记录' },
@@ -196,7 +198,7 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
       updatedAt: '2026-12-10 09:00',
       permissionCodes: [
         'menu:dashboard', 'menu:runway-access', 'action:runway-approve',
-        'menu:inspections', 'action:inspection-review', 'menu:alerts', 'action:alert-handle',
+        'menu:inspections', 'action:inspection-review', 'menu:alerts', 'action:alert-handle', 'action:alert-review',
         'menu:badges', 'action:device-bind', 'menu:terminals', 'menu:vehicles',
         'menu:personnel', 'action:archive-edit', 'menu:authorizations', 'action:auth-approve',
         'menu:sys-users', 'menu:sys-departments', 'menu:sys-roles', 'menu:sys-permissions', 'menu:sys-logs',
@@ -212,7 +214,7 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
       updatedAt: '2026-12-12 16:20',
       permissionCodes: [
         'menu:dashboard', 'menu:runway-access', 'action:runway-approve',
-        'menu:inspections', 'action:inspection-review', 'menu:alerts', 'action:alert-handle',
+        'menu:inspections', 'action:inspection-review', 'menu:alerts', 'action:alert-handle', 'action:alert-review',
         'menu:vehicles', 'menu:personnel', 'action:archive-edit', 'menu:authorizations',
       ],
     },
@@ -944,125 +946,7 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
       updatedAt: '2026-12-18 09:40:00',
     },
   ],
-  alerts: [
-    {
-      id: 'alt-01',
-      alertNo: 'ALT-20261218-001',
-      title: '跑道区域有人员闯入风险',
-      severity: '严重',
-      category: '未授权进入',
-      status: '待确认',
-      zoneId: 'zone-rwy01',
-      targetType: 'personnel',
-      targetId: 'per-05',
-      deviceId: 'bdg-05',
-      relatedAccessId: 'acc-01',
-      description: '5G-A 感知基站 5GA-BS-01 检测到工牌 T-031（持有人：杨帆）越过安全缓冲线进入跑道 01 端一级禁区，当前无有效授权方案。',
-      triggeredAt: '2026-12-18 14:28:32',
-      assigneeId: null,
-      timeline: [
-        {
-          id: 'tl-101',
-          time: '2026-12-18 14:28:32',
-          operator: '5G-A 防侵入引擎 (演示)',
-          action: '触发一级闯入告警',
-          fromStatus: null,
-          toStatus: '待确认',
-          note: '目标无跑道 01 端授权记录，系统自动生成异常进出关联事件 ACC-20261218-041',
-        },
-      ],
-    },
-    {
-      id: 'alt-02',
-      alertNo: 'ALT-20261218-002',
-      title: '车辆接近禁行区域',
-      severity: '预警',
-      category: '车辆越界' as never, // normalized below
-      status: '待确认',
-      zoneId: 'zone-twy-a',
-      targetType: 'vehicle',
-      targetId: 'veh-02',
-      deviceId: 'trm-02',
-      relatedAccessId: 'acc-02',
-      description: '车载终端 OBU-5GA-102（车辆：云M·3687）接近滑行道 A 东侧禁行区域边界，该车辆授权范围仅限北机坪及南道口。',
-      triggeredAt: '2026-12-18 14:27:50',
-      assigneeId: 'per-06',
-      timeline: [
-        {
-          id: 'tl-102',
-          time: '2026-12-18 14:27:50',
-          operator: '5G-A 防侵入引擎 (演示)',
-          action: '触发越界预警',
-          fromStatus: null,
-          toStatus: '待确认',
-          note: '触发电子围栏二级接近预警',
-        },
-      ],
-    },
-    {
-      id: 'alt-03',
-      alertNo: 'ALT-20261218-003',
-      title: '工牌状态异常（心跳超时及低电量）',
-      severity: '提示',
-      category: '终端离线',
-      status: '待确认',
-      zoneId: 'zone-south-gate',
-      targetType: 'personnel',
-      targetId: 'per-04',
-      deviceId: 'bdg-04',
-      relatedAccessId: null,
-      description: '工牌 T-023（持有人：刘洋）于场务南道口区域上报心跳超时 > 5 分钟，且当前电量剩余 16%，请及时核查更换备用工牌。',
-      triggeredAt: '2026-12-18 14:26:17',
-      assigneeId: 'per-07',
-      timeline: [
-        {
-          id: 'tl-103',
-          time: '2026-12-18 14:26:17',
-          operator: '设备健康监测 (演示)',
-          action: '触发设备异常提示',
-          fromStatus: null,
-          toStatus: '待确认',
-          note: '信号强度 -92dBm，电量低于 20% 阈值',
-        },
-      ],
-    },
-    {
-      id: 'alt-04',
-      alertNo: 'ALT-20261218-004',
-      title: '跑道 19 端作业停留临近超时提醒',
-      severity: '提示',
-      category: '停留超时',
-      status: '已处置',
-      zoneId: 'zone-rwy19',
-      targetType: 'vehicle',
-      targetId: 'veh-01',
-      deviceId: 'trm-01',
-      relatedAccessId: 'acc-04',
-      description: '场务巡道车云M·场务01 于跑道 19 端作业接近预计时长上限，塔台值班员已确认延长 20 分钟作业许可。',
-      triggeredAt: '2026-12-18 13:15:00',
-      assigneeId: 'per-01',
-      timeline: [
-        {
-          id: 'tl-104b',
-          time: '2026-12-18 13:20:40',
-          operator: '李娜',
-          action: '提交现场处置结果',
-          fromStatus: '处理中',
-          toStatus: '已处置',
-          note: '已通过无线电联系驾驶人员张伟，当前无航班起降冲突，准予延后撤离',
-        },
-        {
-          id: 'tl-104a',
-          time: '2026-12-18 13:16:10',
-          operator: '李娜',
-          action: '确认并指派处置',
-          fromStatus: '待确认',
-          toStatus: '处理中',
-          note: '核对跑道放行间隔',
-        },
-      ],
-    },
-  ],
+  alerts: [], // 由 alertSeed.buildSeedAlerts 依据区域等级与目标属性生成（见文件末尾）
   logs: [
     {
       id: 'log-01',
@@ -1139,5 +1023,4 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
   ],
 };
 
-// Ensure alert alt-02 uses valid AlertCategory union value
-INITIAL_AIRPORT_STATE.alerts[1].category = '车辆闯入';
+INITIAL_AIRPORT_STATE.alerts = buildSeedAlerts(INITIAL_AIRPORT_STATE.zones);

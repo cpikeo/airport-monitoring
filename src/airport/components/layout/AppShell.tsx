@@ -9,6 +9,7 @@ import { useToast } from '../common/ToastProvider';
 import { StatusTag, mapStatusToTone } from '../common/StatusTag';
 import { AppTooltip } from '../common/Tooltip';
 import { PageRouteKey } from '../../types/domain';
+import { isAlertClosed } from '../../services/alertRules';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -89,7 +90,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const isSystemPage = currentNav.group === 'system';
   const sectionLabel = isSystemPage ? '系统管理' : SECTION_LABEL_BY_KEY[currentNav.key] ?? '运行监测';
 
-  const activeAlerts = state.alerts.filter((a) => a.status === '待确认' || a.status === '处理中');
+  const activeAlerts = state.alerts.filter((a) => !isAlertClosed(a.status));
 
   const handleNavClick = (key: PageRouteKey) => {
     setActiveRoute(key);
@@ -401,7 +402,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
-                                <StatusTag label={alert.severity} tone={mapStatusToTone(alert.severity)} />
+                                <StatusTag label={`${alert.risk.level}风险`} tone={mapStatusToTone(`${alert.risk.level}风险`)} />
                                 <span className="text-[13px] font-medium text-[#141F33] truncate">{alert.title}</span>
                               </div>
                               <p className="mt-1 text-[12px] text-[#5A6578] truncate">
