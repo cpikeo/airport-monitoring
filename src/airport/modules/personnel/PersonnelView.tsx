@@ -11,6 +11,7 @@ import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
+import { getCredentialValidity } from '../../services/domainLogic';
 import { IconActionButton, SemanticIcon } from '../../components/common/Tooltip';
 import { DetailDrawer, DetailField, DetailFieldGrid, DetailSection, EntityLinkButton } from '../../components/common/Drawer';
 import { ConfirmModal, FormModal } from '../../components/common/Modal';
@@ -314,8 +315,13 @@ export const PersonnelView: React.FC = () => {
         </div>
 
         <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
-          <span className="font-mono-data text-[11px] text-[#828B9B] truncate">
+          <span
+            className={`font-mono-data text-[11px] truncate ${
+              getCredentialValidity(p.safetyTrainingValidUntil) === 'expired' ? 'text-[#C13A3A] font-medium' : 'text-[#828B9B]'
+            }`}
+          >
             培训至 {p.safetyTrainingValidUntil}
+            {getCredentialValidity(p.safetyTrainingValidUntil) === 'expired' ? ' · 已过期' : ''}
           </span>
           <div className="flex items-center gap-1 shrink-0">
             <IconActionButton
@@ -448,7 +454,14 @@ export const PersonnelView: React.FC = () => {
                 <DetailField label="岗位名称" value={livePerson.post} />
                 <DetailField
                   label="飞行区安全培训有效期"
-                  value={<span className="font-mono-data">{livePerson.safetyTrainingValidUntil}</span>}
+                  value={
+                    <span className="inline-flex items-center gap-2">
+                      <span className="font-mono-data">{livePerson.safetyTrainingValidUntil}</span>
+                      {getCredentialValidity(livePerson.safetyTrainingValidUntil) === 'expired' ? (
+                        <StatusTag label="已过期" tone="danger" />
+                      ) : null}
+                    </span>
+                  }
                 />
               </DetailFieldGrid>
             </DetailSection>

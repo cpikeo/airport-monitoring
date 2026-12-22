@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { COLLECTION_KEYS, checkIntegrity, evaluateChanges, redactState, type ChangeSet, type Row } from "@/server/guard";
-import { applyChanges, getVersion, loadCollections } from "@/server/state-repo";
+import { applyChanges, getVersion } from "@/server/state-repo";
+import { loadCollectionsWithLifecycle } from "@/server/lifecycle";
 import { resolveActor } from "@/server/session";
 import { appendServerAudit } from "@/server/audit";
 
 export const dynamic = "force-dynamic";
 
 async function snapshot() {
-  const collections = await loadCollections();
+  const collections = await loadCollectionsWithLifecycle();
   const { actor, userId } = await resolveActor(collections);
   const version = await getVersion();
   const state = redactState({ ...collections }, actor);

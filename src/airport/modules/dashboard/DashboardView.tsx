@@ -8,9 +8,11 @@ import { Panel, PanelLink } from '../../components/common/Panel';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
 import { EChart } from '../../components/common/EChart';
 import { Button } from '../../components/common/Button';
+import { computeEventHistogram } from '../../services/domainLogic';
 import { AirportSchematicMap } from './AirportSchematicMap';
 
-type TimeRange = '1小时' | '6小时' | '24小时';
+type TimeRange = '6小时' | '12小时' | '24小时';
+const WINDOW_HOURS: Record<TimeRange, number> = { '6小时': 6, '12小时': 12, '24小时': 24 };
 
 const SEVERITY_COLOR: Record<string, string> = {
   严重: '#C13A3A',
@@ -70,7 +72,7 @@ const Meter: React.FC<{ value: number; total: number; color?: string; className?
 export const DashboardView: React.FC = () => {
   const { state, metrics, setActiveRoute, jumpToAlert, jumpToEntity, getZoneName, getPersonnelName } =
     useAirportStore();
-  const [timeRange, setTimeRange] = useState<TimeRange>('1小时');
+  const [timeRange, setTimeRange] = useState<TimeRange>('24小时');
 
   const activeAlerts = useMemo(
     () => state.alerts.filter((a) => a.status === '待确认' || a.status === '处理中'),
@@ -112,47 +114,15 @@ export const DashboardView: React.FC = () => {
     );
   }, [activeAlerts]);
 
-  // 趋势：演示序列。仅最后一个点取当前演示状态值，其余点为模拟数据，界面上明确标注。
+  // 历史统计：按小时汇总真实进出登记与告警触发（与上方实时态势分开口径），不含任何模拟数据。
+  const histogram = useMemo(() => computeEventHistogram(state, WINDOW_HOURS[timeRange]), [state, timeRange]);
+
   const trendOption = useMemo(() => {
-    const labelsByRange: Record<TimeRange, string[]> = {
-      '1小时': ['-60′', '-45′', '-30′', '-15′', '当前'],
-      '6小时': ['-6h', '-4.5h', '-3h', '-1.5h', '当前'],
-      '24小时': ['-24h', '-18h', '-12h', '-6h', '当前'],
-    };
-    const is24 = timeRange === '24小时';
-    const personnelSeries = is24
-      ? [6, 18, 32, metrics.activePersonnelCount + 12, metrics.activePersonnelCount]
-      : [3, 4, 5, 4, metrics.activePersonnelCount];
-    const vehicleSeries = is24
-      ? [3, 10, 19, metrics.activeVehicleCount + 7, metrics.activeVehicleCount]
-      : [2, 3, 4, 3, metrics.activeVehicleCount];
-    const alertSeries = [0, 1, 1, 2, metrics.activeAlertsCount];
-
-    const line = (name: string, color: string, data: number[], dashed = false) => ({
-      name,
-      type: 'line',
-      smooth: 0.25,
-      symbol: 'circle',
-      symbolSize: 6,
-      showSymbol: false,
-      emphasis: { focus: 'series' },
-      itemStyle: { color, borderColor: '#fff', borderWidth: 1.5 },
-      lineStyle: { width: 2, color, type: dashed ? 'dashed' : 'solid' },
-      data,
-      markPoint: {
-        symbol: 'circle',
-        symbolSize: 9,
-        silent: true,
-        itemStyle: { color, borderColor: '#fff', borderWidth: 2 },
-        label: { show: false },
-        data: [{ coord: [4, data[4]] }],
-      },
-    });
-
     return {
       textStyle: { fontFamily: FONT_FAMILY },
       tooltip: {
         trigger: 'axis',
+        axisPointer: { type: 'shadow' },
         backgroundColor: '#FFFFFF',
         borderColor: '#E3E0D8',
         borderWidth: 1,
@@ -172,26 +142,36 @@ export const DashboardView: React.FC = () => {
       grid: { left: 28, right: 12, top: 34, bottom: 22 },
       xAxis: {
         type: 'category',
-        boundaryGap: false,
-        data: labelsByRange[timeRange],
+        data: histogram.labels,
         axisLine: { lineStyle: { color: '#D6D2C8' } },
         axisTick: { show: false },
-        axisLabel: { color: '#828B9B', fontSize: 11, fontFamily: FONT_FAMILY },
+        axisLabel: { color: '#828B9B', fontSize: 11, fontFamily: FONT_FAMILY, interval: 'auto' },
       },
       yAxis: {
         type: 'value',
         minInterval: 1,
-        splitNumber: 4,
+        splitNumber: 3,
         splitLine: { lineStyle: { color: '#EBE8E1' } },
         axisLabel: { color: '#828B9B', fontSize: 11, fontFamily: FONT_FAMILY },
       },
       series: [
-        line('在场人员', DESIGN_TOKENS.chartPalette.personnel, personnelSeries),
-        line('在场车辆', DESIGN_TOKENS.chartPalette.vehicle, vehicleSeries),
-        line('待处理告警', '#C13A3A', alertSeries, true),
+        {
+          name: '进出登记',
+          type: 'bar',
+          barMaxWidth: 14,
+          itemStyle: { color: DESIGN_TOKENS.chartPalette.personnel, borderRadius: [2, 2, 0, 0] },
+          data: histogram.access,
+        },
+        {
+          name: '告警触发',
+          type: 'bar',
+          barMaxWidth: 14,
+          itemStyle: { color: '#C13A3A', borderRadius: [2, 2, 0, 0] },
+          data: histogram.alerts,
+        },
       ],
     };
-  }, [metrics.activeAlertsCount, metrics.activePersonnelCount, metrics.activeVehicleCount, timeRange]);
+  }, [histogram]);
 
   const zoneSummaries = useMemo(
     () =>
@@ -305,7 +285,7 @@ export const DashboardView: React.FC = () => {
         <MetricCell
           label="跑道区域在场"
           onClick={() => setActiveRoute('runway-access')}
-          foot={<>今日进出登记 {metrics.todayAccessCount} 次</>}
+          foot={<>今日登记 {metrics.todayAccessCount} 次 · 累计 {metrics.totalAccessCount} 次</>}
         >
           <div className="flex items-baseline gap-4">
             <span className="flex items-baseline gap-1.5">
@@ -488,12 +468,13 @@ export const DashboardView: React.FC = () => {
       {/* ③ 分析带：趋势 / 区域风险 / 巡检整改 */}
       <section className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,3.2fr)_minmax(0,4fr)] gap-3 xl:h-[256px]">
         <Panel
-          title="在场与告警趋势"
+          title="事件时段分布"
           icon="runwayRadar"
+          subtitle={<span className="tabular-nums">历史统计{histogram.anchorLabel ? ` · 截至 ${histogram.anchorLabel}` : ''}</span>}
           className="lg:col-span-2 xl:col-span-1 min-h-0"
           action={
-            <div role="group" aria-label="趋势窗口" className="inline-flex items-center gap-0.5 p-0.5 rounded-[6px] bg-[#F3F2EE] border border-[#E3E0D8]">
-              {(['1小时', '6小时', '24小时'] as const).map((t) => (
+            <div role="group" aria-label="统计窗口" className="inline-flex items-center gap-0.5 p-0.5 rounded-[6px] bg-[#F3F2EE] border border-[#E3E0D8]">
+              {(['6小时', '12小时', '24小时'] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -512,7 +493,7 @@ export const DashboardView: React.FC = () => {
         >
           <EChart option={trendOption} height={152} />
           <p className="text-[11.5px] text-[#828B9B] leading-snug truncate">
-            演示序列：历史点为模拟数据，仅「当前」点取自当前演示状态，不代表真实运行统计。
+            按小时汇总进出登记与告警触发（窗口内共 {histogram.accessTotal} 次登记 / {histogram.alertTotal} 起告警）；窗口截至最近一条事件，非实时指标，数据为演示数据。
           </p>
         </Panel>
 

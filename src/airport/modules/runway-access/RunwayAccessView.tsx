@@ -23,7 +23,7 @@ import { ConfirmModal, FormModal } from '../../components/common/Modal';
 import { FormField, SelectInput, TextArea, TextInput } from '../../components/common/FormControls';
 import { IconActionButton, SemanticIcon } from '../../components/common/Tooltip';
 import { RunwayAccessRecord } from '../../types/domain';
-import { validateAccessAuthorization } from '../../services/domainLogic';
+import { getCredentialValidity, validateAccessAuthorization } from '../../services/domainLogic';
 
 export const RunwayAccessView: React.FC = () => {
   const {
@@ -129,6 +129,19 @@ export const RunwayAccessView: React.FC = () => {
       schemes: state.authorizations,
     });
   }, [formTargetId, formType, formZoneId, state.authorizations]);
+
+  /** 申请对象的证照是否已过期（培训 / 年检）。是否据此禁止放行属运行制度范畴，待机场运行部门确认，此处仅提示。 */
+  const credentialWarning = useMemo(() => {
+    if (!formTargetId) return null;
+    if (formType === 'personnel') {
+      const p = state.personnel.find((x) => x.id === formTargetId);
+      return p && getCredentialValidity(p.safetyTrainingValidUntil) === 'expired'
+        ? `飞行区安全培训已于 ${p.safetyTrainingValidUntil} 到期`
+        : null;
+    }
+    const v = state.vehicles.find((x) => x.id === formTargetId);
+    return v && getCredentialValidity(v.inspectionValidUntil) === 'expired' ? `车辆年检已于 ${v.inspectionValidUntil} 到期` : null;
+  }, [formTargetId, formType, state.personnel, state.vehicles]);
 
   const handleExportCsv = () => {
     const header = ['记录编号', '对象类型', '对象名称', '管控区域', '进入时间', '离开时间', '校验结果', '当前状态', '事由'];
@@ -836,6 +849,13 @@ export const RunwayAccessView: React.FC = () => {
               实时授权预校验：{liveAuthPreview.authorized ? '已具备有效授权' : '无直接匹配授权'}
             </div>
             <div className="mt-0.5">{liveAuthPreview.reason}</div>
+          </div>
+        ) : null}
+
+        {credentialWarning ? (
+          <div className="rounded-[8px] border border-[#F0C6C0] bg-[#FBEBE8] px-3.5 py-2.5 text-[12px] text-[#B02E2E]">
+            <div className="font-semibold">证照提示：{credentialWarning}</div>
+            <div className="mt-0.5">该情形是否允许放行需按机场运行制度确认，审批人请重点核验。</div>
           </div>
         ) : null}
 

@@ -11,6 +11,7 @@ import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
+import { getCredentialValidity } from '../../services/domainLogic';
 import { IconActionButton, SemanticIcon } from '../../components/common/Tooltip';
 import { DetailDrawer, DetailField, DetailFieldGrid, DetailSection, EntityLinkButton } from '../../components/common/Drawer';
 import { ConfirmModal, FormModal } from '../../components/common/Modal';
@@ -298,8 +299,13 @@ export const VehiclesView: React.FC = () => {
         </div>
 
         <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
-          <span className="font-mono-data text-[11px] text-[#828B9B]">
+          <span
+            className={`font-mono-data text-[11px] ${
+              getCredentialValidity(v.inspectionValidUntil) === 'expired' ? 'text-[#C13A3A] font-medium' : 'text-[#828B9B]'
+            }`}
+          >
             年检至 {v.inspectionValidUntil}
+            {getCredentialValidity(v.inspectionValidUntil) === 'expired' ? ' · 已过期' : ''}
           </span>
           <div className="flex items-center gap-1 shrink-0">
             <IconActionButton
@@ -381,8 +387,13 @@ export const VehiclesView: React.FC = () => {
           liveVehicle ? (
             <>
               <StatusTag label={liveVehicle.runStatus} tone={mapStatusToTone(liveVehicle.runStatus)} />
-              <span className="font-mono-data text-[12px] text-[#5A6578]">
+              <span
+                className={`font-mono-data text-[12px] ${
+                  getCredentialValidity(liveVehicle.inspectionValidUntil) === 'expired' ? 'text-[#C13A3A] font-medium' : 'text-[#5A6578]'
+                }`}
+              >
                 年检至 {liveVehicle.inspectionValidUntil}
+                {getCredentialValidity(liveVehicle.inspectionValidUntil) === 'expired' ? ' · 已过期' : ''}
               </span>
             </>
           ) : null
@@ -427,7 +438,14 @@ export const VehiclesView: React.FC = () => {
                 />
                 <DetailField
                   label="年检有效期"
-                  value={<span className="font-mono-data">{liveVehicle.inspectionValidUntil}</span>}
+                  value={
+                    <span className="inline-flex items-center gap-2">
+                      <span className="font-mono-data">{liveVehicle.inspectionValidUntil}</span>
+                      {getCredentialValidity(liveVehicle.inspectionValidUntil) === 'expired' ? (
+                        <StatusTag label="已过期" tone="danger" />
+                      ) : null}
+                    </span>
+                  }
                 />
               </DetailFieldGrid>
             </DetailSection>

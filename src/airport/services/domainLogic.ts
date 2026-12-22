@@ -316,7 +316,10 @@ export function getUserEffectivePermissions(
 
 export interface DashboardMetrics {
   safetyPosture: '正常运行' | '重点关注' | '一级预警';
+  /** 登记日期等于当前本地日期的进出记录（实时口径） */
   todayAccessCount: number;
+  /** 全部进出登记（含历史，累计口径） */
+  totalAccessCount: number;
   activePersonnelCount: number;
   activeVehicleCount: number;
   activeAlertsCount: number;
@@ -393,7 +396,8 @@ export function computeDashboardMetrics(state: AirportPlatformState): DashboardM
 
   return {
     safetyPosture,
-    todayAccessCount: state.runwayAccessRecords.length,
+    todayAccessCount: state.runwayAccessRecords.filter((r) => r.enterTime.slice(0, 10) === formatLocalDate(new Date())).length,
+    totalAccessCount: state.runwayAccessRecords.length,
     activePersonnelCount,
     activeVehicleCount,
     activeAlertsCount: activeAlerts.length,
@@ -408,5 +412,71 @@ export function computeDashboardMetrics(state: AirportPlatformState): DashboardM
     totalInspectionCount,
     pendingRectificationCount,
     riskByZone,
+  };
+}
+
+export function formatLocalDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export type CredentialValidity = 'valid' | 'expired';
+
+/**
+ * 证照有效期判定（人员飞行区安全培训、车辆年检）。
+ * 仅依据档案中的「有效期截止日」判断是否已过期；「即将到期」提醒阈值没有制度依据，故不设置。
+ */
+export function getCredentialValidity(validUntil: string | null | undefined, today: string = formatLocalDate(new Date())): CredentialValidity {
+  if (!validUntil) return 'valid';
+  return validUntil < today ? 'expired' : 'valid';
+}
+
+export interface EventHistogram {
+  /** 统计窗口截止时间（取数据中最近一条事件所在整点），无事件时为 null */
+  anchorLabel: string | null;
+  labels: string[];
+  access: number[];
+  alerts: number[];
+  accessTotal: number;
+  alertTotal: number;
+}
+
+function hourIndex(ts: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2})/.exec(ts);
+  if (!m) return null;
+  return Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4]) / 3_600_000);
+}
+
+/**
+ * 历史统计：按小时汇总真实的进出登记与告警触发记录。
+ * 窗口以数据中最近一条事件所在整点为终点，不使用任何模拟数据；与「实时监测」口径分离。
+ */
+export function computeEventHistogram(state: AirportPlatformState, windowHours: number): EventHistogram {
+  const accessHours = state.runwayAccessRecords.map((r) => hourIndex(r.enterTime)).filter((v): v is number => v !== null);
+  const alertHours = state.alerts.map((a) => hourIndex(a.triggeredAt)).filter((v): v is number => v !== null);
+  const all = [...accessHours, ...alertHours];
+  if (all.length === 0) {
+    return { anchorLabel: null, labels: [], access: [], alerts: [], accessTotal: 0, alertTotal: 0 };
+  }
+  const end = Math.max(...all);
+  const start = end - windowHours + 1;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const labels: string[] = [];
+  const access = new Array<number>(windowHours).fill(0);
+  const alerts = new Array<number>(windowHours).fill(0);
+  for (let i = 0; i < windowHours; i += 1) {
+    const d = new Date((start + i) * 3_600_000);
+    labels.push(`${pad(d.getUTCHours())}:00`);
+  }
+  accessHours.forEach((h) => { if (h >= start && h <= end) access[h - start] += 1; });
+  alertHours.forEach((h) => { if (h >= start && h <= end) alerts[h - start] += 1; });
+  const endDate = new Date(end * 3_600_000);
+  return {
+    anchorLabel: `${endDate.getUTCFullYear()}-${pad(endDate.getUTCMonth() + 1)}-${pad(endDate.getUTCDate())} ${pad(endDate.getUTCHours())}:59`,
+    labels,
+    access,
+    alerts,
+    accessTotal: access.reduce((a, b) => a + b, 0),
+    alertTotal: alerts.reduce((a, b) => a + b, 0),
   };
 }

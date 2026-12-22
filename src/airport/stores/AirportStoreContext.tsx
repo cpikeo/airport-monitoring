@@ -18,6 +18,7 @@ import {
   Vehicle,
   VehicleTerminal,
 } from '../types/domain';
+import { ALL_NAV_ITEMS } from '../routes/navigation';
 import { useToast } from '../components/common/ToastProvider';
 import { BootSplash } from '../components/common/StateViews';
 import {
@@ -333,7 +334,19 @@ const AirportStoreInner: React.FC<{
     };
   }, [applyServerState, flush]);
 
-  const [activeRoute, setActiveRoute] = useState<PageRouteKey>('dashboard');
+  // 当前模块同步到 URL hash（#/alerts）：刷新、前进/后退、收藏与分享链接都能回到同一模块。
+  const [activeRoute, setActiveRoute] = useState<PageRouteKey>(readRouteFromHash);
+
+  useEffect(() => {
+    const target = `#/${activeRoute}`;
+    if (window.location.hash !== target) window.location.hash = target;
+  }, [activeRoute]);
+
+  useEffect(() => {
+    const onHashChange = () => setActiveRoute(readRouteFromHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const [selectedAlertIdForJump, setSelectedAlertIdForJump] = useState<string | null>(null);
   const [entityJump, setEntityJump] = useState<EntityJumpTarget | null>(null);
 
@@ -1335,6 +1348,14 @@ const AirportStoreInner: React.FC<{
     </AirportStoreContext.Provider>
   );
 };
+
+const VALID_ROUTES = new Set<string>(ALL_NAV_ITEMS.map((item) => item.key));
+
+function readRouteFromHash(): PageRouteKey {
+  if (typeof window === 'undefined') return 'dashboard';
+  const key = window.location.hash.replace(/^#\/?/, '');
+  return VALID_ROUTES.has(key) ? (key as PageRouteKey) : 'dashboard';
+}
 
 export const AirportStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [boot, setBoot] = useState<{ state: AirportPlatformState; version: number } | null>(null);

@@ -17,8 +17,7 @@ export const EChart: React.FC<EChartProps> = ({ option, height = 220, className 
 
     const chart = echarts.init(el);
     instanceRef.current = chart;
-    chart.setOption(option);
-
+    // 初始 option 由下方的 option 副作用写入（该副作用在挂载时同样会执行）
     const observer = new ResizeObserver(() => {
       chart.resize();
     });

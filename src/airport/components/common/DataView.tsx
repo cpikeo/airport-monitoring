@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Checkbox from '@radix-ui/react-checkbox';
 import * as Popover from '@radix-ui/react-popover';
 import { AppIcon } from '../../design-system/icons';
@@ -96,7 +96,7 @@ export function DataView<T>({
     [columns]
   );
 
-  const toggleColumnVisibility = (key: string) => {
+  const toggleColumnVisibility = useCallback((key: string) => {
     setHiddenKeys((prev) => {
       const isHidden = prev.includes(key);
       if (isHidden) {
@@ -106,7 +106,7 @@ export function DataView<T>({
       if (remainingVisible.length < 2) return prev;
       return [...prev, key];
     });
-  };
+  }, [visibleColumns]);
 
   const activeSortGetter = useMemo(() => {
     if (!sortState) return undefined;
@@ -257,6 +257,7 @@ export function DataView<T>({
     hiddenKeys,
     sortableColumns,
     sortState,
+    toggleColumnVisibility,
   ]);
 
   if (loading) {
