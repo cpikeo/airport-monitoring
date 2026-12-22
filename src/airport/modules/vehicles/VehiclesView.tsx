@@ -6,6 +6,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
+import { Tabs } from '../../components/common/Tabs';
 import { FilterToolbar } from '../../components/common/FilterBar';
 import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
 import { TableColumn } from '../../components/common/DataTable';
@@ -37,6 +38,7 @@ export const VehiclesView: React.FC = () => {
   const [viewMode, setViewMode] = useViewMode('vehicles', 'list');
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | Vehicle['runStatus']>('all');
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
@@ -68,6 +70,7 @@ export const VehiclesView: React.FC = () => {
   const filtered = useMemo(() => {
     return state.vehicles.filter((v) => {
       if (deptFilter !== 'all' && v.departmentId !== deptFilter) return false;
+      if (statusFilter !== 'all' && v.runStatus !== statusFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${v.plateNumber} ${v.vehicleCode} ${v.vehicleType} ${v.driverName}`.toLowerCase();
@@ -75,7 +78,7 @@ export const VehiclesView: React.FC = () => {
       }
       return true;
     });
-  }, [state.vehicles, deptFilter, search]);
+  }, [state.vehicles, deptFilter, statusFilter, search]);
 
   const openCreate = () => {
     setEditingId(undefined);
@@ -346,6 +349,18 @@ export const VehiclesView: React.FC = () => {
       />
 
       <FilterToolbar
+        tabs={
+          <Tabs
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as 'all' | Vehicle['runStatus'])}
+            options={[
+              { value: 'all', label: '全部车辆', count: state.vehicles.length },
+              { value: '运行中', label: '运行中', count: state.vehicles.filter((x) => x.runStatus === '运行中').length },
+              { value: '待命', label: '待命', count: state.vehicles.filter((x) => x.runStatus === '待命').length },
+              { value: '维保中', label: '维保中', count: state.vehicles.filter((x) => x.runStatus === '维保中').length },
+            ]}
+          />
+        }
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="搜索车牌号、编号、车型或驾驶员..."

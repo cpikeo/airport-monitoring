@@ -7,6 +7,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
+import { Tabs } from '../../components/common/Tabs';
 import { FilterToolbar } from '../../components/common/FilterBar';
 import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
 import { TableColumn } from '../../components/common/DataTable';
@@ -278,24 +279,25 @@ export const UsersView: React.FC = () => {
       />
 
       <FilterToolbar
+        tabs={
+          <Tabs
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as 'all' | '启用' | '禁用')}
+            options={[
+              { value: 'all', label: '全部账号', count: state.users.length },
+              { value: '启用', label: '启用', count: state.users.filter((x) => x.status === '启用').length },
+              { value: '禁用', label: '禁用', count: state.users.filter((x) => x.status === '禁用').length },
+            ]}
+          />
+        }
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="搜索账号、姓名、部门或手机号..."
         onReset={() => {
           setSearch('');
-          setStatusFilter('all');
         }}
         rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
       >
-        <SelectInput
-          aria-label="按账号状态筛选"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | '启用' | '禁用')}
-        >
-          <option value="all">全部账号状态</option>
-          <option value="启用">启用</option>
-          <option value="禁用">禁用</option>
-        </SelectInput>
       </FilterToolbar>
 
       <DataView

@@ -21,7 +21,7 @@ const ModalShell: React.FC<{
       >
         <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5 border-b border-[#EBE8E1] shrink-0">
           <div className="min-w-0">
-            <Dialog.Title className="text-[15.5px] font-semibold leading-6 text-[#141F33]">{title}</Dialog.Title>
+            <Dialog.Title className="text-[16px] font-semibold leading-6 tracking-[-0.005em] text-[#141F33]">{title}</Dialog.Title>
             {description ? (
               <Dialog.Description className="mt-0.5 text-[12.5px] leading-5 text-[#5A6578]">{description}</Dialog.Description>
             ) : (
@@ -44,7 +44,7 @@ const ModalShell: React.FC<{
   </Dialog.Root>
 );
 
-const FOOTER_CLS = 'px-5 py-3 border-t border-[#EBE8E1] bg-[#FAF9F6] rounded-b-[10px] flex flex-wrap items-center justify-end gap-2 shrink-0';
+const FOOTER_CLS = 'px-5 py-3 border-t border-[#EBE8E1] bg-white rounded-b-[10px] flex flex-wrap items-center justify-end gap-2 shrink-0';
 
 interface ModalProps {
   open: boolean;

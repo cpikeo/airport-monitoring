@@ -3,6 +3,7 @@ import { AppIcon } from '../../design-system/icons';
 import { getBusinessModuleIcon } from '../../design-system/iconography';
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { PageHeader } from '../../components/common/PageHeader';
+import { Tabs } from '../../components/common/Tabs';
 import { FilterBar } from '../../components/common/FilterBar';
 import { DataTable, TableColumn } from '../../components/common/DataTable';
 import { SelectInput } from '../../components/common/FormControls';
@@ -189,25 +190,26 @@ export const PermissionsView: React.FC = () => {
       </div>
 
       <FilterBar
+        tabs={
+          <Tabs
+            value={typeFilter}
+            onValueChange={(v) => setTypeFilter(v as 'all' | PermissionItem['type'])}
+            options={[
+              { value: 'all', label: '全部权限', count: state.permissions.length },
+              { value: '菜单权限', label: '菜单权限', count: state.permissions.filter((x) => x.type === '菜单权限').length },
+              { value: '页面权限', label: '页面权限', count: state.permissions.filter((x) => x.type === '页面权限').length },
+              { value: '操作权限', label: '操作权限', count: state.permissions.filter((x) => x.type === '操作权限').length },
+              { value: '数据权限', label: '数据权限', count: state.permissions.filter((x) => x.type === '数据权限').length },
+            ]}
+          />
+        }
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="搜索权限名称、标识码或所属模块..."
         onReset={() => {
           setSearch('');
-          setTypeFilter('all');
         }}
       >
-        <SelectInput
-          aria-label="按权限类型筛选"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as 'all' | PermissionItem['type'])}
-        >
-          <option value="all">全部权限层级</option>
-          <option value="菜单权限">菜单权限</option>
-          <option value="页面权限">页面权限</option>
-          <option value="操作权限">操作权限</option>
-          <option value="数据权限">数据权限</option>
-        </SelectInput>
       </FilterBar>
 
       <DataTable

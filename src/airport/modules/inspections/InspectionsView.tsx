@@ -6,6 +6,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
+import { Tabs } from '../../components/common/Tabs';
 import { FilterToolbar } from '../../components/common/FilterBar';
 import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
 import { TableColumn } from '../../components/common/DataTable';
@@ -409,27 +410,28 @@ export const InspectionsView: React.FC = () => {
       </div>
 
       <FilterToolbar
+        tabs={
+          <Tabs
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as 'all' | InspectionStatus)}
+            options={[
+              { value: 'all', label: '全部任务', count: state.inspections.length },
+              { value: '待执行', label: '待执行', count: state.inspections.filter((x) => x.status === '待执行').length },
+              { value: '执行中', label: '执行中', count: state.inspections.filter((x) => x.status === '执行中').length },
+              { value: '待整改', label: '待整改', count: state.inspections.filter((x) => x.status === '待整改').length },
+              { value: '待复核', label: '待复核', count: state.inspections.filter((x) => x.status === '待复核').length },
+              { value: '已完成', label: '已完成', count: state.inspections.filter((x) => x.status === '已完成').length },
+            ]}
+          />
+        }
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="搜索任务编号、名称、路线或执行人..."
         onReset={() => {
           setSearch('');
-          setStatusFilter('all');
         }}
         rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
       >
-        <SelectInput
-          aria-label="按巡检状态筛选"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | InspectionStatus)}
-        >
-          <option value="all">全部状态</option>
-          <option value="待执行">待执行</option>
-          <option value="执行中">执行中</option>
-          <option value="待整改">待整改</option>
-          <option value="待复核">待复核</option>
-          <option value="已完成">已完成</option>
-        </SelectInput>
       </FilterToolbar>
 
       <DataView

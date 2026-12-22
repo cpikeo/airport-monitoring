@@ -1,4 +1,5 @@
 import React from 'react';
+import * as Checkbox from '@radix-ui/react-checkbox';
 import { AppIcon } from '../../design-system/icons';
 import { Select, type SelectOption } from './Select';
 
@@ -121,14 +122,7 @@ export const SelectInput: React.FC<SelectInputProps> = ({
   );
 };
 
-/** 日期输入：与 TextInput 同尺寸与状态；原生日期面板保证可访问性与键盘支持 */
-export const DateInput: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ className = '', ...props }) => (
-  <input
-    {...props}
-    type={props.type ?? 'date'}
-    className={`h-[34px] rounded-[5px] border border-[#D6D2C8] bg-white px-3 text-[13px] text-[#141F33] tabular-nums hover:border-[#B8B3A5] focus:border-[#2457B8] focus:ring-2 focus:ring-[#2457B8]/12 focus:outline-none disabled:bg-[#F3F2EE] disabled:text-[#828B9B] transition-all ${className}`}
-  />
-);
+export { DateInput, DateTimeInput } from './DatePicker';
 
 /**
  * 附件选择：校验类型与大小，展示已选文件并可移除。
@@ -202,3 +196,31 @@ export const TextArea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement
     className={`w-full rounded-[5px] border border-[#D6D2C8] bg-white px-3 py-2 text-[13px] text-[#141F33] placeholder:text-[#828B9B] hover:border-[#C7C2B6] focus:border-[#2457B8] focus:ring-2 focus:ring-[#2457B8]/12 focus:outline-none disabled:bg-[#F3F2EE] transition-all ${className}`}
   />
 );
+
+/** 复选项：Radix Checkbox + 线性对勾图标，与全站下拉多选的选中标识一致 */
+export const CheckboxField: React.FC<{
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  label: React.ReactNode;
+  disabled?: boolean;
+  id?: string;
+}> = ({ checked, onCheckedChange, label, disabled, id }) => {
+  const autoId = React.useId();
+  const cid = id ?? autoId;
+  return (
+    <label htmlFor={cid} className={`inline-flex select-none items-center gap-2 text-[13px] ${disabled ? 'cursor-not-allowed text-[#A9AFBB]' : 'cursor-pointer text-[#5A6578] hover:text-[#141F33]'}`}>
+      <Checkbox.Root
+        id={cid}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(v) => onCheckedChange(v === true)}
+        className="grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border border-[#C7C2B6] bg-white text-white transition-colors hover:border-[#2457B8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2457B8] data-[state=checked]:border-[#2457B8] data-[state=checked]:bg-[#2457B8]"
+      >
+        <Checkbox.Indicator>
+          <AppIcon name="check" size={14} />
+        </Checkbox.Indicator>
+      </Checkbox.Root>
+      <span>{label}</span>
+    </label>
+  );
+};

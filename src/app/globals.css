@@ -160,3 +160,10 @@
 @media (prefers-reduced-motion: reduce) {
   .anim-drawer, .anim-fade, .anim-pop, .anim-route, .pulse-risk { animation: none; }
 }
+
+/* 搜索框：隐藏浏览器原生清除按钮，统一使用组件内自绘的线性清除图标 */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}

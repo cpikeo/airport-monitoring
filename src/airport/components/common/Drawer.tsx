@@ -37,7 +37,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 anim-fade" />
         <Dialog.Content
-          className={`fixed top-0 right-0 z-50 h-full ${resolvedWidth} bg-[#FCFBF9] border-l border-[#E3E0D8] shadow-[-12px_0_40px_rgba(10,22,38,0.16)] flex flex-col focus:outline-none anim-drawer`}
+          className={`fixed top-0 right-0 z-50 h-full ${resolvedWidth} bg-white border-l border-[#E3E0D8] shadow-[-12px_0_32px_rgba(10,22,38,0.12)] flex flex-col focus:outline-none anim-drawer`}
         >
           <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-[#E3E0D8] bg-white shrink-0">
             <div className="min-w-0 flex-1">
@@ -59,9 +59,9 @@ export const Drawer: React.FC<DrawerProps> = ({
               <button
                 type="button"
                 aria-label="关闭详情抽屉"
-                className="rounded-[6px] p-1.5 -mr-1.5 -mt-0.5 text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors shrink-0"
+                className="-mr-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-[6px] text-[#5A6578] transition-colors hover:bg-[#F3F2EE] hover:text-[#141F33] focus-visible:outline-2 focus-visible:outline-[#2457B8]"
               >
-                <AppIcon name="close" size={18} />
+                <AppIcon name="close" size={16} />
               </button>
             </Dialog.Close>
           </div>

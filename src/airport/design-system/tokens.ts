@@ -53,6 +53,15 @@ export const DESIGN_TOKENS = {
     md: 6,
     lg: 8,
   },
+  /** 列表工具栏唯一规格（FilterBar / Tabs / ViewModeSwitch 共同遵循） */
+  toolbar: {
+    tabHeight: 40,
+    tabGap: 24,
+    tabIndicator: 2,
+    controlHeight: 34,
+    searchWidth: { base: 280, xl: 320 },
+    filterWidth: 168,
+  },
   overlays: {
     drawerWidths: {
       sm: 'w-[480px] max-w-[96vw]',

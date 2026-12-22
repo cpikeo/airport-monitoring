@@ -8,12 +8,12 @@ import { FilterToolbar } from '../../components/common/FilterBar';
 import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
-import { SegmentedTabs } from '../../components/common/Tabs';
+import { Tabs } from '../../components/common/Tabs';
 import { StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
 import { Modal } from '../../components/common/Modal';
 import { Panel } from '../../components/common/Panel';
 import { EChart } from '../../components/common/EChart';
-import { DateInput } from '../../components/common/FormControls';
+import { DateInput, CheckboxField } from '../../components/common/FormControls';
 import { Select, type SelectOption } from '../../components/common/Select';
 import {
   ALERT_ALL_STATUSES,
@@ -414,75 +414,64 @@ export const AlertsView: React.FC = () => {
         }
       />
 
-      {/* 域切换 */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedTabs
-          value={tab}
-          onValueChange={changeTab}
-          options={[
-            { value: 'all', label: '全部事件', count: state.alerts.length },
-            { value: 'ground', label: '地面事件', count: state.alerts.filter((a) => a.domain === 'ground').length },
-            { value: 'airspace', label: '空中事件', count: state.alerts.filter((a) => a.domain === 'airspace').length },
-            { value: 'analytics', label: '分布统计' },
-          ]}
-        />
-        {domainFilter ? (
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-[#5A6578]">
-            <AppIcon name={DOMAIN_META[domainFilter].icon} size={14} />
-            {DOMAIN_META[domainFilter].description}
-          </span>
-        ) : null}
-      </div>
+        {/* 概览 */}
+        <section aria-label="告警概览" className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[8px] border border-[#E3E0D8] bg-white md:grid-cols-3 xl:grid-cols-6 [&>*]:border-[#EBE8E1] xl:[&>*:not(:first-child)]:border-l">
+          {kpis.map((k, i) => {
+            const active = kpiActive(k.key) && k.key !== 'total';
+            return (
+              <button
+                key={k.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => applyKpi(k.key)}
+                className={`relative px-4 py-3 text-left transition-colors hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-[#2457B8] ${i > 0 ? 'max-xl:border-l' : ''} ${i >= 2 ? 'max-md:border-t' : ''} ${active ? 'bg-[#EAF0FA]/60' : ''}`}
+              >
+                {active ? <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#2457B8]" /> : null}
+                <div className="flex items-center gap-1.5 text-[12.5px] text-[#5A6578]">
+                  {k.accent ? <span aria-hidden className="h-2 w-2 rounded-full bg-[#C13A3A]" /> : null}
+                  {k.label}
+                </div>
+                <div className={`numeral mt-1 text-[26px] font-semibold leading-none ${k.accent && k.value > 0 ? 'text-[#C13A3A]' : 'text-[#141F33]'}`}>{k.value}</div>
+                <div className="mt-1.5 h-[16px] truncate text-[11.5px] text-[#828B9B]">{k.sub}</div>
+              </button>
+            );
+          })}
+        </section>
 
-      {tab === 'analytics' ? (
-        <Analytics alerts={state.alerts} zoneName={getZoneName} />
-      ) : (
-        <>
-          {/* 概览 */}
-          <section aria-label="告警概览" className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[8px] border border-[#E3E0D8] bg-white md:grid-cols-3 xl:grid-cols-6 [&>*]:border-[#EBE8E1] xl:[&>*:not(:first-child)]:border-l">
-            {kpis.map((k, i) => {
-              const active = kpiActive(k.key) && k.key !== 'total';
-              return (
-                <button
-                  key={k.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => applyKpi(k.key)}
-                  className={`relative px-4 py-3 text-left transition-colors hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-[#2457B8] ${i > 0 ? 'max-xl:border-l' : ''} ${i >= 2 ? 'max-md:border-t' : ''} ${active ? 'bg-[#EAF0FA]/60' : ''}`}
-                >
-                  {active ? <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#2457B8]" /> : null}
-                  <div className="flex items-center gap-1.5 text-[12.5px] text-[#5A6578]">
-                    {k.accent ? <span aria-hidden className="h-2 w-2 rounded-full bg-[#C13A3A]" /> : null}
-                    {k.label}
-                  </div>
-                  <div className={`numeral mt-1 text-[26px] font-semibold leading-none ${k.accent && k.value > 0 ? 'text-[#C13A3A]' : 'text-[#141F33]'}`}>{k.value}</div>
-                  <div className="mt-1.5 h-[16px] truncate text-[11.5px] text-[#828B9B]">{k.sub}</div>
-                </button>
-              );
-            })}
-          </section>
-
-          <FilterToolbar
-            searchValue={search}
-            onSearchChange={setSearch}
-            searchPlaceholder="搜索事件编号、目标、区域、设备…"
-            onReset={anyFilter ? resetAll : undefined}
-            rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
-          >
-            <Select multiple className="w-[168px]" aria-label="按事件类型筛选" placeholder="事件类型" leadingIcon="layers" options={typeOptions} value={types} onChange={setTypes} panelMinWidth={300} searchable={false} />
-            <Select multiple className="w-[132px]" aria-label="按风险等级筛选" placeholder="风险等级" options={riskOptions} value={risks} onChange={setRisks} searchable={false} />
-            <Select multiple className="w-[132px]" aria-label="按处置状态筛选" placeholder="处置状态" options={statusOptions} value={statuses} onChange={setStatuses} searchable={false} panelMinWidth={220} />
-            <Button variant={moreOpen || moreCount ? 'secondary' : 'outline'} size="md" icon="filter" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
-              更多筛选{moreCount ? `（${moreCount}）` : ''}
-            </Button>
-            <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[13px] text-[#5A6578]">
-              <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="h-4 w-4 rounded-[4px] accent-[#2457B8]" />
-              仅看未闭环
-            </label>
-          </FilterToolbar>
-
-          {moreOpen ? (
-            <div className="-mt-1.5 grid shrink-0 grid-cols-1 gap-3 rounded-[8px] border border-[#E3E0D8] bg-white p-3 sm:grid-cols-2 xl:grid-cols-4 anim-fade">
+      <FilterToolbar
+        tabsOnly={tab === 'analytics'}
+        tabs={
+          <Tabs
+            value={tab}
+            onValueChange={changeTab}
+            options={[
+              { value: 'all', label: '全部事件', count: state.alerts.length },
+              { value: 'ground', label: '地面事件', count: state.alerts.filter((a) => a.domain === 'ground').length },
+              { value: 'airspace', label: '空中事件', count: state.alerts.filter((a) => a.domain === 'airspace').length },
+              { value: 'analytics', label: '分布统计' },
+            ]}
+          />
+        }
+        rightActions={
+          tab === 'analytics' ? null : (
+            <>
+              {domainFilter ? (
+                <span className="hidden items-center gap-1.5 text-[12.5px] text-[#5A6578] xl:inline-flex">
+                  <AppIcon name={DOMAIN_META[domainFilter].icon} size={14} />
+                  {DOMAIN_META[domainFilter].description}
+                </span>
+              ) : null}
+              <ViewModeSwitch value={viewMode} onChange={setViewMode} />
+            </>
+          )
+        }
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="搜索事件编号、目标、区域、设备…"
+        onReset={anyFilter ? resetAll : undefined}
+        extra={
+          moreOpen ? (
+<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <div>
                 <div className="mb-1 text-[12px] font-medium text-[#5A6578]">发生区域</div>
                 <Select multiple aria-label="按区域筛选" placeholder="全部区域" options={zoneOptions} value={zoneIds} onChange={setZoneIds} searchable={false} clearable />
@@ -505,8 +494,24 @@ export const AlertsView: React.FC = () => {
                 </div>
               </div>
             </div>
-          ) : null}
+          ) : null
+        }
+      >
+            <Select multiple className="w-[168px]" aria-label="按事件类型筛选" placeholder="事件类型" leadingIcon="layers" options={typeOptions} value={types} onChange={setTypes} panelMinWidth={300} searchable={false} />
+            <Select multiple className="w-[132px]" aria-label="按风险等级筛选" placeholder="风险等级" options={riskOptions} value={risks} onChange={setRisks} searchable={false} />
+            <Select multiple className="w-[132px]" aria-label="按处置状态筛选" placeholder="处置状态" options={statusOptions} value={statuses} onChange={setStatuses} searchable={false} panelMinWidth={220} />
+            <Button variant={moreOpen || moreCount ? 'secondary' : 'outline'} size="md" icon="filter" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
+              更多筛选{moreCount ? `（${moreCount}）` : ''}
+            </Button>
+            <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[13px] text-[#5A6578]">
+              <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="h-4 w-4 rounded-[4px] accent-[#2457B8]" />
+              仅看未闭环
+            </label>
+      </FilterToolbar>
 
+      {tab === 'analytics' ? (
+        <Analytics alerts={state.alerts} zoneName={getZoneName} />
+      ) : (
           <DataView
             key={tab}
             viewMode={viewMode}
@@ -520,7 +525,6 @@ export const AlertsView: React.FC = () => {
             emptyActionLabel={anyFilter ? '重置筛选' : undefined}
             onEmptyAction={anyFilter ? resetAll : undefined}
           />
-        </>
       )}
 
       <AlertDetailDrawer alert={liveAlert} onClose={() => (setDrawerId(null), setAction(null))} onAction={setAction} />

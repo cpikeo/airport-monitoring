@@ -8,46 +8,33 @@ interface ViewModeSwitchProps {
   onChange: (mode: ViewMode) => void;
 }
 
-export const ViewModeSwitch: React.FC<ViewModeSwitchProps> = ({ value, onChange }) => {
-  return (
-    <div
-      role="group"
-      aria-label="视图显示模式切换"
-      className="inline-flex items-center gap-0.5 p-0.5 rounded-[8px] bg-[#F3F2EE] border border-[#E3E0D8] shrink-0"
+const Item: React.FC<{ active: boolean; label: string; tip: string; icon: 'listView' | 'cardView'; onClick: () => void; align?: 'right' }> = ({
+  active,
+  label,
+  tip,
+  icon,
+  onClick,
+  align,
+}) => (
+  <AppTooltip content={tip} align={align}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      aria-label={label}
+      className={`inline-flex h-7 w-8 shrink-0 items-center justify-center rounded-[5px] transition-colors focus-visible:outline-2 focus-visible:outline-[#2457B8] ${
+        active ? 'bg-[#F3F2EE] text-[#0F2A47]' : 'text-[#828B9B] hover:text-[#141F33]'
+      }`}
     >
-      <AppTooltip content="切换为列表模式（高密度表格式管理）">
-        <button
-          type="button"
-          onClick={() => onChange('list')}
-          aria-pressed={value === 'list'}
-          aria-label="列表模式"
-          className={`h-[30px] px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
-            value === 'list'
-              ? 'bg-white text-[#2457B8] font-semibold shadow-xs'
-              : 'text-[#5A6578] hover:text-[#141F33]'
-          }`}
-        >
-          <AppIcon name="listView" size={14} />
-          <span>列表</span>
-        </button>
-      </AppTooltip>
+      <AppIcon name={icon} size={16} />
+    </button>
+  </AppTooltip>
+);
 
-      <AppTooltip content="切换为卡片模式（模块化快速浏览）" align="right">
-        <button
-          type="button"
-          onClick={() => onChange('card')}
-          aria-pressed={value === 'card'}
-          aria-label="卡片模式"
-          className={`h-[30px] px-2.5 rounded-[6px] text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
-            value === 'card'
-              ? 'bg-white text-[#2457B8] font-semibold shadow-xs'
-              : 'text-[#5A6578] hover:text-[#141F33]'
-          }`}
-        >
-          <AppIcon name="cardView" size={14} />
-          <span>卡片</span>
-        </button>
-      </AppTooltip>
-    </div>
-  );
-};
+/** 视图切换：线性图标分段控件，固定位于工具栏第一行最右侧 */
+export const ViewModeSwitch: React.FC<ViewModeSwitchProps> = ({ value, onChange }) => (
+  <div role="group" aria-label="视图显示模式切换" className="inline-flex shrink-0 items-center gap-0.5 rounded-[7px] border border-[#E3E0D8] bg-white p-0.5">
+    <Item active={value === 'list'} label="列表模式" tip="列表模式（高密度表格）" icon="listView" onClick={() => onChange('list')} />
+    <Item active={value === 'card'} label="卡片模式" tip="卡片模式（快速浏览）" icon="cardView" onClick={() => onChange('card')} align="right" />
+  </div>
+);

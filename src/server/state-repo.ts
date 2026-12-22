@@ -19,8 +19,36 @@ function seedRows() {
   return rows;
 }
 
+let tablesReady: Promise<void> | null = null;
+
+/** 全新环境自愈：与 src/db/schema.ts 一致的幂等建表（等价于 drizzle-kit push 的首次结果） */
+function ensureTables(): Promise<void> {
+  tablesReady ??= (async () => {
+    await db.execute(sql`create table if not exists entities (
+      collection text not null,
+      id text not null,
+      data jsonb not null,
+      sort_order integer not null default 0,
+      updated_at timestamptz not null default now(),
+      updated_by text,
+      primary key (collection, id)
+    )`);
+    await db.execute(sql`create index if not exists entities_collection_order_idx on entities (collection, sort_order)`);
+    await db.execute(sql`create table if not exists app_meta (
+      key text primary key,
+      value text not null,
+      updated_at timestamptz not null default now()
+    )`);
+  })().catch((e) => {
+    tablesReady = null;
+    throw e;
+  });
+  return tablesReady;
+}
+
 /** 首次访问时写入演示种子数据（幂等，使用事务级咨询锁防并发重复） */
 export async function ensureSeeded(): Promise<void> {
+  await ensureTables();
   const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(entities);
   if (count > 0) {
     await migrateLegacyAlerts();

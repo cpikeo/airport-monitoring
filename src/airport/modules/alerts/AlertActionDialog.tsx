@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
-import { FilePicker, FormField, TextArea, TextInput } from '../../components/common/FormControls';
+import { DateTimeInput, FilePicker, FormField, TextArea, TextInput } from '../../components/common/FormControls';
 import { Select, type SelectOption } from '../../components/common/Select';
 import { AppIcon } from '../../design-system/icons';
 import { StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -202,13 +202,7 @@ export const AlertActionDialog: React.FC<Props> = ({ alert, action, onClose, onD
 
         {def.needsDueAt ? (
           <FormField label="要求完成时间" hint="可选。处置时限属机场运行制度，系统不预设默认时限。" error={errors.dueAt} htmlFor="alert-act-dueAt">
-            <input
-              id="alert-act-dueAt"
-              type="datetime-local"
-              value={dueAt}
-              onChange={(e) => setDueAt(e.target.value)}
-              className="h-[34px] w-full rounded-[5px] border border-[#D6D2C8] bg-white px-3 text-[13px] tabular-nums text-[#141F33] transition-all hover:border-[#B8B3A5] focus:border-[#2457B8] focus:outline-none focus:ring-2 focus:ring-[#2457B8]/12"
-            />
+            <DateTimeInput id="alert-act-dueAt" value={dueAt} onChange={(e) => setDueAt(e.target.value)} invalid={!!errors.dueAt} />
           </FormField>
         ) : null}
 

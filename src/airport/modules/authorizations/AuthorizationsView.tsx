@@ -7,6 +7,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
+import { Tabs } from '../../components/common/Tabs';
 import { FilterToolbar } from '../../components/common/FilterBar';
 import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
 import { TableColumn } from '../../components/common/DataTable';
@@ -15,7 +16,7 @@ import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/co
 import { IconActionButton, SemanticIcon } from '../../components/common/Tooltip';
 import { DetailDrawer, DetailField, DetailFieldGrid, DetailSection, EntityLinkButton } from '../../components/common/Drawer';
 import { ConfirmModal, Modal } from '../../components/common/Modal';
-import { FormField, SelectInput, TextArea, TextInput } from '../../components/common/FormControls';
+import { DateInput, FormField, SelectInput, TextArea, TextInput } from '../../components/common/FormControls';
 import { AuthStatus, AuthorizationScheme } from '../../types/domain';
 
 export const AuthorizationsView: React.FC = () => {
@@ -337,28 +338,29 @@ export const AuthorizationsView: React.FC = () => {
       </section>
 
       <FilterToolbar
+        tabs={
+          <Tabs
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as 'all' | AuthStatus)}
+            options={[
+              { value: 'all', label: '全部方案', count: state.authorizations.length },
+              { value: '草稿', label: '草稿', count: state.authorizations.filter((x) => x.status === '草稿').length },
+              { value: '待审批', label: '待审批', count: state.authorizations.filter((x) => x.status === '待审批').length },
+              { value: '已授权', label: '已授权', count: state.authorizations.filter((x) => x.status === '已授权').length },
+              { value: '已驳回', label: '已驳回', count: state.authorizations.filter((x) => x.status === '已驳回').length },
+              { value: '已撤销', label: '已撤销', count: state.authorizations.filter((x) => x.status === '已撤销').length },
+              { value: '已过期', label: '已过期', count: state.authorizations.filter((x) => x.status === '已过期').length },
+            ]}
+          />
+        }
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="搜索方案编号、名称、申请人..."
         onReset={() => {
           setSearch('');
-          setStatusFilter('all');
         }}
         rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
       >
-        <SelectInput
-          aria-label="按方案状态筛选"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | AuthStatus)}
-        >
-          <option value="all">全部状态</option>
-          <option value="草稿">草稿</option>
-          <option value="待审批">待审批</option>
-          <option value="已授权">已授权</option>
-          <option value="已驳回">已驳回</option>
-          <option value="已撤销">已撤销</option>
-          <option value="已过期">已过期</option>
-        </SelectInput>
       </FilterToolbar>
 
       <DataView
@@ -625,19 +627,17 @@ export const AuthorizationsView: React.FC = () => {
               />
             </FormField>
             <FormField label="生效日期" htmlFor="auth-from">
-              <TextInput
+              <DateInput
                 id="auth-from"
-                type="date"
                 value={validFrom}
-                onChange={(e) => setValidFrom(e.target.value)}
+                min={undefined} max={validTo || undefined} onChange={(e) => setValidFrom(e.target.value)}
               />
             </FormField>
             <FormField label="失效日期" htmlFor="auth-to">
-              <TextInput
+              <DateInput
                 id="auth-to"
-                type="date"
                 value={validTo}
-                onChange={(e) => setValidTo(e.target.value)}
+                min={validFrom || undefined} onChange={(e) => setValidTo(e.target.value)}
               />
             </FormField>
           </div>

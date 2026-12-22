@@ -6,6 +6,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
+import { Tabs } from '../../components/common/Tabs';
 import { FilterToolbar } from '../../components/common/FilterBar';
 import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
 import { TableColumn } from '../../components/common/DataTable';
@@ -362,13 +363,25 @@ export const PersonnelView: React.FC = () => {
       />
 
       <FilterToolbar
+        tabs={
+          <Tabs
+            value={typeFilter}
+            onValueChange={(v) => setTypeFilter(v as 'all' | Personnel['personType'])}
+            options={[
+              { value: 'all', label: '全部人员', count: state.personnel.length },
+              { value: '机场正式员工', label: '机场正式员工', count: state.personnel.filter((x) => x.personType === '机场正式员工').length },
+              { value: '外包保障人员', label: '外包保障人员', count: state.personnel.filter((x) => x.personType === '外包保障人员').length },
+              { value: '监管检查人员', label: '监管检查人员', count: state.personnel.filter((x) => x.personType === '监管检查人员').length },
+              { value: '航司协作人员', label: '航司协作人员', count: state.personnel.filter((x) => x.personType === '航司协作人员').length },
+            ]}
+          />
+        }
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="搜索姓名、工号、岗位或部门..."
         onReset={() => {
           setSearch('');
           setDeptFilter('all');
-          setTypeFilter('all');
         }}
         rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
       >
@@ -383,17 +396,6 @@ export const PersonnelView: React.FC = () => {
               {d.name}
             </option>
           ))}
-        </SelectInput>
-        <SelectInput
-          aria-label="按人员类型筛选"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as 'all' | Personnel['personType'])}
-        >
-          <option value="all">全部人员类型</option>
-          <option value="机场正式员工">机场正式员工</option>
-          <option value="外包保障人员">外包保障人员</option>
-          <option value="监管检查人员">监管检查人员</option>
-          <option value="航司协作人员">航司协作人员</option>
         </SelectInput>
       </FilterToolbar>
 
