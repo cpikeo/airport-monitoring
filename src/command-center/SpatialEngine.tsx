@@ -96,6 +96,11 @@ export default function SpatialEngine(props: EngineProps) {
       }
 
       const scene = viewer.scene;
+      // 渲染异常（如资源损坏）不弹 Cesium 原生红色错误框，改为统一的覆盖层 + 重试
+      (viewer.cesiumWidget as unknown as { showRenderLoopErrors: boolean }).showRenderLoopErrors = false;
+      scene.renderError.addEventListener((_s: unknown, err: unknown) => {
+        if (!cancelled) fail(`三维渲染中断：${(err as Error)?.message ?? "未知错误"}`);
+      });
       scene.backgroundColor = C.Color.fromCssColorString("#060A12");
       scene.globe.baseColor = C.Color.fromCssColorString("#0A1220");
       scene.globe.showGroundAtmosphere = false;
@@ -497,7 +502,7 @@ function flyHome(sc: Scene, mode: "home" | "top" | "oblique", duration: number) 
   const h = sc.terrain && viewer.terrainProvider === sc.terrain ? AIRPORT.elevationM : 0;
   const target = new C.BoundingSphere(C.Cartesian3.fromDegrees(FRAME_ORIGIN.lon, FRAME_ORIGIN.lat, h), 1500);
   const hd = C.Math.toRadians(RUNWAY_BEARING);
-  const [pitch, range] = mode === "top" ? [-90, 6800] : mode === "home" ? [-45, 5600] : [-32, 5200];
+  const [pitch, range] = mode === "top" ? [-90, 4600] : mode === "home" ? [-45, 3800] : [-32, 3500];
   viewer.camera.flyToBoundingSphere(target, {
     duration, offset: new C.HeadingPitchRange(mode === "top" ? 0 : hd, C.Math.toRadians(pitch), range),
   });

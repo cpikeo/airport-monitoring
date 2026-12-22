@@ -308,7 +308,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   </button>
                 </AppTooltip>
               )}
-              <nav aria-label="面包屑" className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap min-w-0">
+              <nav aria-label="面包屑" className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap min-w-[96px]">
                 <span className="hidden sm:inline text-[#828B9B]">{sectionLabel}</span>
                 <AppIcon name="chevronRight" size={14} className="hidden sm:block text-[#C7C2B6]" />
                 <span className="font-semibold text-[#141F33] truncate">{currentNav.label}</span>
@@ -319,10 +319,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               {/* 运行态势条：环境披露 · 安全态势 · 时钟 —— 统一为一条无边框的状态带 */}
               <div className="hidden md:flex items-center h-8 text-[12px] text-[#5A6578] mr-1">
                 <AppTooltip content="平台所有业务数据、设备状态与定位均来自本地模拟适配器，仅用于功能与流程演示。">
-                  <span tabIndex={0} className="inline-flex items-center gap-1.5 px-3 font-medium text-[#8E5B0B] rounded-[5px] hover:bg-[#FAF1DF]/70 transition-colors h-7">
+                  <span tabIndex={0} className="inline-flex items-center gap-1.5 px-2.5 font-medium text-[#8E5B0B] rounded-[5px] hover:bg-[#FAF1DF]/70 transition-colors h-7">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#B97A16]" />
-                    <span className="hidden xl:inline">{DEMO_DATA_BADGE_TEXT}</span>
-                    <span className="xl:hidden">演示数据</span>
+                    <span className="hidden 2xl:inline">{DEMO_DATA_BADGE_TEXT}</span>
+                    <span className="2xl:hidden">演示数据</span>
                   </span>
                 </AppTooltip>
                 <span className="h-4 w-px bg-[#E3E0D8]" aria-hidden="true" />
@@ -330,7 +330,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <span
                     tabIndex={0}
                     role="status"
-                    className={`inline-flex items-center gap-1.5 px-3 h-7 rounded-[5px] font-medium ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-[5px] font-medium ${
                       syncStatus === 'offline' || syncStatus === 'error' ? 'text-[#C13A3A]' : 'text-[#5A6578]'
                     }`}
                   >
@@ -339,18 +339,18 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                         syncStatus === 'saving' ? 'bg-[#2457B8]' : syncStatus === 'idle' ? 'bg-[#1D7A5C]' : 'bg-[#C13A3A]'
                       }`}
                     />
-                    <span className="hidden xl:inline">
+                    <span className="hidden 2xl:inline">
                       {syncStatus === 'saving' ? '保存中' : syncStatus === 'offline' ? '离线·待同步' : syncStatus === 'error' ? '同步异常' : `已同步 ${lastSyncedAt.slice(11, 16)}`}
                     </span>
-                    <span className="xl:hidden">{syncStatus === 'idle' ? '已同步' : syncStatus === 'saving' ? '保存中' : '异常'}</span>
+                    <span className="2xl:hidden">{syncStatus === 'idle' ? '已同步' : syncStatus === 'saving' ? '保存中' : '异常'}</span>
                   </span>
                 </AppTooltip>
                 <span className="h-4 w-px bg-[#E3E0D8]" aria-hidden="true" />
                 <span className="px-3 flex items-center">
                   <StatusTag label={metrics.safetyPosture} tone={mapStatusToTone(metrics.safetyPosture)} />
                 </span>
-                <span className="h-4 w-px bg-[#E3E0D8] hidden xl:block" aria-hidden="true" />
-                <span className="hidden xl:inline pl-3 font-mono-data text-[12px] text-[#5A6578] tabular-nums" title="浏览器本地时间">
+                <span className="h-4 w-px bg-[#E3E0D8] hidden 2xl:block" aria-hidden="true" />
+                <span className="hidden 2xl:inline pl-3 font-mono-data text-[12px] text-[#5A6578] tabular-nums" title="浏览器本地时间">
                   {clockText}
                 </span>
               </div>
@@ -366,7 +366,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     className="relative h-8 px-2.5 rounded-[6px] border border-[#E3E0D8] bg-white hover:bg-[#FAF9F6] text-[#141F33] flex items-center gap-1.5 transition-colors"
                   >
                     <AppIcon name="bell" size={16} className="text-[#0F2A47]" />
-                    <span className="hidden sm:inline text-[12.5px] font-medium">待处置告警</span>
+                    <span className="hidden xl:inline text-[12.5px] font-medium">待处置告警</span>
                     {activeAlerts.length > 0 ? (
                       <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C13A3A] text-white text-[11px] font-mono-data font-semibold flex items-center justify-center">
                         {activeAlerts.length}

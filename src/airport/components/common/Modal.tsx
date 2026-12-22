@@ -4,6 +4,48 @@ import { AppIcon } from '../../design-system/icons';
 import { DESIGN_TOKENS } from '../../design-system/tokens';
 import { Button } from './Button';
 
+/** 统一的弹窗外壳：标题区 / 可滚动内容区 / 固定底部操作区；窄屏留边、限高、Esc 与焦点陷阱由 Radix 保证 */
+const ModalShell: React.FC<{
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  width: string;
+  children: React.ReactNode;
+}> = ({ open, onOpenChange, title, description, width, children }) => (
+  <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 anim-fade" />
+      <Dialog.Content
+        className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${width} max-w-[calc(100vw-24px)] max-h-[min(88vh,860px)] bg-white rounded-[10px] border border-[#E3E0D8] shadow-[0_24px_48px_-12px_rgba(16,24,40,0.22)] flex flex-col focus:outline-none anim-pop`}
+      >
+        <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3.5 border-b border-[#EBE8E1] shrink-0">
+          <div className="min-w-0">
+            <Dialog.Title className="text-[15.5px] font-semibold leading-6 text-[#141F33]">{title}</Dialog.Title>
+            {description ? (
+              <Dialog.Description className="mt-0.5 text-[12.5px] leading-5 text-[#5A6578]">{description}</Dialog.Description>
+            ) : (
+              <Dialog.Description className="sr-only">{title}</Dialog.Description>
+            )}
+          </div>
+          <Dialog.Close asChild>
+            <button
+              type="button"
+              aria-label="关闭弹窗"
+              className="-mr-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-[6px] text-[#5A6578] transition-colors hover:bg-[#F3F2EE] hover:text-[#141F33] focus-visible:outline-2 focus-visible:outline-[#2457B8]"
+            >
+              <AppIcon name="close" size={16} />
+            </button>
+          </Dialog.Close>
+        </div>
+        {children}
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>
+);
+
+const FOOTER_CLS = 'px-5 py-3 border-t border-[#EBE8E1] bg-[#FAF9F6] rounded-b-[10px] flex flex-wrap items-center justify-end gap-2 shrink-0';
+
 interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -15,59 +57,12 @@ interface ModalProps {
   children: React.ReactNode;
 }
 
-export const Modal: React.FC<ModalProps> = ({
-  open,
-  onOpenChange,
-  title,
-  description,
-  size = 'md',
-  widthClass,
-  footer,
-  children,
-}) => {
-  const resolvedWidth = widthClass || DESIGN_TOKENS.overlays.modalWidths[size];
-
-  return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 backdrop-blur-[1px]" />
-        <Dialog.Content
-          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[8px] border border-[#E3E0D8] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
-        >
-          <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EBE8E1] bg-white rounded-t-[8px] shrink-0">
-            <div className="min-w-0">
-              <Dialog.Title className="text-[16px] font-semibold text-[#141F33]">
-                {title}
-              </Dialog.Title>
-              {description ? (
-                <Dialog.Description className="mt-1 text-[12px] text-[#5A6578]">
-                  {description}
-                </Dialog.Description>
-              ) : (
-                <Dialog.Description className="sr-only">{title}</Dialog.Description>
-              )}
-            </div>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="关闭弹窗"
-                className="rounded-[6px] p-1 text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors shrink-0"
-              >
-                <AppIcon name="close" size={18} />
-              </button>
-            </Dialog.Close>
-          </div>
-          <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer ? (
-            <div className="px-5 py-3.5 border-t border-[#EBE8E1] bg-[#FAF9F6] rounded-b-[8px] flex items-center justify-end gap-2.5 shrink-0">
-              {footer}
-            </div>
-          ) : null}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-};
+export const Modal: React.FC<ModalProps> = ({ open, onOpenChange, title, description, size = 'md', widthClass, footer, children }) => (
+  <ModalShell open={open} onOpenChange={onOpenChange} title={title} description={description} width={widthClass || DESIGN_TOKENS.overlays.modalWidths[size]}>
+    <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">{children}</div>
+    {footer ? <div className={FOOTER_CLS}>{footer}</div> : null}
+  </ModalShell>
+);
 
 interface FormModalProps {
   open: boolean;
@@ -85,76 +80,42 @@ interface FormModalProps {
 }
 
 export const FormModal: React.FC<FormModalProps> = ({
-  open,
-  onOpenChange,
-  title,
-  description,
-  size = 'md',
-  widthClass,
-  submitLabel = '保存提交',
-  cancelLabel = '取消',
-  submitting = false,
-  validationError,
-  onSubmit,
-  children,
+  open, onOpenChange, title, description, size = 'md', widthClass, submitLabel = '保存提交', cancelLabel = '取消', submitting = false, validationError, onSubmit, children,
 }) => {
-  const resolvedWidth = widthClass || DESIGN_TOKENS.overlays.modalWidths[size];
-
+  const errRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (validationError) errRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [validationError]);
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 backdrop-blur-[1px]" />
-        <Dialog.Content
-          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[8px] border border-[#E3E0D8] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
-        >
-          <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EBE8E1] bg-white rounded-t-[8px] shrink-0">
-            <div className="min-w-0">
-              <Dialog.Title className="text-[16px] font-semibold text-[#141F33]">
-                {title}
-              </Dialog.Title>
-              {description ? (
-                <Dialog.Description className="mt-1 text-[12px] text-[#5A6578]">
-                  {description}
-                </Dialog.Description>
-              ) : (
-                <Dialog.Description className="sr-only">{title}</Dialog.Description>
-              )}
+    <ModalShell open={open} onOpenChange={onOpenChange} title={title} description={description} width={widthClass || DESIGN_TOKENS.overlays.modalWidths[size]}>
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="flex-1 flex flex-col min-h-0"
+        onKeyDown={(e) => {
+          // Ctrl/⌘ + Enter 快捷提交（文本域内同样可用）
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !submitting) {
+            e.preventDefault();
+            e.currentTarget.requestSubmit();
+          }
+        }}
+      >
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3.5">
+          {validationError ? (
+            <div ref={errRef} role="alert" className="flex items-start gap-2 rounded-[7px] border border-[#F0C6C0] bg-[#FBEBE8] px-3 py-2 text-[12.5px] text-[#C13A3A]">
+              <AppIcon name="alertTriangle" size={14} className="mt-[3px] shrink-0" />
+              <span>{validationError}</span>
             </div>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="关闭弹窗"
-                className="rounded-[6px] p-1 text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors shrink-0"
-              >
-                <AppIcon name="close" size={18} />
-              </button>
-            </Dialog.Close>
-          </div>
-          <form onSubmit={onSubmit} noValidate className="flex-1 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
-              {validationError ? (
-                <div
-                  role="alert"
-                  className="flex items-center gap-2 rounded-[7px] border border-[#F0C6C0] bg-[#FBEBE8] px-3 py-2 text-[12px] text-[#C13A3A]"
-                >
-                  <AppIcon name="alertTriangle" size={14} />
-                  <span>{validationError}</span>
-                </div>
-              ) : null}
-              {children}
-            </div>
-            <div className="px-5 py-3.5 border-t border-[#EBE8E1] bg-[#FAF9F6] rounded-b-[8px] flex items-center justify-end gap-2.5 shrink-0">
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
-                {cancelLabel}
-              </Button>
-              <Button type="submit" variant="primary" loading={submitting}>
-                {submitLabel}
-              </Button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          ) : null}
+          {children}
+        </div>
+        <div className={FOOTER_CLS}>
+          <span className="mr-auto hidden text-[11.5px] text-[#828B9B] sm:inline">Esc 取消 · Ctrl/⌘ + Enter 提交</span>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>{cancelLabel}</Button>
+          <Button type="submit" variant="primary" loading={submitting}>{submitLabel}</Button>
+        </div>
+      </form>
+    </ModalShell>
   );
 };
 

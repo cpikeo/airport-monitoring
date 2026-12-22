@@ -12,17 +12,22 @@ export const ModeSwitch: React.FC = () => {
   useEffect(() => {
     setRet(window.sessionStorage.getItem(CC_RETURN_KEY));
   }, []);
+  const seg = 'inline-flex h-[26px] items-center gap-1.5 rounded-[5px] px-2.5 text-[12.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#2457B8]';
   return (
-    <div className="hidden xl:flex items-center gap-1 rounded-[6px] border border-[#E3E0D8] bg-[#FAF9F6] p-0.5 text-[12px]" role="group" aria-label="工作模式">
-      <Link href="/" className="px-2 py-1 rounded-[4px] text-[#5A6578] hover:bg-white" title="返回产品入口">入口</Link>
-      <span className="px-2 py-1 rounded-[4px] bg-white font-medium text-[#0F2A47] shadow-sm border border-[#E3E0D8]" aria-current="page">运行管理</span>
-      <a
-        href={ret || '/command-center'}
-        className="px-2 py-1 rounded-[4px] bg-[#0F2A47] text-white hover:bg-[#143a63]"
-        title={ret ? '返回指挥中心并恢复当前选中对象' : '进入运行指挥中心（三维态势）'}
-      >
-        {ret ? '返回指挥中心' : '指挥中心'}
-      </a>
+    <div className="hidden lg:flex items-center gap-1" role="group" aria-label="工作模式">
+      <Link href="/" className="grid h-8 w-8 place-items-center rounded-[6px] text-[#5A6578] transition-colors hover:bg-[#F3F2EE] hover:text-[#0F2A47] focus-visible:outline-2 focus-visible:outline-[#2457B8]" title="返回产品入口" aria-label="返回产品入口">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" /><path d="M5.5 10v9.5h13V10" /></svg>
+      </Link>
+      <div className="flex items-center gap-0.5 rounded-[7px] bg-[#EFEDE7] p-0.5">
+        <span className={`${seg} bg-[#0F2A47] text-white`} aria-current="page">运行管理</span>
+        <a
+          href={ret || '/command-center'}
+          className={`${seg} text-[#5A6578] hover:bg-white hover:text-[#0F2A47]`}
+          title={ret ? '返回指挥中心并恢复当前选中对象' : '进入运行指挥中心（三维态势）'}
+        >
+          {ret ? '返回指挥中心' : '指挥中心'}
+        </a>
+      </div>
     </div>
   );
 };

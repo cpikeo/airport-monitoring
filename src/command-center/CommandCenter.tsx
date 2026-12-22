@@ -250,11 +250,15 @@ export default function CommandCenter() {
         )}
       </div>
 
-      <div className="cc-note" role="note">
-        <b>空间数据真实性</b>　底图：{plan.providerName}（在线真实影像）　·　跑道/滑行道/机坪/航站楼轮廓：OSM 公开参考（众包，未经机场确认，非测绘成果）　·　
-        <b>管控区域边界、基站/人员/车辆位置、塔台/机库/航站楼 3D 模型均为模拟（SIMULATED），不代表真实位置、精度与高程</b>　·　
-        DEM：{engine?.terrain === "ok" ? "已启用" : "不可用/未启用（贴椭球面显示）"}
-        {plan.provider === "esri-dev-fallback" ? "　·　⚠ 开发预览回退底图，生产请配置天地图 Key" : ""}
+      <div
+        className="cc-note" role="note" tabIndex={0}
+        title={`底图：${plan.providerName}。轮廓：OSM 公开参考（众包，未经机场确认，非测绘成果）。管控区域边界、基站/人员/车辆位置、塔台/机库/航站楼 3D 模型均为模拟（SIMULATED），不代表真实位置、精度与高程。DEM：${engine?.terrain === "ok" ? "已启用" : "不可用/未启用（贴椭球面显示）"}。${plan.provider === "esri-dev-fallback" ? "开发预览回退底图，生产请配置天地图 Key。" : ""}`}
+      >
+        <b>空间数据说明</b>
+        <span>底图 {plan.providerName}</span>
+        <span>OSM 轮廓为公开参考，非测绘</span>
+        <span className="warn">管控边界 · 设备点位 · 3D 模型为模拟</span>
+        {plan.provider === "esri-dev-fallback" ? <span className="warn">开发预览底图</span> : null}
       </div>
 
       {engineBad && (

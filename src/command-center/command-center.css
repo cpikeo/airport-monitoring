@@ -142,3 +142,45 @@
 .cc-hint { position: absolute; top: 0; right: 0; font-size: 0.68em; color: var(--dim); }
 
 @media (max-width: 1500px) { .cc-credits, .cc-note { left: 25.6em; } }
+
+/* ───────── v2.1 指挥中心视觉收敛：地图优先，面板轻量 ───────── */
+.cc-left { top: 4.2em; bottom: auto; width: 20.4em; max-height: calc(100% - 4.2em - 1em); }
+.cc-right { width: 24.4em; }
+.cc-bottom { left: 21.6em; right: 25.6em; height: 13.4em; }
+.cc-detail { left: 21.6em; width: 23em; max-height: calc(100% - 4.2em - 15.6em); }
+.cc-tools { right: 25.6em; }
+.cc-panel { background: rgba(8, 14, 25, 0.86); border-color: #172238; border-radius: 0.55em; }
+.cc-panel-h { padding: 0.75em 0.9em 0.55em; text-transform: none; letter-spacing: 0.04em; }
+.cc-panel-h b { letter-spacing: 0.04em; font-size: 1.15em; }
+.cc-panel-h-r { display: inline-flex; align-items: center; gap: 0.6em; }
+
+.cc-kpis { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+.cc-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15em; text-align: left; padding: 0.65em 0.9em 0.6em; border-bottom: 1px solid var(--line); min-width: 0; position: relative; }
+.cc-kpi:nth-child(odd) { border-right: 1px solid var(--line); }
+.cc-kpi:hover, .cc-kpi.on { background: rgba(127,196,232,0.07); }
+.cc-kpi:focus-visible { outline: 1px solid var(--ice); outline-offset: -1px; }
+.cc-kpi-name { font-size: 0.78em; color: var(--muted); display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+.cc-kpi-val { font-size: 1.7em; line-height: 1.1; font-weight: 500; color: var(--text); }
+.cc-kpi-val small { font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 0.42em; color: var(--muted); margin-left: 0.3em; font-weight: 400; }
+.cc-kpi-val.null { color: var(--dim); }
+.cc-kpi-sub { font-size: 0.68em; color: var(--dim); display: flex; flex-direction: column; gap: 0.05em; line-height: 1.35; }
+.cc-spec-block { margin: 0; padding: 0.7em 0.9em 0.8em; background: rgba(13,22,39,0.7); border-bottom: 1px solid var(--line); }
+.cc-spec-block dt { width: 3.2em; } .cc-spec-block dd { margin-left: 3.4em; }
+
+.cc-item-t, .cc-item-s { font-variant-numeric: tabular-nums; }
+.cc-btn { transition: border-color .12s, background-color .12s, color .12s; }
+.cc-btn:focus-visible, .cc-tab:focus-visible, .cc-item:focus-visible { outline: 1px solid var(--ice); outline-offset: 1px; }
+.cc-tools .cc-toolrow { background: rgba(8,14,25,0.86); border: 1px solid #172238; border-radius: 0.45em; padding: 0.25em; }
+.cc-tools .cc-toolrow .cc-btn { border-color: transparent; background: transparent; color: var(--muted); }
+.cc-tools .cc-toolrow .cc-btn:hover { color: var(--text); background: rgba(127,196,232,0.08); }
+.cc-tools .cc-toolrow .cc-btn.on { color: var(--ice); background: #12304a; }
+
+/* 数据说明：单行条，悬停/聚焦展开全文（title），始终可见“模拟”声明（注意：元素自身 font-size 为 .72em，位置值按 1/.72 换算） */
+.cc-note { left: 30em; right: auto; bottom: 20.6em; max-width: calc(100% - 98.9em); display: flex; gap: 0.9em; align-items: center; overflow: hidden; white-space: nowrap; padding: 0.35em 0.8em; background: rgba(6,10,18,0.72); }
+.cc-note span { overflow: hidden; text-overflow: ellipsis; } .cc-note .warn { color: #f3cf8a; flex-shrink: 0; }
+.cc-note b { flex-shrink: 0; }
+.cc-credits { left: auto; right: 36.1em; bottom: 20.7em; max-width: 33.3em; text-align: right; }
+@media (max-width: 1500px) { .cc-credits { left: auto; } .cc-note { left: 30em; } }
+.cc-immersive .cc-credits { right: auto; left: 1.1em; bottom: 1.1em; }
+.cc-mono { font-family: "IBM Plex Mono", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-monospace, Menlo, Consolas, monospace; }
+@media (max-width: 1100px) { .cc-left, .cc-right { width: 18em; } .cc-bottom { left: 19em; right: 19em; } .cc-note, .cc-credits { display: none; } }

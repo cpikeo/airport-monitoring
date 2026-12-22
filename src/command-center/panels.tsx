@@ -79,39 +79,45 @@ function delta(m: Metric) {
 
 export function MetricsPanel({ result }: { result: MetricsResult }) {
   const [open, setOpen] = useState<string | null>(null);
+  const keys = ORDER.filter((k) => result.metrics[k]);
+  // 同一可信等级只在面板标题展示一次；个别指标与主等级不同时才在卡片上单独标注
+  const counts = new Map<string, number>();
+  keys.forEach((k) => counts.set(result.metrics[k].trust, (counts.get(result.metrics[k].trust) ?? 0) + 1));
+  const dominant = ([...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "UNKNOWN") as Metric["trust"];
+  const openMetric = open ? result.metrics[open] : null;
   return (
     <aside className="cc-panel cc-left" aria-label="运行数据">
-      <div className="cc-panel-h"><b>运行数据</b><span>{result.range.label}</span></div>
+      <div className="cc-panel-h"><b>运行数据</b><span className="cc-panel-h-r">{result.range.label}<TrustBadge t={dominant} short /></span></div>
       <div className="cc-scroll">
-        {ORDER.map((k) => {
-          const m = result.metrics[k];
-          if (!m) return null;
-          const isOpen = open === k;
-          return (
-            <div key={k} className="cc-metric" onClick={() => setOpen(isOpen ? null : k)} role="button" tabIndex={0}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setOpen(isOpen ? null : k); }}>
-              <div className="cc-metric-name">{m.name}<TrustBadge t={m.trust} short /></div>
-              <div className={`cc-metric-val cc-mono ${m.value === null ? "null" : ""}`}>
-                {m.value === null ? "—" : m.value}{m.value !== null && <small>{m.unit}</small>}
-              </div>
-              <div className="cc-metric-sub">
-                <span>{m.scope === "当前快照" ? "当前快照" : result.range.label}</span>
-                {m.detail ? <span className="cc-mono">{m.detail}</span> : null}
-                {delta(m)}
-              </div>
-              {isOpen && (
-                <dl className="cc-spec" onClick={(e) => e.stopPropagation()}>
-                  <dt>公式</dt><dd>{m.formula}</dd>
-                  <dt>来源</dt><dd>{m.source}</dd>
-                  <dt>过滤</dt><dd>{m.filter}</dd>
-                  <dt>空值</dt><dd>{m.nullRule}</dd>
-                  <dt>时间</dt><dd>Asia/Shanghai · {m.scope}</dd>
-                  <dd><a className="cc-link" href={`/admin#/${m.drill.route}`}>在后台查看明细 →</a></dd>
-                </dl>
-              )}
-            </div>
-          );
-        })}
+        <div className="cc-kpis">
+          {keys.map((k) => {
+            const m = result.metrics[k];
+            return (
+              <button key={k} type="button" className={`cc-kpi ${open === k ? "on" : ""}`} aria-expanded={open === k}
+                onClick={() => setOpen(open === k ? null : k)} title="查看口径、来源与过滤条件">
+                <span className="cc-kpi-name">{m.name}{m.trust !== dominant && <TrustBadge t={m.trust} short />}</span>
+                <span className={`cc-kpi-val cc-mono ${m.value === null ? "null" : ""}`}>
+                  {m.value === null ? "—" : m.value}{m.value !== null && <small>{m.unit}</small>}
+                </span>
+                <span className="cc-kpi-sub">
+                  {m.detail ? <span className="cc-mono">{m.detail}</span> : <span>{m.scope === "当前快照" ? "当前快照" : result.range.label}</span>}
+                  {delta(m)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {openMetric && (
+          <dl className="cc-spec cc-spec-block">
+            <dt>指标</dt><dd>{openMetric.name}</dd>
+            <dt>公式</dt><dd>{openMetric.formula}</dd>
+            <dt>来源</dt><dd>{openMetric.source}</dd>
+            <dt>过滤</dt><dd>{openMetric.filter}</dd>
+            <dt>空值</dt><dd>{openMetric.nullRule}</dd>
+            <dt>时间</dt><dd>Asia/Shanghai · {openMetric.scope}</dd>
+            <dd><a className="cc-link" href={`/admin#/${openMetric.drill.route}`}>在后台查看明细 →</a></dd>
+          </dl>
+        )}
       </div>
     </aside>
   );
@@ -249,7 +255,6 @@ export function BottomPanel(p: BottomProps) {
         {INTERVALS.map((s) => (
           <button key={s} className={`cc-btn ${p.intervalSec === s ? "on" : ""}`} onClick={() => p.onInterval(s)} title={`每 ${s} 秒自动刷新`}>{s}s</button>
         ))}
-        <button className={`cc-btn ${p.layersOpen ? "on" : ""}`} onClick={p.onLayers}>图层</button>
       </div>
       <div className="cc-charts">
         {charts.map(({ s, kind }) => (

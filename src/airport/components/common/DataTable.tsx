@@ -265,7 +265,7 @@ export function DataTable<T>({
                       <th
                         key={col.key}
                         style={{ width: col.width }}
-                        className={`px-4 h-[38px] whitespace-nowrap tracking-[0.01em] ${alignCls}`}
+                        className={`px-4 h-[38px] whitespace-nowrap tracking-[0.01em] ${alignCls} ${col.key === 'actions' || col.title === '操作' ? 'sticky right-0 z-[1] bg-inherit shadow-[-6px_0_6px_-6px_rgba(16,24,40,0.14)]' : ''}`}
                       >
                         {col.sortable && col.sortValue ? (
                           <button
@@ -300,7 +300,7 @@ export function DataTable<T>({
                     <tr
                       key={id}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
-                      className={`transition-colors duration-100 ${
+                      className={`bg-white transition-colors duration-100 ${
                         onRowClick ? 'cursor-pointer hover:bg-[#F5F8FD]' : 'hover:bg-[#FAF9F6]'
                       } ${isChecked ? 'bg-[#EAF0FA]/60' : ''}`}
                     >
@@ -332,7 +332,7 @@ export function DataTable<T>({
                           <td
                             key={col.key}
                             style={{ width: col.width }}
-                            className={`px-4 py-[11px] align-middle ${alignCls}`}
+                            className={`px-4 py-[11px] align-middle ${alignCls} ${col.key === 'actions' || col.title === '操作' ? 'sticky right-0 bg-inherit shadow-[-6px_0_6px_-6px_rgba(16,24,40,0.14)]' : ''}`}
                           >
                             {col.render(row)}
                           </td>
