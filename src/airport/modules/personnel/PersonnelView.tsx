@@ -28,7 +28,9 @@ export const PersonnelView: React.FC = () => {
     getZoneName,
     savePersonnel,
     togglePersonnelStatus,
+    hasPermission,
   } = useAirportStore();
+  const canEdit = hasPermission('action:archive-edit');
   const { notify } = useToast();
 
   const [viewMode, setViewMode] = useViewMode('personnel', 'list');
@@ -206,13 +208,13 @@ export const PersonnelView: React.FC = () => {
       render: (p) => (
         <div className="flex items-center justify-end gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
           <IconActionButton
-            icon="edit"
+            icon="edit" disabled={!canEdit}
             label="编辑人员档案"
             tooltip="编辑人员档案"
             onClick={() => openEdit(p)}
           />
           <IconActionButton
-            icon="power"
+            icon="power" disabled={!canEdit}
             label={p.status === '停用' ? '启用人员' : '停用人员'}
             tooltip={p.status === '停用' ? '恢复在岗启用（需确认）' : '停用人员通行权限（需确认）'}
             variant={p.status === '停用' ? 'success' : 'warning'}
@@ -317,13 +319,13 @@ export const PersonnelView: React.FC = () => {
           </span>
           <div className="flex items-center gap-1 shrink-0">
             <IconActionButton
-              icon="edit"
+              icon="edit" disabled={!canEdit}
               label={`编辑人员 ${p.name}`}
               tooltip="编辑人员档案"
               onClick={() => openEdit(p)}
             />
             <IconActionButton
-              icon="power"
+              icon="power" disabled={!canEdit}
               label={p.status === '停用' ? `启用人员 ${p.name}` : `停用人员 ${p.name}`}
               tooltip={p.status === '停用' ? '恢复在岗启用（需确认）' : '停用人员通行权限（需确认）'}
               variant={p.status === '停用' ? 'success' : 'warning'}
@@ -347,7 +349,7 @@ export const PersonnelView: React.FC = () => {
         title="人员管理"
         meta={`在册 ${state.personnel.length} 人 · 已发工牌 ${state.personnel.filter((p) => p.badgeId).length}`}
         actions={
-          <Button variant="primary" icon="plus" onClick={openCreate}>
+          <Button variant="primary" icon="plus" disabled={!canEdit} onClick={openCreate}>
             新增人员档案
           </Button>
         }
@@ -414,12 +416,12 @@ export const PersonnelView: React.FC = () => {
         footer={
           livePerson ? (
             <>
-              <Button variant="outline" icon="edit" onClick={() => openEdit(livePerson)}>
+              <Button variant="outline" icon="edit" disabled={!canEdit} onClick={() => openEdit(livePerson)}>
                 编辑档案
               </Button>
               <Button
                 variant={livePerson.status === '停用' ? 'primary' : 'danger'}
-                icon="power"
+                icon="power" disabled={!canEdit}
                 onClick={() => setToggleConfirmPerson(livePerson)}
               >
                 {livePerson.status === '停用' ? '恢复在岗' : '停用权限'}

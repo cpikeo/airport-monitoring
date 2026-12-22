@@ -28,7 +28,9 @@ export const VehiclesView: React.FC = () => {
     getZoneName,
     saveVehicle,
     deleteVehicle,
+    hasPermission,
   } = useAirportStore();
+  const canEdit = hasPermission('action:archive-edit');
   const { notify } = useToast();
 
   const [viewMode, setViewMode] = useViewMode('vehicles', 'list');
@@ -203,13 +205,13 @@ export const VehiclesView: React.FC = () => {
       render: (v) => (
         <div className="flex items-center justify-end gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
           <IconActionButton
-            icon="edit"
+            icon="edit" disabled={!canEdit}
             label="编辑车辆档案"
             tooltip="编辑车辆档案"
             onClick={() => openEdit(v)}
           />
           <IconActionButton
-            icon="trash"
+            icon="trash" disabled={!canEdit}
             label="删除车辆档案"
             tooltip="删除车辆档案（需确认）"
             variant="danger"
@@ -301,13 +303,13 @@ export const VehiclesView: React.FC = () => {
           </span>
           <div className="flex items-center gap-1 shrink-0">
             <IconActionButton
-              icon="edit"
+              icon="edit" disabled={!canEdit}
               label={`编辑车辆 ${v.plateNumber}`}
               tooltip="编辑车辆档案"
               onClick={() => openEdit(v)}
             />
             <IconActionButton
-              icon="trash"
+              icon="trash" disabled={!canEdit}
               label={`删除车辆 ${v.plateNumber}`}
               tooltip="删除车辆档案（需确认）"
               variant="danger"
@@ -331,7 +333,7 @@ export const VehiclesView: React.FC = () => {
         title="车辆管理"
         meta={`在编 ${state.vehicles.length} 辆 · 绑定终端 ${state.vehicles.filter((v) => v.terminalId).length}`}
         actions={
-          <Button variant="primary" icon="plus" onClick={openCreate}>
+          <Button variant="primary" icon="plus" disabled={!canEdit} onClick={openCreate}>
             新增车辆档案
           </Button>
         }
@@ -390,14 +392,14 @@ export const VehiclesView: React.FC = () => {
             <>
               <Button
                 variant="outline"
-                icon="edit"
+                icon="edit" disabled={!canEdit}
                 onClick={() => openEdit(liveVehicle)}
               >
                 编辑档案
               </Button>
               <Button
                 variant="danger"
-                icon="trash"
+                icon="trash" disabled={!canEdit}
                 onClick={() => {
                   const v = liveVehicle;
                   setSelectedVehicle(null);

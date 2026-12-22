@@ -178,6 +178,7 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
     { id: 'perm-12', code: 'menu:personnel', name: '人员管理菜单', moduleKey: 'personnel', moduleName: '人员管理', type: '菜单权限', description: '维护持证人员档案' },
     { id: 'perm-13', code: 'menu:authorizations', name: '授权方案菜单', moduleKey: 'authorizations', moduleName: '授权方案管理', type: '菜单权限', description: '查看及配置区域授权方案' },
     { id: 'perm-14', code: 'action:auth-approve', name: '授权方案审批与撤销', moduleKey: 'authorizations', moduleName: '授权方案管理', type: '操作权限', description: '审批生效或撤销授权方案' },
+    { id: 'perm-20', code: 'action:archive-edit', name: '人员与车辆档案维护', moduleKey: 'personnel', moduleName: '人员/车辆管理', type: '操作权限', description: '新增、编辑、停用人员档案与车辆档案' },
     { id: 'perm-15', code: 'menu:sys-users', name: '用户管理菜单', moduleKey: 'sys-users', moduleName: '用户管理', type: '页面权限', description: '管理平台账号与启停状态' },
     { id: 'perm-16', code: 'menu:sys-departments', name: '部门管理菜单', moduleKey: 'sys-departments', moduleName: '部门管理', type: '页面权限', description: '维护机场组织架构树' },
     { id: 'perm-17', code: 'menu:sys-roles', name: '角色管理菜单', moduleKey: 'sys-roles', moduleName: '角色管理', type: '页面权限', description: '配置角色权限与数据范围' },
@@ -197,7 +198,7 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
         'menu:dashboard', 'menu:runway-access', 'action:runway-approve',
         'menu:inspections', 'action:inspection-review', 'menu:alerts', 'action:alert-handle',
         'menu:badges', 'action:device-bind', 'menu:terminals', 'menu:vehicles',
-        'menu:personnel', 'menu:authorizations', 'action:auth-approve',
+        'menu:personnel', 'action:archive-edit', 'menu:authorizations', 'action:auth-approve',
         'menu:sys-users', 'menu:sys-departments', 'menu:sys-roles', 'menu:sys-permissions', 'menu:sys-logs',
       ],
     },
@@ -212,7 +213,7 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
       permissionCodes: [
         'menu:dashboard', 'menu:runway-access', 'action:runway-approve',
         'menu:inspections', 'action:inspection-review', 'menu:alerts', 'action:alert-handle',
-        'menu:vehicles', 'menu:personnel', 'menu:authorizations',
+        'menu:vehicles', 'menu:personnel', 'action:archive-edit', 'menu:authorizations',
       ],
     },
     {
@@ -225,7 +226,7 @@ export const INITIAL_AIRPORT_STATE: AirportPlatformState = {
       updatedAt: '2026-12-14 11:05',
       permissionCodes: [
         'menu:dashboard', 'menu:alerts', 'menu:badges', 'action:device-bind',
-        'menu:terminals', 'menu:vehicles', 'menu:personnel', 'menu:sys-logs',
+        'menu:terminals', 'menu:vehicles', 'menu:personnel', 'action:archive-edit', 'menu:sys-logs',
       ],
     },
     {

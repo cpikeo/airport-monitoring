@@ -54,6 +54,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     jumpToAlert,
     switchDemoUser,
     resetDemoState,
+    syncStatus,
+    lastSyncedAt,
     getZoneName,
   } = useAirportStore();
   const { notify } = useToast();
@@ -322,6 +324,26 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   </span>
                 </AppTooltip>
                 <span className="h-4 w-px bg-[#E3E0D8]" aria-hidden="true" />
+                <AppTooltip content={syncStatus === 'offline' ? '网络不可用：本地变更将在恢复后自动补发' : `数据来源：平台数据库 · 最近同步 ${lastSyncedAt}`}>
+                  <span
+                    tabIndex={0}
+                    role="status"
+                    className={`inline-flex items-center gap-1.5 px-3 h-7 rounded-[5px] font-medium ${
+                      syncStatus === 'offline' || syncStatus === 'error' ? 'text-[#C13A3A]' : 'text-[#5A6578]'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        syncStatus === 'saving' ? 'bg-[#2457B8]' : syncStatus === 'idle' ? 'bg-[#1D7A5C]' : 'bg-[#C13A3A]'
+                      }`}
+                    />
+                    <span className="hidden xl:inline">
+                      {syncStatus === 'saving' ? '保存中' : syncStatus === 'offline' ? '离线·待同步' : syncStatus === 'error' ? '同步异常' : `已同步 ${lastSyncedAt.slice(11, 16)}`}
+                    </span>
+                    <span className="xl:hidden">{syncStatus === 'idle' ? '已同步' : syncStatus === 'saving' ? '保存中' : '异常'}</span>
+                  </span>
+                </AppTooltip>
+                <span className="h-4 w-px bg-[#E3E0D8]" aria-hidden="true" />
                 <span className="px-3 flex items-center">
                   <StatusTag label={metrics.safetyPosture} tone={mapStatusToTone(metrics.safetyPosture)} />
                 </span>
@@ -438,8 +460,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                           <DropdownMenu.Item
                             key={u.id}
                             onSelect={() => {
-                              switchDemoUser(u.id);
-                              notify({ title: `已切换操作账号：${u.displayName}`, variant: 'info' });
+                              void switchDemoUser(u.id).then((ok) => {
+                                if (ok) notify({ title: `已切换操作账号：${u.displayName}`, variant: 'info' });
+                              });
                             }}
                             className={`flex items-center justify-between px-2.5 py-2 rounded-[5px] text-[13px] cursor-pointer outline-none transition-colors ${
                               isSelected
@@ -455,8 +478,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     <DropdownMenu.Separator className="h-px bg-[#EBE8E1] my-1" />
                     <DropdownMenu.Item
                       onSelect={() => {
-                        resetDemoState();
-                        notify({ title: '已重置为初始演示数据', variant: 'success' });
+                        void resetDemoState().then((ok) => {
+                          if (ok) notify({ title: '已重置为初始演示数据', variant: 'success' });
+                        });
                       }}
                       className="flex items-center gap-2 px-2.5 py-2 rounded-[5px] text-[13px] text-[#C13A3A] data-[highlighted]:bg-[#FBEBE8] cursor-pointer outline-none transition-colors"
                     >

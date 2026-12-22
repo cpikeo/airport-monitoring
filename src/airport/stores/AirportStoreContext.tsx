@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AirportPlatformState,
   AlertStatus,
@@ -18,7 +18,8 @@ import {
   Vehicle,
   VehicleTerminal,
 } from '../types/domain';
-import { INITIAL_AIRPORT_STATE } from '../services/mockData';
+import { useToast } from '../components/common/ToastProvider';
+import { BootSplash } from '../components/common/StateViews';
 import {
   bindBadgeToPersonnel,
   bindTerminalToVehicle,
@@ -31,7 +32,39 @@ import {
   validateAccessAuthorization,
 } from '../services/domainLogic';
 
-const STORAGE_KEY = 'baoshan_airport_5ga_state_v1';
+type SyncStatus = 'idle' | 'saving' | 'offline' | 'error';
+
+const COLLECTION_KEYS = [
+  'zones', 'baseStations', 'departments', 'permissions', 'roles', 'users', 'personnel', 'badges',
+  'vehicles', 'terminals', 'authorizations', 'runwayAccessRecords', 'inspections', 'alerts', 'logs',
+] as const;
+
+interface ClientChangeSet {
+  upserts: Record<string, unknown[]>;
+  deletes: Record<string, string[]>;
+}
+
+/** 与上次服务端确认的快照对比，仅提交发生变化的实体（避免覆盖他人并发修改的其他实体） */
+function computeChanges(base: AirportPlatformState, next: AirportPlatformState): ClientChangeSet | null {
+  const upserts: Record<string, unknown[]> = {};
+  const deletes: Record<string, string[]> = {};
+  let dirty = false;
+  for (const key of COLLECTION_KEYS) {
+    const b = base[key] as unknown as Array<{ id: string }>;
+    const n = next[key] as unknown as Array<{ id: string }>;
+    if (b === n) continue;
+    const baseMap = new Map(b.map((item) => [item.id, item]));
+    const nextIds = new Set(n.map((item) => item.id));
+    const up = n.filter((item) => {
+      const old = baseMap.get(item.id);
+      return !old || (old !== item && JSON.stringify(old) !== JSON.stringify(item));
+    });
+    const del = b.filter((item) => !nextIds.has(item.id)).map((item) => item.id);
+    if (up.length) ((upserts[key] = up), (dirty = true));
+    if (del.length) ((deletes[key] = del), (dirty = true));
+  }
+  return dirty ? { upserts, deletes } : null;
+}
 
 function nowTimestamp(): string {
   const d = new Date();
@@ -71,8 +104,12 @@ interface AirportStoreContextValue {
   entityJump: EntityJumpTarget | null;
   jumpToEntity: (route: PageRouteKey, entityId: string) => void;
   clearEntityJump: () => void;
-  switchDemoUser: (userId: string) => void;
-  resetDemoState: () => void;
+  switchDemoUser: (userId: string) => Promise<boolean>;
+  resetDemoState: () => Promise<boolean>;
+  /** 与服务端数据同步状态（保存中 / 离线待同步 / 被拒绝） */
+  syncStatus: SyncStatus;
+  lastSyncedAt: string;
+  reload: () => Promise<void>;
 
   // Helpers
   getZoneName: (zoneId: string | null) => string;
@@ -177,30 +214,128 @@ function appendLog(
   return [newLog, ...logs];
 }
 
-export const AirportStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<AirportPlatformState>(() => {
+const AirportStoreInner: React.FC<{
+  children: React.ReactNode;
+  initialState: AirportPlatformState;
+  initialVersion: number;
+}> = ({ children, initialState, initialVersion }) => {
+  const { notify } = useToast();
+  const [state, setState] = useState<AirportPlatformState>(initialState);
+  const stateRef = useRef(state);
+  const baselineRef = useRef(initialState);
+  const versionRef = useRef(initialVersion);
+  const syncingRef = useRef(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>(() => nowTimestamp());
+
+  const applyServerState = useCallback((next: AirportPlatformState, version: number) => {
+    baselineRef.current = next;
+    stateRef.current = next;
+    versionRef.current = version;
+    setState(next);
+  }, []);
+
+  const reload = useCallback(async () => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved) as AirportPlatformState;
-      }
+      const res = await fetch('/api/state', { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || '加载失败');
+      applyServerState(json.state as AirportPlatformState, json.version as number);
+      setLastSyncedAt(nowTimestamp());
+      setSyncStatus('idle');
     } catch {
-      // Ignore corrupt storage
+      setSyncStatus('offline');
     }
-    return INITIAL_AIRPORT_STATE;
-  });
+  }, [applyServerState]);
+
+  /** 串行提交本地变更；服务端拒绝（权限/状态机/审计链校验失败）时回滚到服务端权威数据 */
+  const flush = useCallback(async () => {
+    if (syncingRef.current) return;
+    syncingRef.current = true;
+    let finalStatus: SyncStatus = 'idle';
+    try {
+      for (;;) {
+        const target = stateRef.current;
+        const changes = computeChanges(baselineRef.current, target);
+        if (!changes) {
+          baselineRef.current = target;
+          break;
+        }
+        setSyncStatus('saving');
+        let res: Response;
+        try {
+          res = await fetch('/api/state', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(changes),
+          });
+        } catch {
+          finalStatus = 'offline';
+          break;
+        }
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.ok) {
+          baselineRef.current = target;
+          versionRef.current = json.version as number;
+          setLastSyncedAt(nowTimestamp());
+          continue;
+        }
+        notify({
+          title: res.status === 403 ? '操作被服务端拒绝：权限不足' : '操作未能保存，已回滚',
+          description: json?.error || '服务端校验未通过',
+          variant: 'error',
+        });
+        if (json?.state) applyServerState(json.state as AirportPlatformState, json.version as number);
+        finalStatus = 'error';
+        break;
+      }
+    } finally {
+      syncingRef.current = false;
+      setSyncStatus(finalStatus);
+    }
+  }, [applyServerState, notify]);
+
+  useEffect(() => {
+    stateRef.current = state;
+    if (state !== baselineRef.current) void flush();
+  }, [state, flush]);
+
+  // 断网恢复后自动补发；并以 15 秒心跳拉取他人产生的变更
+  useEffect(() => {
+    const onOnline = () => void flush();
+    window.addEventListener('online', onOnline);
+    const timer = window.setInterval(async () => {
+      if (document.visibilityState !== 'visible') return;
+      if (syncingRef.current || stateRef.current !== baselineRef.current) {
+        if (!syncingRef.current) void flush();
+        return;
+      }
+      try {
+        const res = await fetch('/api/state', { cache: 'no-store' });
+        const json = await res.json();
+        if (!res.ok || !json.ok) return;
+        if (
+          json.version !== versionRef.current &&
+          !syncingRef.current &&
+          stateRef.current === baselineRef.current
+        ) {
+          applyServerState(json.state as AirportPlatformState, json.version as number);
+        }
+        setLastSyncedAt(nowTimestamp());
+        setSyncStatus((prev) => (prev === 'offline' ? 'idle' : prev));
+      } catch {
+        setSyncStatus('offline');
+      }
+    }, 15000);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.clearInterval(timer);
+    };
+  }, [applyServerState, flush]);
 
   const [activeRoute, setActiveRoute] = useState<PageRouteKey>('dashboard');
   const [selectedAlertIdForJump, setSelectedAlertIdForJump] = useState<string | null>(null);
   const [entityJump, setEntityJump] = useState<EntityJumpTarget | null>(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore quota errors
-    }
-  }, [state]);
 
   const currentUser = useMemo(
     () => state.users.find((u) => u.id === state.currentUserId) || state.users[0],
@@ -241,31 +376,45 @@ export const AirportStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setEntityJump(null);
   }, []);
 
-  const switchDemoUser = useCallback((userId: string) => {
-    setState((prev) => {
-      const targetUser = prev.users.find((u) => u.id === userId);
-      if (!targetUser) return prev;
-      return {
-        ...prev,
-        currentUserId: userId,
-        logs: appendLog(prev.logs, {
-          category: '登录日志',
-          actor: targetUser.displayName,
-          module: '系统鉴权',
-          action: '切换演示操作账号',
-          target: targetUser.username,
-          result: '成功',
-          detail: `当前控制台视角切换为「${targetUser.displayName}」。`,
-        }),
-      };
-    });
-  }, []);
+  const switchDemoUser = useCallback(
+    async (userId: string) => {
+      try {
+        const res = await fetch('/api/session', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ userId }),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok) {
+          notify({ title: '切换账号失败', description: json?.error, variant: 'error' });
+          return false;
+        }
+        await reload();
+        return true;
+      } catch {
+        notify({ title: '切换账号失败', description: '网络不可用，请稍后重试', variant: 'error' });
+        return false;
+      }
+    },
+    [notify, reload]
+  );
 
-  const resetDemoState = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(INITIAL_AIRPORT_STATE);
-    setActiveRoute('dashboard');
-  }, []);
+  const resetDemoState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/state/reset', { method: 'POST' });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        notify({ title: '重置失败', description: json?.error, variant: 'error' });
+        return false;
+      }
+      await reload();
+      setActiveRoute('dashboard');
+      return true;
+    } catch {
+      notify({ title: '重置失败', description: '网络不可用，请稍后重试', variant: 'error' });
+      return false;
+    }
+  }, [notify, reload]);
 
   const getZoneName = useCallback(
     (zoneId: string | null) => state.zones.find((z) => z.id === zoneId)?.name || '未定位/区域外',
@@ -1146,6 +1295,9 @@ export const AirportStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
         clearEntityJump,
         switchDemoUser,
         resetDemoState,
+        syncStatus,
+        lastSyncedAt,
+        reload,
         getZoneName,
         getDepartmentName,
         getPersonnelName,
@@ -1181,6 +1333,51 @@ export const AirportStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     >
       {children}
     </AirportStoreContext.Provider>
+  );
+};
+
+export const AirportStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [boot, setBoot] = useState<{ state: AirportPlatformState; version: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const res = await fetch('/api/state', { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || '数据服务暂不可用');
+      setBoot({ state: json.state as AirportPlatformState, version: json.version as number });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '数据服务暂不可用');
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (error) {
+    return (
+      <div className="flex h-full items-center justify-center bg-[#F3F2EE] p-6">
+        <div className="max-w-sm text-center">
+          <div className="text-[15px] font-semibold text-[#141F33]">无法连接平台数据服务</div>
+          <p className="mt-1.5 text-[13px] text-[#5A6578]">{error}</p>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="mt-4 h-8 rounded-[5px] bg-[#2457B8] px-4 text-[13px] font-medium text-white hover:bg-[#1B4698]"
+          >
+            重新加载
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (!boot) return <BootSplash />;
+  return (
+    <AirportStoreInner initialState={boot.state} initialVersion={boot.version}>
+      {children}
+    </AirportStoreInner>
   );
 };
 
