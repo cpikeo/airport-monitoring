@@ -41,7 +41,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   rangeEnd,
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [8, 10, 12, 20, 50],
+  pageSizeOptions = [10, 20, 50, 100],
   leftSlot,
   standalone = false,
   className = '',
@@ -59,7 +59,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   return (
     <div
       data-testid="pagination-bar"
-      className={`mt-auto shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[12px] text-[#5A6578] ${
+      className={`mt-auto shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-[12px] text-[#5A6578] ${
         standalone
           ? 'rounded-[8px] border border-[#E3E0D8] bg-[#FAF9F6]'
           : 'border-t border-[#EBE8E1] bg-[#FAF9F6]'

@@ -22,7 +22,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...rest
 }) => {
   const base =
-    'inline-flex items-center justify-center gap-1.5 font-medium rounded-[5px] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#2457B8] disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center gap-1.5 font-medium rounded-[5px] transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#2457B8] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-auto';
 
   const sizeMap: Record<ButtonSize, string> = {
     sm: 'h-[30px] px-2.5 text-[12.5px]',
@@ -31,11 +31,11 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const variantMap: Record<ButtonVariant, string> = {
-    primary: 'bg-[#2457B8] text-white hover:bg-[#1B4698] border border-[#2457B8]',
-    secondary: 'bg-[#EAF0FA] text-[#2457B8] hover:bg-[#D9E4F6] border border-[#C9D9F1]',
-    outline: 'bg-white text-[#141F33] hover:bg-[#FAF9F6] hover:border-[#C7C2B6] border border-[#D6D2C8]',
-    ghost: 'bg-transparent text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] border border-transparent',
-    danger: 'bg-[#C13A3A] text-white hover:bg-[#A52F2F] border border-[#C13A3A]',
+    primary: 'bg-[#2457B8] text-white hover:bg-[#1B4698] active:bg-[#163A7F] border border-[#2457B8]',
+    secondary: 'bg-[#EAF0FA] text-[#2457B8] hover:bg-[#D9E4F6] active:bg-[#C9D9F1] border border-[#C9D9F1]',
+    outline: 'bg-white text-[#141F33] hover:bg-[#FAF9F6] hover:border-[#C7C2B6] active:bg-[#F3F2EE] border border-[#D6D2C8]',
+    ghost: 'bg-transparent text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] active:bg-[#EBE8E1] border border-transparent',
+    danger: 'bg-[#C13A3A] text-white hover:bg-[#A52F2F] active:bg-[#8C2626] border border-[#C13A3A]',
   };
 
   return (

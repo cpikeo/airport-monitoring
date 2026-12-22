@@ -275,7 +275,6 @@ export const SystemLogsView: React.FC = () => {
         data={filtered}
         rowKey={(l) => l.id}
         onRowClick={(l) => setSelectedLog(l)}
-        pageSize={10}
       />
 
       <DetailDrawer

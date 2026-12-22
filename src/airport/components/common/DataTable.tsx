@@ -47,7 +47,7 @@ export function DataTable<T>({
   selectedKeys = [],
   onSelectionChange,
   onRowClick,
-  pageSize: initialPageSize = 10,
+  pageSize: initialPageSize = 20,
   fillHeight = true,
   enableColumnConfig = true,
   emptyTitle,
@@ -209,8 +209,9 @@ export function DataTable<T>({
   return (
     <div
       ref={rootRef}
+      data-dataview
       className={`bg-white rounded-[8px] border border-[#E3E0D8] overflow-hidden flex flex-col ${
-        fillHeight ? 'flex-1 min-h-[320px]' : ''
+        fillHeight ? 'flex-1 min-h-0' : ''
       }`}
     >
       {selectable && selectedKeys.length > 0 && batchActions ? (
@@ -222,7 +223,7 @@ export function DataTable<T>({
         </div>
       ) : null}
 
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {loading ? (
           <LoadingTableSkeleton rows={6} cols={visibleColumns.length} />
         ) : sortedData.length === 0 ? (
@@ -235,10 +236,10 @@ export function DataTable<T>({
             />
           </div>
         ) : (
-          <div className="flex-1 overflow-x-auto">
+          <div className="data-scroll flex-1 min-h-0 overflow-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="bg-[#F7F6F2] border-b border-[#E3E0D8] text-[12px] font-semibold text-[#5A6578]">
+                <tr className="text-[12px] font-semibold text-[#5A6578]">
                   {selectable ? (
                     <th className="w-10 pl-4 pr-0 py-2.5">
                       <Checkbox.Root
@@ -264,7 +265,7 @@ export function DataTable<T>({
                       <th
                         key={col.key}
                         style={{ width: col.width }}
-                        className={`px-4 py-2.5 whitespace-nowrap tracking-[0.01em] ${alignCls}`}
+                        className={`px-4 h-[38px] whitespace-nowrap tracking-[0.01em] ${alignCls}`}
                       >
                         {col.sortable && col.sortValue ? (
                           <button

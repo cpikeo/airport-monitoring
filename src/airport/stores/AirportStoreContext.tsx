@@ -13,7 +13,6 @@ import {
   Personnel,
   Role,
   RunwayAccessRecord,
-  SystemLogCategory,
   SystemLogEntry,
   SystemUser,
   Vehicle,

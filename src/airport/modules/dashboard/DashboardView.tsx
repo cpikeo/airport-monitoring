@@ -31,9 +31,9 @@ const MetricCell: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="group relative text-left px-5 py-4 flex flex-col gap-2 hover:bg-[#FAF9F6] transition-colors min-w-0"
+    className="group relative text-left px-5 py-3 flex flex-col gap-1.5 hover:bg-[#FAF9F6] transition-colors min-w-0"
   >
-    {accent ? <span aria-hidden="true" className="absolute left-0 top-4 bottom-4 w-[3px] rounded-r" style={{ background: accent }} /> : null}
+    {accent ? <span aria-hidden="true" className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r" style={{ background: accent }} /> : null}
     <div className="flex items-center justify-between gap-2">
       <span className="text-[12.5px] font-medium text-[#5A6578]">{label}</span>
       <AppIcon
@@ -102,7 +102,7 @@ export const DashboardView: React.FC = () => {
 
   const prioritizedInspections = useMemo(() => {
     const rank = { 待整改: 0, 待复核: 1, 执行中: 2, 待执行: 3, 已完成: 4 };
-    return [...state.inspections].sort((a, b) => rank[a.status] - rank[b.status]).slice(0, 5);
+    return [...state.inspections].sort((a, b) => rank[a.status] - rank[b.status]).slice(0, 4);
   }, [state.inspections]);
 
   const sortedQueue = useMemo(() => {
@@ -239,7 +239,7 @@ export const DashboardView: React.FC = () => {
   const maxZoneCount = Math.max(1, ...metrics.riskByZone.map((z) => z.count));
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="安全运行总览"
         meta="保山机场 · 01 / 19 跑道防侵入运行态势"
@@ -293,7 +293,7 @@ export const DashboardView: React.FC = () => {
         >
           <div className="flex items-baseline gap-1.5">
             <span
-              className="numeral text-[30px] font-semibold leading-none"
+              className="numeral text-[28px] font-semibold leading-none"
               style={{ color: metrics.activeAlertsCount > 0 ? '#C13A3A' : '#141F33' }}
             >
               {metrics.activeAlertsCount}
@@ -309,13 +309,13 @@ export const DashboardView: React.FC = () => {
         >
           <div className="flex items-baseline gap-4">
             <span className="flex items-baseline gap-1.5">
-              <span className="numeral text-[30px] font-semibold leading-none text-[#141F33]">
+              <span className="numeral text-[28px] font-semibold leading-none text-[#141F33]">
                 {metrics.activePersonnelCount}
               </span>
               <span className="text-[12.5px] text-[#5A6578]">人</span>
             </span>
             <span className="flex items-baseline gap-1.5">
-              <span className="numeral text-[30px] font-semibold leading-none text-[#141F33]">
+              <span className="numeral text-[28px] font-semibold leading-none text-[#141F33]">
                 {metrics.activeVehicleCount}
               </span>
               <span className="text-[12.5px] text-[#5A6578]">辆</span>
@@ -333,7 +333,7 @@ export const DashboardView: React.FC = () => {
           }
         >
           <div className="flex items-baseline gap-1">
-            <span className="numeral text-[30px] font-semibold leading-none text-[#141F33]">
+            <span className="numeral text-[28px] font-semibold leading-none text-[#141F33]">
               {metrics.deviceOnlineRate}
             </span>
             <span className="text-[14px] text-[#5A6578]">%</span>
@@ -342,7 +342,7 @@ export const DashboardView: React.FC = () => {
             value={metrics.onlineDeviceCount}
             total={metrics.totalDeviceCount}
             color={metrics.deviceOnlineRate >= 95 ? '#1D7A5C' : '#B97A16'}
-            className="mt-2.5"
+            className="mt-2"
           />
         </MetricCell>
 
@@ -360,7 +360,7 @@ export const DashboardView: React.FC = () => {
           }
         >
           <div className="flex items-baseline gap-1">
-            <span className="numeral text-[30px] font-semibold leading-none text-[#141F33]">
+            <span className="numeral text-[28px] font-semibold leading-none text-[#141F33]">
               {metrics.inspectionCompletionRate}
             </span>
             <span className="text-[14px] text-[#5A6578]">%</span>
@@ -369,13 +369,13 @@ export const DashboardView: React.FC = () => {
             value={metrics.completedInspectionCount}
             total={metrics.totalInspectionCount}
             color="#2457B8"
-            className="mt-2.5"
+            className="mt-2"
           />
         </MetricCell>
       </section>
 
       {/* ② 主工作区：地图随视口伸展，告警队列保持稳定阅读宽度 */}
-      <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px] gap-4 items-stretch">
+      <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px] gap-3 items-stretch xl:h-[clamp(430px,calc(100vh-508px),780px)]">
         <Panel
           title="跑道防侵入态势示意"
           icon="location"
@@ -384,16 +384,17 @@ export const DashboardView: React.FC = () => {
               管控区 {state.zones.length} · 工牌在线 {linkage.onlineBadges} · 终端在线 {linkage.onlineTerminals}
             </span>
           }
-          bodyClassName="p-3 flex flex-col gap-3"
+          className="min-h-0"
+          bodyClassName="p-3 flex flex-col gap-3 min-h-0"
         >
           <AirportSchematicMap />
           <ul
             aria-label="管控区风险状态"
             style={{ ['--zn' as string]: Math.max(1, zoneSummaries.length) }}
-            className="mt-auto grid grid-cols-2 md:[grid-template-columns:repeat(var(--zn),minmax(0,1fr))] gap-px rounded-[6px] border border-[#E3E0D8] bg-[#E3E0D8] overflow-hidden [&>li:last-child:nth-child(odd)]:col-span-2 md:[&>li:last-child:nth-child(odd)]:col-span-1"
+            className="mt-auto shrink-0 grid grid-cols-2 md:[grid-template-columns:repeat(var(--zn),minmax(0,1fr))] gap-px rounded-[6px] border border-[#E3E0D8] bg-[#E3E0D8] overflow-hidden [&>li:last-child:nth-child(odd)]:col-span-2 md:[&>li:last-child:nth-child(odd)]:col-span-1"
           >
             {zoneSummaries.map((z) => (
-              <li key={z.id} className="bg-white px-3 py-2.5 min-w-0">
+              <li key={z.id} className="bg-white px-3 py-2 min-w-0">
                 <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-[#141F33] truncate">
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ background: z.color }} />
                   <span className="truncate">{z.name}</span>
@@ -420,7 +421,8 @@ export const DashboardView: React.FC = () => {
           icon="alerts"
           subtitle={<span className="font-mono-data">{sortedQueue.length}</span>}
           action={<PanelLink onClick={() => setActiveRoute('alerts')}>全部告警</PanelLink>}
-          bodyClassName="flex flex-col"
+          className="min-h-0"
+          bodyClassName="flex flex-col min-h-0"
         >
           {sortedQueue.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-2 py-14 px-6 text-center">
@@ -428,7 +430,7 @@ export const DashboardView: React.FC = () => {
               <p className="text-[13px] text-[#5A6578]">当前无待处置告警，各管控区运行平稳。</p>
             </div>
           ) : (
-            <ul className="flex-1 divide-y divide-[#EBE8E1] ">
+            <ul className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#EBE8E1]">
               {sortedQueue.slice(0, 5).map((alert) => (
                 <li key={alert.id}>
                   <button
@@ -466,8 +468,8 @@ export const DashboardView: React.FC = () => {
               ))}
             </ul>
           )}
-          <div className="mt-auto border-t border-[#EBE8E1] px-4 py-3 bg-[#FAF9F6] rounded-b-[8px]">
-            <div className="text-[11.5px] font-medium text-[#828B9B] mb-2">处置闭环 · 全部告警</div>
+          <div className="mt-auto shrink-0 border-t border-[#EBE8E1] px-4 py-2.5 bg-[#FAF9F6] rounded-b-[8px]">
+            <div className="text-[11.5px] font-medium text-[#828B9B] mb-1.5">处置闭环 · 全部告警</div>
             <ol className="flex items-center gap-1.5">
               {workflowCounts.map((w, i) => (
                 <li key={w.status} className="flex items-center gap-1.5 flex-1 min-w-0">
@@ -484,11 +486,11 @@ export const DashboardView: React.FC = () => {
       </section>
 
       {/* ③ 分析带：趋势 / 区域风险 / 巡检整改 */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,3.2fr)_minmax(0,4fr)] gap-4">
+      <section className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,3.2fr)_minmax(0,4fr)] gap-3 xl:h-[256px]">
         <Panel
           title="在场与告警趋势"
           icon="runwayRadar"
-          className="lg:col-span-2 xl:col-span-1"
+          className="lg:col-span-2 xl:col-span-1 min-h-0"
           action={
             <div role="group" aria-label="趋势窗口" className="inline-flex items-center gap-0.5 p-0.5 rounded-[6px] bg-[#F3F2EE] border border-[#E3E0D8]">
               {(['1小时', '6小时', '24小时'] as const).map((t) => (
@@ -506,10 +508,10 @@ export const DashboardView: React.FC = () => {
               ))}
             </div>
           }
-          bodyClassName="px-4 pt-3 pb-2 flex flex-col"
+          bodyClassName="px-4 pt-2 pb-2 flex flex-col min-h-0"
         >
-          <EChart option={trendOption} height={212} />
-          <p className="mt-1 text-[11.5px] text-[#828B9B] leading-snug">
+          <EChart option={trendOption} height={152} />
+          <p className="text-[11.5px] text-[#828B9B] leading-snug truncate">
             演示序列：历史点为模拟数据，仅「当前」点取自当前演示状态，不代表真实运行统计。
           </p>
         </Panel>
@@ -518,12 +520,13 @@ export const DashboardView: React.FC = () => {
           title="区域风险分布"
           icon="location"
           subtitle={<span className="tabular-nums">未关闭 {openAlertCount} 起</span>}
-          bodyClassName="px-4 py-4 flex flex-col gap-4"
+          className="min-h-0"
+          bodyClassName="px-4 py-2.5 flex flex-col gap-2.5 min-h-0 overflow-y-auto"
         >
           {metrics.riskByZone.length === 0 ? (
             <p className="text-[13px] text-[#5A6578] py-8 text-center">暂无未闭环告警，各区域无风险聚集。</p>
           ) : (
-            <ul className="space-y-3.5">
+            <ul className="space-y-2.5">
               {metrics.riskByZone.map((item) => (
                 <li key={item.zoneId}>
                   <div className="flex items-baseline justify-between gap-3 text-[13px]">
@@ -542,7 +545,7 @@ export const DashboardView: React.FC = () => {
               ))}
             </ul>
           )}
-          <div className="mt-auto pt-3 border-t border-[#EBE8E1] flex items-center gap-4 text-[12px] text-[#5A6578]">
+          <div className="mt-auto pt-2.5 border-t border-[#EBE8E1] flex items-center gap-4 text-[12px] text-[#5A6578]">
             {(['严重', '预警', '提示'] as const).map((sev) => (
               <span key={sev} className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full" style={{ background: SEVERITY_COLOR[sev] }} />
@@ -563,6 +566,8 @@ export const DashboardView: React.FC = () => {
           title="巡检进度与整改"
           icon="inspection"
           action={<PanelLink onClick={() => setActiveRoute('inspections')}>全部任务</PanelLink>}
+          className="min-h-0"
+          bodyClassName="overflow-y-auto"
         >
           <ul className="divide-y divide-[#EBE8E1]">
             {prioritizedInspections.map((task) => (
@@ -570,7 +575,7 @@ export const DashboardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => jumpToEntity('inspections', task.id)}
-                  className="w-full text-left px-4 py-2.5 hover:bg-[#FAF9F6] transition-colors flex flex-col gap-1.5"
+                  className="w-full text-left px-4 py-2 hover:bg-[#FAF9F6] transition-colors flex flex-col gap-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-[#141F33] truncate">{task.title}</span>
@@ -595,7 +600,7 @@ export const DashboardView: React.FC = () => {
       </section>
 
       {/* ④ 联动与审计 */}
-      <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] gap-4">
+      <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] gap-3">
         <Panel title="人车与 5G-A 设备联动" icon="link" subtitle="点击条目进入对应台账">
           <ul className="divide-y divide-[#EBE8E1]">
             {[

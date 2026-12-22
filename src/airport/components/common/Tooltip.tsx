@@ -1,4 +1,5 @@
 import React from 'react';
+import * as RadixTooltip from '@radix-ui/react-tooltip';
 import { AppIcon, AppIconName, StandardIconSize } from '../../design-system/icons';
 
 interface TooltipProps {
@@ -6,44 +7,53 @@ interface TooltipProps {
   children: React.ReactElement;
   position?: 'top' | 'bottom';
   align?: 'center' | 'right' | 'left';
+  /** 显式指定弹出方向（侧栏折叠态使用 right）；优先级高于 position */
+  side?: 'top' | 'bottom' | 'left' | 'right';
+  /** 触发器包裹层样式：默认 inline-flex；侧栏中使用 flex w-full，避免折叠态图标并排 */
+  wrapperClassName?: string;
 }
 
 /**
- * Lightweight accessible hover/focus-visible tooltip wrapper.
- * Renders a crisp dark enterprise tooltip on hover or keyboard focus-visible.
+ * 基于 Radix Tooltip 的无障碍提示：经 Portal 渲染，不会被 overflow 容器（侧栏、表格、抽屉）裁切；
+ * 包裹层保证禁用按钮同样可以展示“为何不可用”的说明。
  */
 export const AppTooltip: React.FC<TooltipProps> = ({
   content,
   children,
   position = 'top',
   align = 'center',
+  side,
+  wrapperClassName = 'inline-flex',
 }) => {
   if (!content) return children;
-  const verticalCls = position === 'bottom' ? 'top-full mt-1.5' : 'bottom-full mb-1.5';
-  const alignCls =
-    align === 'right'
-      ? 'right-0'
-      : align === 'left'
-        ? 'left-0'
-        : 'left-1/2 -translate-x-1/2';
-
+  const resolvedSide = side ?? position;
+  const resolvedAlign = side === 'right' || side === 'left' ? 'center' : align === 'right' ? 'end' : align === 'left' ? 'start' : 'center';
   return (
-    <span className="relative inline-flex group/tip">
-      {children}
-      <span
-        role="tooltip"
-        className={`pointer-events-none absolute ${verticalCls} ${alignCls} z-[80] whitespace-nowrap rounded-[6px] bg-[#0A1F37] px-2.5 py-1 text-[11px] font-medium text-white shadow-[0_6px_16px_rgba(16,24,40,0.2)] opacity-0 translate-y-0.5 transition-all duration-150 group-hover/tip:opacity-100 group-hover/tip:translate-y-0 group-has-[:focus-visible]/tip:opacity-100 group-has-[:focus-visible]/tip:translate-y-0`}
-      >
-        {content}
-      </span>
-    </span>
+    <RadixTooltip.Root delayDuration={250}>
+      <RadixTooltip.Trigger asChild>
+        <span className={wrapperClassName}>{children}</span>
+      </RadixTooltip.Trigger>
+      <RadixTooltip.Portal>
+        <RadixTooltip.Content
+          side={resolvedSide}
+          align={resolvedAlign}
+          sideOffset={6}
+          collisionPadding={8}
+          className="z-[120] max-w-[320px] rounded-[6px] bg-[#0A1F37] px-2.5 py-1.5 text-[11.5px] font-medium leading-snug text-white shadow-[0_6px_16px_rgba(16,24,40,0.22)] anim-fade"
+        >
+          {content}
+        </RadixTooltip.Content>
+      </RadixTooltip.Portal>
+    </RadixTooltip.Root>
   );
 };
 
 export const Tooltip = AppTooltip;
 
 export const AppTooltipProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <>{children}</>
+  <RadixTooltip.Provider delayDuration={250} skipDelayDuration={300}>
+    {children}
+  </RadixTooltip.Provider>
 );
 
 type IconButtonTone = 'default' | 'primary' | 'danger' | 'success' | 'warning';

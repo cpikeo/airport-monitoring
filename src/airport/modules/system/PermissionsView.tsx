@@ -215,7 +215,6 @@ export const PermissionsView: React.FC = () => {
         data={filtered}
         rowKey={(p) => p.id}
         onRowClick={(p) => setSelectedPerm(p)}
-        pageSize={10}
         emptyTitle="未找到匹配的权限项"
         emptyDescription="请尝试调整搜索关键词或重置筛选条件"
         onEmptyAction={() => {

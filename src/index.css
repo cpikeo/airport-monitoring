@@ -2,9 +2,8 @@
 
 /*
  * Design tokens — Baoshan Airport 5G-A Intrusion Monitoring
- * Premium enterprise minimalism × aviation technology × Swiss information design.
- * Warm paper-white canvas, deep marine navy structure, one restrained interaction blue,
- * and semantic risk colours reserved strictly for status.
+ * 暖纸白画布 × 深海军蓝结构 × 唯一交互蓝；风险色只用于状态语义。
+ * 版式原则：应用壳固定在视口内，仅内容区一条纤细滚动轴；表格区自带冻结表头与底部分页。
  */
 :root {
   --bg-app: #F3F2EE;
@@ -25,11 +24,20 @@
   --color-danger: #C13A3A;
   --color-info: #4C77A3;
 
-  --font-sans: 'IBM Plex Sans', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --scroll-thumb: #CBC6B8;
+  --scroll-thumb-hover: #9E998B;
+
+  --font-sans: 'IBM Plex Sans', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
   html,
   body {
     background-color: var(--bg-app);
@@ -40,6 +48,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    overflow: hidden; /* 应用壳固定在视口内；滚动只发生在 main 与局部区域 */
   }
 
   button:not(:disabled),
@@ -63,6 +72,8 @@
     background-position: right 9px center;
     background-color: #fff;
   }
+
+  input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
   ::selection {
     background: #C9D9F1;
@@ -88,7 +99,6 @@
   font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
-/* Small-caps style eyebrow label used for section/column rhythm */
 .eyebrow {
   font-size: 11px;
   font-weight: 600;
@@ -97,22 +107,56 @@
   color: var(--text-muted);
 }
 
-/* Refined enterprise scrollbar */
-::-webkit-scrollbar { width: 8px; height: 8px; }
+/* ─────────── 纤细低干扰滚动条（全站统一） ─────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #CFCABD; border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: #A29D90; background-clip: content-box; border: 2px solid transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 9999px;
+  border: 3px solid transparent; /* 实际线宽 4px */
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+/* 深色侧栏内的滚动条 */
+.scroll-on-dark { scrollbar-color: rgba(255,255,255,.18) transparent; }
+.scroll-on-dark::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); background-clip: content-box; }
+.scroll-on-dark::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.34); background-clip: content-box; }
+
+/* ─────────── 页面视口与表格冻结表头 ─────────── */
+/* 含数据表格/卡片的页面：页面根节点被约束在视口内，表格区域自身滚动，分页栏常驻底部 */
+.page-viewport > :has(> [data-dataview]) {
+  min-height: 0;
+}
+.data-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #F7F6F2;
+  box-shadow: inset 0 -1px 0 #E3E0D8;
+}
+.data-scroll { overscroll-behavior: contain; }
 
 @keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop-in { from { transform: translateY(6px) scale(.985); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes alert-pulse { 0% { box-shadow: 0 0 0 0 rgba(193,58,58,.35); } 100% { box-shadow: 0 0 0 8px rgba(193,58,58,0); } }
+@keyframes route-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 .anim-drawer { animation: drawer-in .22s cubic-bezier(.2,.8,.2,1); }
 .anim-fade { animation: fade-in .18s ease-out; }
 .anim-pop { animation: pop-in .18s cubic-bezier(.2,.8,.2,1); }
+.anim-route { animation: route-in .22s cubic-bezier(.2,.8,.2,1); }
 .pulse-risk { animation: alert-pulse 1.8s ease-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-drawer, .anim-fade, .anim-pop, .pulse-risk { animation: none; }
+  .anim-drawer, .anim-fade, .anim-pop, .anim-route, .pulse-risk { animation: none; }
 }

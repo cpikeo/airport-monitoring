@@ -41,7 +41,7 @@ export function DataView<T>({
   selectedKeys = [],
   onSelectionChange,
   onRowClick,
-  pageSize: initialPageSize = 10,
+  pageSize: initialPageSize = 20,
   enableColumnConfig = true,
   cardGridClassName,
   emptyTitle,
@@ -263,9 +263,10 @@ export function DataView<T>({
     return (
       <div
         ref={rootRef}
+        data-dataview
         className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E0D8] overflow-hidden min-h-0"
       >
-        <div className="flex-1">
+        <div className="flex-1 min-h-0 overflow-hidden">
           <LoadingTableSkeleton rows={6} cols={visibleColumns.length} />
         </div>
         <PaginationBar
@@ -286,6 +287,7 @@ export function DataView<T>({
     return (
       <div
         ref={rootRef}
+        data-dataview
         className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E0D8] overflow-hidden min-h-0"
       >
         <div className="flex-1 flex items-center justify-center">
@@ -312,8 +314,8 @@ export function DataView<T>({
 
   if (viewMode === 'card') {
     return (
-      <div ref={rootRef} className="flex-1 flex flex-col gap-4 min-h-0">
-        <div className="flex-1">
+      <div ref={rootRef} data-dataview className="flex-1 flex flex-col gap-3 min-h-0">
+        <div className="flex-1 min-h-0 overflow-y-auto -mr-1 pr-1">
           <CardView
             items={pagedData}
             rowKey={rowKey}
@@ -339,6 +341,7 @@ export function DataView<T>({
   return (
     <div
       ref={rootRef}
+      data-dataview
       className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E0D8] overflow-hidden min-h-0"
     >
       {selectable && selectedKeys.length > 0 && batchActions ? (
@@ -350,10 +353,10 @@ export function DataView<T>({
         </div>
       ) : null}
 
-      <div className="flex-1 overflow-x-auto">
+      <div className="data-scroll flex-1 min-h-0 overflow-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="bg-[#F7F6F2] border-b border-[#E3E0D8] text-[12px] font-semibold text-[#5A6578]">
+            <tr className="text-[12px] font-semibold text-[#5A6578]">
               {selectable ? (
                 <th className="w-10 pl-4 pr-0 py-2.5">
                   <Checkbox.Root
@@ -379,7 +382,7 @@ export function DataView<T>({
                   <th
                     key={col.key}
                     style={{ width: col.width }}
-                    className={`px-4 py-2.5 whitespace-nowrap tracking-[0.01em] ${alignCls}`}
+                    className={`px-4 h-[38px] whitespace-nowrap tracking-[0.01em] ${alignCls}`}
                   >
                     {col.sortable && col.sortValue ? (
                       <button

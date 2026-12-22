@@ -22,15 +22,15 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   rightActions,
 }) => {
   return (
-    <div className="bg-white rounded-[8px] border border-[#E3E0D8]">
+    <div className="bg-white rounded-[8px] border border-[#E3E0D8] shrink-0">
       {topTabs ? (
         <div className="px-4 py-2 border-b border-[#EBE8E1] bg-[#FAF9F6] rounded-t-[8px] flex flex-wrap items-center justify-between gap-2">
           {topTabs}
         </div>
       ) : null}
-      <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
-          <div className="relative w-full sm:w-[280px] xl:w-[340px] 2xl:w-[380px]">
+          <div className="relative w-full sm:w-[260px] xl:w-[320px] 2xl:w-[360px]">
             <AppIcon
               name="search"
               size={16}

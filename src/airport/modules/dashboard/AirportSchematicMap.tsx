@@ -45,9 +45,9 @@ export const AirportSchematicMap: React.FC = () => {
   };
 
   return (
-    <div className="relative rounded-[8px] border border-[#E3E0D8] bg-[#ECEFF2] overflow-hidden">
+    <div className="relative flex-1 min-h-0 flex flex-col rounded-[8px] border border-[#E3E0D8] bg-[#ECEFF2] overflow-hidden">
       {/* Explicit Schematic Disclosure Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-white/90 border-b border-[#E3E0D8] text-[12px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-1.5 shrink-0 bg-white/90 border-b border-[#E3E0D8] text-[12px]">
         <div className="flex items-center gap-2 text-[#141F33] font-medium">
           <AppIcon name="runwayRadar" size={14} className="text-[#2457B8]" />
           <span>{SCHEMATIC_NOTICE_TEXT}</span>
@@ -69,9 +69,17 @@ export const AirportSchematicMap: React.FC = () => {
       </div>
 
       {/* Interactive SVG Airfield Schematic */}
-      <div className="relative w-full aspect-[1000/490] min-h-[280px]">
+      <div
+        className="relative w-full flex-1 min-h-0 aspect-[1000/490] xl:aspect-auto"
+        style={{
+          backgroundImage:
+            'linear-gradient(#DDE1E6 1px, transparent 1px), linear-gradient(90deg, #DDE1E6 1px, transparent 1px)',
+          backgroundSize: '32px 32px',
+          backgroundPosition: 'center center',
+        }}
+      >
         <svg
-          viewBox="0 0 1000 490"
+          viewBox="40 70 920 410"
           className="w-full h-full block"
           role="img"
           aria-label="保山机场跑道与滑行道防侵入示意平面图"
@@ -87,8 +95,7 @@ export const AirportSchematicMap: React.FC = () => {
               />
             </pattern>
           </defs>
-          <rect width="1000" height="490" fill="#ECEFF2" />
-          <rect width="1000" height="490" fill="url(#airfieldGrid)" />
+          
 
           {/* Runway Spine (01 - 19) Schematic Strip */}
           <rect

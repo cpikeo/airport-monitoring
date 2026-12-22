@@ -8,7 +8,6 @@ import {
   InspectionStatus,
   InspectionTask,
   Personnel,
-  RunwayAccessRecord,
   SystemUser,
   Vehicle,
   VehicleTerminal,
