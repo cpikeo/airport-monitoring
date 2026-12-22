@@ -1,3 +1,5 @@
+import { computeMetrics } from '../../lib/metrics/metrics';
+import { resolveRange } from '../../lib/metrics/time';
 import { ALERT_ACTIONS, isAlertClosed } from './alertRules';
 import {
   AirportPlatformState,
@@ -471,7 +473,7 @@ export function computeDashboardMetrics(state: AirportPlatformState): DashboardM
 
   return {
     safetyPosture,
-    todayAccessCount: state.runwayAccessRecords.filter((r) => r.enterTime.slice(0, 10) === formatLocalDate(new Date())).length,
+    todayAccessCount: computeMetrics(state, resolveRange('today', Date.now()), Date.now()).metrics.access.value ?? 0,
     totalAccessCount: state.runwayAccessRecords.length,
     activePersonnelCount,
     activeVehicleCount,

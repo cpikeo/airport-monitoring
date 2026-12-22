@@ -10,6 +10,7 @@ import { StatusTag, mapStatusToTone } from '../common/StatusTag';
 import { AppTooltip } from '../common/Tooltip';
 import { PageRouteKey } from '../../types/domain';
 import { isAlertClosed } from '../../services/alertRules';
+import { ModeSwitch } from './ModeSwitch';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -353,6 +354,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   {clockText}
                 </span>
               </div>
+
+              <ModeSwitch />
 
               {/* Global alerts */}
               <Popover.Root>

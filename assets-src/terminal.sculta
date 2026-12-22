@@ -1,0 +1,5 @@
+units("m")
+base = box(96, 30, 11) | mat("terminal_concrete", color=(0.62,0.64,0.68), metallic=0.05, roughness=0.8) | align_z0(0)
+glass = box(98, 31, 4.5) | mat("terminal_glass", color=(0.25,0.45,0.62,0.85), metallic=0.3, roughness=0.12) | align_z0(2.2)
+roof = box(104, 38, 1.2) | bevel(top_rim, 0.3) | mat("terminal_roof", color=(0.82,0.84,0.88), metallic=0.6, roughness=0.35) | align_z0(11)
+wing = box(40, 14, 8) | mat("terminal_concrete2", color=(0.58,0.6,0.65), metallic=0.05, roughness=0.8) | align_z0(0) | move(-34, -22, 0)

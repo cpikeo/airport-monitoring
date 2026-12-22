@@ -356,8 +356,14 @@ const AirportStoreInner: React.FC<{
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
-  const [selectedAlertIdForJump, setSelectedAlertIdForJump] = useState<string | null>(null);
-  const [entityJump, setEntityJump] = useState<EntityJumpTarget | null>(null);
+  const [selectedAlertIdForJump, setSelectedAlertIdForJump] = useState<string | null>(() => {
+    const j = readJumpFromHash();
+    return j?.route === 'alerts' ? j.entityId : null;
+  });
+  const [entityJump, setEntityJump] = useState<EntityJumpTarget | null>(() => {
+    const j = readJumpFromHash();
+    return j ? { route: j.route, entityId: j.entityId, nonce: Date.now() + Math.random() } : null;
+  });
 
   const currentUser = useMemo(
     () => state.users.find((u) => u.id === state.currentUserId) || state.users[0],
@@ -1371,8 +1377,17 @@ const VALID_ROUTES = new Set<string>(ALL_NAV_ITEMS.map((item) => item.key));
 
 function readRouteFromHash(): PageRouteKey {
   if (typeof window === 'undefined') return 'dashboard';
-  const key = window.location.hash.replace(/^#\/?/, '');
+  const key = window.location.hash.replace(/^#\/?/, '').split('?')[0];
   return VALID_ROUTES.has(key) ? (key as PageRouteKey) : 'dashboard';
+}
+
+/** 深层链接：/admin#/alerts?id=alert-xx 直接定位到业务记录（指挥中心 → 后台闭环） */
+function readJumpFromHash(): { route: PageRouteKey; entityId: string } | null {
+  if (typeof window === 'undefined') return null;
+  const [, query = ''] = window.location.hash.replace(/^#\/?/, '').split('?');
+  const id = new URLSearchParams(query).get('id');
+  const route = readRouteFromHash();
+  return id ? { route, entityId: id } : null;
 }
 
 export const AirportStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

@@ -9,5 +9,5 @@ export default defineConfig([
     // 该 React Compiler 严格规则不影响运行正确性，逐步重构前先关闭，避免淹没真实问题。
     rules: { "react-hooks/set-state-in-effect": "off" },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "public/**", "assets-src/**"]),
 ]);

@@ -1,3 +1,93 @@
+# AIRPORT MONITORING V2.0 · 保山云瑞机场 运行智能平台
+
+双模式产品：`/` 入口 → `/admin`（ADMINISTRATION，原后台全部模块不变）与 `/command-center`（COMMAND CENTER，三维运行指挥中心）。
+两种模式共用同一数据库实体（`entities`）、同一会话 Cookie、同一权限（指挥中心需要 `menu:dashboard`）、同一审计；
+指挥中心**只读**，任何处置/审批只能跳转后台走原有守卫。
+
+## 运行
+```
+cp .env.example .env        # 配置 DATABASE_URL 与地图 Key
+npx drizzle-kit push        # 建表（首次）
+npm run build && npm start
+# 质量检查
+npm run lint && npm run typecheck && npm run build
+node --test --experimental-strip-types src/lib/geo/coords.test.ts src/lib/metrics/metrics.test.ts src/lib/spatial/spatial.test.ts
+```
+`/api/health` 为健康检查。历史链接 `/#/alerts` 会自动跳转到 `/admin#/alerts`。
+
+## 路由与深层链接
+| 路径 | 说明 |
+|---|---|
+| `/` | 产品入口（线稿为 OSM 公开跑道/滑行道/机坪/航站楼几何） |
+| `/admin#/<模块>?id=<业务ID>` | 后台；`id` 直接定位并打开对应记录（告警/人员/车辆/工牌/终端…） |
+| `/command-center?sel=alert:ID&range=7d&zone=..&base=..&off=L3,L4&cam=..` | 指挥中心；选中对象、时间范围、区域筛选、底图、图层、相机均写入 URL，刷新可恢复 |
+| `GET /api/command-center/snapshot` | 只读快照：鉴权 + 最小字段（剔除人员手机号）；`?entry=1` 写一次审计，轮询不写 |
+
+从指挥中心跳后台会保存返回地址，后台顶栏出现「返回指挥中心」并恢复选中/范围/相机。
+
+## 地图技术选型（已核对）
+* **渲染引擎：CesiumJS 1.131**（预构建 IIFE，位于 `public/cesium`，进入指挥中心时才加载；仅此一个地图引擎）。Cesium 只是渲染器，数据另配。
+* **影像/矢量/地形晕渲/注记：天地图 WMTS**（`NEXT_PUBLIC_TIANDITU_KEY`，浏览器端 Key + 域名白名单），EPSG:3857 瓦片、CGCS2000≈WGS84。**DEM**：天地图 `swdx` 地形服务（同 Key）或 Cesium ion World Terrain（`NEXT_PUBLIC_CESIUM_ION_TOKEN`）。
+* **未配置 Key 时**回退到 Esri World Imagery（WGS84，署名；仅开发预览，界面明示，生产使用前须确认 Esri 条款）。`NEXT_PUBLIC_MAP_FALLBACK=off` 可禁用回退，此时界面给出明确错误而不加载任何瓦片。**当前沙箱没有天地图 Key，所以实际验证的是 Esri 回退底图，DEM 不可用（贴椭球面）。**
+* **不用高德**：GCJ-02 偏移坐标与 WGS84 的 OSM/GIS 叠加会错位 50–700 m，且自带渲染引擎（重复引擎）。`src/lib/geo/coords.ts` 保留了经过测试的 GCJ-02↔WGS84 转换以便后续对接 POI/地名。
+* 地图加载失败（Key 无效、配额、网络、WebGL 不可用、引擎脚本缺失）均有覆盖层提示与「重试」；地图/三维异常只影响 `/command-center` 路由，不影响后台。
+
+## 图层（Layer Manager）
+L0 卫星影像 · L1 DEM · L2 注记 · L3 机场 GIS（OSM 参考 + 模拟管控边界）· L4 三维建筑（模拟）· L5 基站/人员/车辆/告警 · L6 空域（默认关闭，仅演示事件）。支持显隐、透明度、底图切换（卫星/矢量/地形晕渲）、对象类型筛选、数据状态；顺序调整仅对影像 L0/L2 生效，其他实体图层按空间类型固定叠放。
+
+## 空间数据真实性（重要）
+| 内容 | 来源 | 等级 |
+|---|---|---|
+| 机场位置/参考点 25°03′12″N 99°10′06″E、跑道 01/19 2400×45 m | Wikipedia/Wikidata、OSM | 公开可核验，未经机场确认 |
+| 跑道、平行滑行道、机坪、航站楼轮廓、机场边界 | OSM（ODbL，way 24223570/950012250/142693963/564039899/142693951；多为影像描绘） | **PUBLIC_REFERENCE**，众包，非测绘 |
+| 管控区域边界（5 个） | 以 OSM 几何 + 假设宽度推导（道口为纯模拟） | **SIMULATED** |
+| 基站/人员/车辆位置 | 现有数据只有示意图坐标 `schematicPos`；按「区域内相对位置」放入区域几何 | **SIMULATED**，非 GIS 转换，精度未验证 |
+| 航站楼/塔台/机库/基站/车辆 GLB | Sculta 生成的示意体量 | **模拟资产**；航站楼位置取 OSM 轮廓质心，塔台/机库位置为假设 |
+| 空域事件 | 演示数据自带经纬度 | 无真实空域数据源，L6 默认关闭 |
+
+`schematicPos/schematicRect` 仍只服务于后台示意图，从未被当作 GIS 经纬度。离线设备/未绑定终端的目标**不画点**（显示「无定位」及原因）。告警无点位时仅区域级定位。
+每个位置记录（`SpatialRecord`）带原始坐标、原始/目标 CRS、转换方法、来源、精度、更新时间。高度一律贴地，未使用任何设施测绘高程。
+
+## 统一统计口径（`src/lib/metrics`）
+后台首页 `computeDashboardMetrics` 的「今日登记」已改用同一服务。所有时间按 **Asia/Shanghai** 解析/聚合；接口时间为 ISO UTC。业务实体的无时区字符串被明确按 +08:00 解释。
+| 指标 | 公式 / 过滤 |
+|---|---|
+| 进出登记（范围） | `enterTime ∈ [起,止)`，全部状态 |
+| 在场人员/车辆 | 状态∈{在场,异常告警} 且无离场时间，按对象类型 |
+| 新增告警 | `triggeredAt ∈ 范围`（状态流转不重复计） |
+| 待处置告警 | 状态 ∉ {已完成,误报,已排除}（`isAlertClosed`） |
+| 巡检完成率 | 已完成 ÷ 计划日期∈范围；无计划 → `null`（显示「—」，不补 0/100） |
+| 有效授权 | 状态=已授权 且 生效日 ≤ 业务今日 ≤ 失效日 |
+| 基站/工牌/终端在线率 | 在线数 ÷ 有效总量，分别统计；工牌总量仅计「已发放」；在线判断取适配器 `onlineStatus/online`，**不自设心跳阈值** |
+范围：今日/近7天/近30天/自定义；对比周期为紧邻、等长的上一窗口；历史未覆盖上一周期时标「同期数据不足」且不绘制对比线。**设备在线率历史曲线：尚无历史时序采集，明确显示不可用。**
+点击指挥中心左侧指标可展开公式、来源、过滤条件、空值规则、可信等级。
+可信等级：`LIVE/SIMULATED/STALE/OFFLINE/UNKNOWN`。当前所有业务来源均为模拟适配器/演示数据 → 一律 `SIMULATED`；链路连续失败 → `OFFLINE`；超过 3 个刷新间隔未更新 → `STALE`。没有任何数据被标 LIVE。
+
+## 刷新机制
+单一 `setTimeout` 链（无重复定时器）、请求前取消上一次、序号丢弃过期响应、失败指数退避（最多 ×4）、页面隐藏不请求、卸载清理；支持 15/30/60 秒、立即刷新、暂停/恢复；数据刷新只对 Cesium 实体做增量 diff，不重建场景、不丢相机。
+
+## 三维资产（Sculta）
+`assets-src/*.sculta` → `public/models/*.glb`（`npx -y sculta-3d eval --strict --scene --out x.glb x.sculta`）。Sculta（npm `sculta-3d` WASM）实际可运行并导出 GLB（PBR 材质、倒角、Z-up→glTF Y-up）。只在**离线建模**阶段使用，运行时不引入其 WASM/源码；其许可证为 GPL-3.0-or-later，本项目仅分发其产出的 GLB 模型文件（我们自己编写的 `.sculta` 脚本），不分发 Sculta 代码——如对产出物的许可有疑问请法务确认。模型单位米，原点为底面中心，+X=长轴。无 LOD/压缩（体量仅 5–14 KB）。
+
+## 测试结果（实际执行）
+* `node --test`（坐标：ENU↔WGS84 往返、3857、GCJ-02、旋转；统计：时区、范围、今日口径、在场、授权边界、设备在线率、同期不足；空间：跑道方位、区域采样、设施范围）：**14/14 通过**。
+* `npm run lint`、`tsc --noEmit`、`npm run build`：通过。
+* 浏览器（Playwright headless Chromium + SwiftShader）实测：入口、后台（跑道进出页，与原版一致）、指挥中心 1440×900、1920×1080、3840×2160 均能渲染；1920/1440 下真实 Esri 影像加载，OSM 跑道与影像吻合，告警选中→详情→图层面板可用。3840×2160 在软件渲染下影像未在 25 s 内加载完，仅验证了版式缩放。**2560×1440 未单独截图验证**（版式以 `em` 比例缩放，理论上介于两者之间）。
+* 403 路径：临时移除角色的 `menu:dashboard` 后快照接口返回 403 并写入审计，已还原。
+* **未验证**：GLB 模型在场景中的朝向/尺度只做了截图级目视（体量很小）；天地图 WMTS 与地形服务（无 Key）；真实 DEM 下的贴地/穿地表现；移动端。
+
+## 已知限制 / 需要机场或数据方确认
+1. 机场正式 GIS/CAD/测绘/控制点/DEM 缺失：管控边界、设备点位、塔台/机库位置均为模拟，不得称与真实设施对齐。
+2. 真实设备/定位接口、统一身份认证（当前为演示账号切换）、设备在线判定规则（心跳阈值）、告警规则/处置时限均待确认。
+3. 航空器/无人机/ADS-B/Remote ID：无数据源，L6 仅为演示，默认关闭。
+4. 天地图 Key / Esri 授权 / 审图号展示要求：需配置并核对。
+5. 后台的「按指标下钻带筛选条件」目前只携带模块与业务 ID；筛选条件（如状态）尚未传递。
+6. 敏感 GIS 在接入真实数据后应改为经鉴权 API 下发；当前模拟几何和 OSM 数据打包在前端脚本中（均为非敏感数据）。
+
+---
+
+# 以下为原项目（后台）说明
+
 # 保山机场 5G-A 防侵入监测管理平台（Next.js + PostgreSQL / Drizzle）
 
 在原 Vite 项目（cpikeo/airport-monitoring）上迁移到 Next.js App Router，并对**告警管理**与**全站选择器**做系统性升级。
