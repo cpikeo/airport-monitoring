@@ -1,8 +1,0 @@
-{
-  "name": "保山机场 5G-A 防侵入监测平台",
-  "description": "面向云南保山机场的 5G-A 跑道防侵入监测、人员车辆管控、场务巡检与安全运行管理平台（演示系统）。",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

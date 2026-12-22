@@ -1,0 +1,469 @@
+import React, { useEffect, useState } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import * as Popover from '@radix-ui/react-popover';
+import { AppIcon } from '../../design-system/icons';
+import { DEMO_DATA_BADGE_TEXT } from '../../design-system/tokens';
+import { CORE_NAV_ITEMS, getNavItemByKey, NavItemConfig, SYSTEM_NAV_ITEMS } from '../../routes/navigation';
+import { useAirportStore } from '../../stores/AirportStoreContext';
+import { useToast } from '../common/ToastProvider';
+import { StatusTag, mapStatusToTone } from '../common/StatusTag';
+import { AppTooltip } from '../common/Tooltip';
+import { PageRouteKey } from '../../types/domain';
+
+interface AppShellProps {
+  children: React.ReactNode;
+}
+
+/**
+ * 导航按“业务任务”而非“功能清单”分组：
+ * 运行监测（实时处置）→ 资源台账（人、车、设备）→ 授权管控（规则）→ 系统管理（治理）
+ */
+const NAV_SECTIONS: { label: string; keys: PageRouteKey[] }[] = [
+  { label: '运行监测', keys: ['dashboard', 'runway-access', 'inspections', 'alerts'] },
+  { label: '资源台账', keys: ['personnel', 'badges', 'vehicles', 'terminals'] },
+  { label: '授权管控', keys: ['authorizations'] },
+];
+
+const SECTION_LABEL_BY_KEY: Partial<Record<PageRouteKey, string>> = {};
+NAV_SECTIONS.forEach((s) => s.keys.forEach((k) => (SECTION_LABEL_BY_KEY[k] = s.label)));
+
+const BrandMark: React.FC = () => (
+  <div className="w-9 h-9 rounded-[6px] bg-[#F3F2EE] flex items-center justify-center shrink-0">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      {/* 跑道入口标志（threshold bars）+ 中线：机场运行安全的最小化图形 */}
+      <path
+        d="M5 3.5v7M8 3.5v7M11 3.5v7M14 3.5v7M17 3.5v7M20 3.5v7"
+        stroke="#0F2A47"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        transform="translate(-1.5 0)"
+      />
+      <path d="M12 14v2.5M12 19v2" stroke="#2457B8" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  </div>
+);
+
+export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+  const {
+    state,
+    metrics,
+    currentUser,
+    hasPermission,
+    activeRoute,
+    setActiveRoute,
+    jumpToAlert,
+    switchDemoUser,
+    resetDemoState,
+    getZoneName,
+  } = useAirportStore();
+  const { notify } = useToast();
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [systemGroupOpen, setSystemGroupOpen] = useState(true);
+  const [clockText, setClockText] = useState('');
+
+  useEffect(() => {
+    const updateClock = () => {
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      setClockText(
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
+
+  const currentNav = getNavItemByKey(activeRoute);
+  const isSystemPage = currentNav.group === 'system';
+  const sectionLabel = isSystemPage ? '系统管理' : SECTION_LABEL_BY_KEY[currentNav.key] ?? '运行监测';
+
+  const activeAlerts = state.alerts.filter((a) => a.status === '待确认' || a.status === '处理中');
+
+  const handleNavClick = (key: PageRouteKey) => {
+    setActiveRoute(key);
+    setMobileMenuOpen(false);
+  };
+
+  const currentRoleNames = currentUser.roleIds
+    .map((id) => state.roles.find((r) => r.id === id)?.name)
+    .filter(Boolean)
+    .join(' · ');
+
+  const renderNavButton = (item: NavItemConfig, isNarrow: boolean) => {
+    const active = activeRoute === item.key;
+    const allowed = hasPermission(item.permissionCode);
+    const showAlertBadge = !isNarrow && item.key === 'alerts' && metrics.activeAlertsCount > 0;
+    const button = (
+      <button
+        key={item.key}
+        type="button"
+        onClick={() => handleNavClick(item.key)}
+        aria-current={active ? 'page' : undefined}
+        aria-label={isNarrow ? item.label : undefined}
+        className={`relative w-full flex items-center gap-2.5 rounded-[6px] text-[13px] transition-colors duration-150 py-[8px] ${
+          isNarrow ? 'justify-center px-0' : 'justify-between px-3'
+        } ${
+          active
+            ? 'bg-white/[0.1] text-white font-semibold'
+            : allowed
+              ? 'text-white/70 hover:bg-white/[0.06] hover:text-white font-medium'
+              : 'text-white/35 hover:bg-white/[0.04] font-medium'
+        }`}
+      >
+        {active ? (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[2px] rounded-r bg-[#7FA6EC]"
+          />
+        ) : null}
+        <span className="flex items-center gap-2.5 min-w-0">
+          <AppIcon name={item.icon} size={18} className={active ? 'text-[#A9C3F2]' : undefined} />
+          {!isNarrow ? <span className="truncate whitespace-nowrap">{item.label}</span> : null}
+        </span>
+        {!allowed && !isNarrow ? (
+          <AppIcon name="permissionLock" size={14} className="text-white/35 shrink-0" />
+        ) : null}
+        {showAlertBadge ? (
+          <span
+            aria-label={`当前待处理告警 ${metrics.activeAlertsCount} 条`}
+            className="min-w-[20px] h-[18px] px-1.5 rounded-full bg-[#C13A3A] text-white text-[11px] font-mono-data font-semibold flex items-center justify-center"
+          >
+            {metrics.activeAlertsCount}
+          </span>
+        ) : null}
+        {isNarrow && item.key === 'alerts' && metrics.activeAlertsCount > 0 ? (
+          <span className="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-[#C13A3A] ring-2 ring-[#0F2A47]" />
+        ) : null}
+      </button>
+    );
+    return isNarrow ? (
+      <AppTooltip key={item.key} content={item.label} align="right">
+        {button}
+      </AppTooltip>
+    ) : (
+      button
+    );
+  };
+
+  const renderSidebarContent = (isMobile = false) => {
+    const isNarrow = collapsed && !isMobile;
+    return (
+      <div className="flex flex-col h-full bg-[#0F2A47] text-white select-none">
+        {/* Brand lockup */}
+        <div className="h-[60px] px-4 flex items-center justify-between border-b border-white/[0.08] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandMark />
+            {!isNarrow ? (
+              <div className="min-w-0">
+                <div className="text-[15px] font-semibold tracking-[0.04em] text-white leading-tight truncate">
+                  保山机场
+                </div>
+                <div className="text-[10.5px] text-white/55 tracking-[0.1em] leading-tight truncate mt-0.5">
+                  5G-A 防侵入监测
+                </div>
+              </div>
+            ) : null}
+          </div>
+          {!isMobile && !isNarrow ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="收起侧边栏"
+              className="hidden lg:flex items-center justify-center w-6 h-6 rounded-[5px] text-white/55 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <AppIcon name="chevronLeft" size={16} />
+            </button>
+          ) : null}
+          {isMobile ? (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="关闭导航菜单"
+              className="p-1 rounded text-white/75 hover:bg-white/10"
+            >
+              <AppIcon name="close" size={18} />
+            </button>
+          ) : null}
+        </div>
+
+        {isNarrow ? (
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="展开侧边栏"
+            className="mx-auto mt-2 flex items-center justify-center w-8 h-7 rounded-[5px] text-white/55 hover:text-white hover:bg-white/10 transition-colors"
+          >
+            <AppIcon name="chevronRight" size={16} />
+          </button>
+        ) : null}
+
+        {/* Navigation */}
+        <nav aria-label="主导航" className="flex-1 overflow-y-auto px-2.5 pt-3 pb-4">
+          {NAV_SECTIONS.map((section, idx) => (
+            <div key={section.label} className={idx === 0 ? '' : 'mt-5'}>
+              {!isNarrow ? (
+                <div className="px-3 mb-1.5 text-[10.5px] font-semibold tracking-[0.14em] text-white/40">
+                  {section.label}
+                </div>
+              ) : idx > 0 ? (
+                <div className="mx-3 mb-2 h-px bg-white/10" />
+              ) : null}
+              <div className="space-y-0.5">
+                {section.keys.map((key) => {
+                  const item = CORE_NAV_ITEMS.find((n) => n.key === key);
+                  return item ? renderNavButton(item, isNarrow) : null;
+                })}
+              </div>
+            </div>
+          ))}
+
+          {/* System group */}
+          <div className="mt-5">
+            {isNarrow ? (
+              <div className="mx-3 mb-2 h-px bg-white/10" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSystemGroupOpen((o) => !o)}
+                aria-expanded={systemGroupOpen}
+                className="w-full flex items-center justify-between px-3 mb-1.5 text-[10.5px] font-semibold tracking-[0.14em] text-white/40 hover:text-white/70 transition-colors"
+              >
+                <span>系统管理</span>
+                <AppIcon name={systemGroupOpen ? 'chevronDown' : 'chevronRight'} size={14} />
+              </button>
+            )}
+            {systemGroupOpen || isNarrow ? (
+              <div className="space-y-0.5">{SYSTEM_NAV_ITEMS.map((sub) => renderNavButton(sub, isNarrow))}</div>
+            ) : null}
+          </div>
+        </nav>
+
+        {/* Footer: honest environment disclosure */}
+        {!isNarrow ? (
+          <div className="px-4 py-3 border-t border-white/[0.08] text-[11px] leading-relaxed">
+            <div className="flex items-center gap-1.5 text-[#E8C37A] font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E8C37A]" />
+              演示环境
+            </div>
+            <div className="mt-0.5 text-white/50">数据由模拟适配器生成，未接入真实设备与 GIS。</div>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen flex bg-[#F3F2EE] text-[#141F33]">
+      {/* Desktop sidebar */}
+      <aside
+        className={`hidden lg:block shrink-0 transition-[width] duration-200 ${
+          collapsed ? 'w-[64px]' : 'w-[232px]'
+        }`}
+      >
+        <div className="sticky top-0 h-screen">{renderSidebarContent(false)}</div>
+      </aside>
+
+      {/* Mobile drawer sidebar */}
+      {mobileMenuOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-[#0A1626]/50 anim-fade" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative z-10 w-[260px] h-full shadow-xl">{renderSidebarContent(true)}</aside>
+        </div>
+      ) : null}
+
+      {/* Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 h-[52px] bg-white/95 backdrop-blur-sm border-b border-[#E3E0D8] shrink-0">
+          <div className="h-full px-4 sm:px-6 2xl:px-8 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="打开导航菜单"
+                className="lg:hidden p-1.5 rounded-[6px] border border-[#E3E0D8] bg-white text-[#141F33]"
+              >
+                <AppIcon name="menu" size={18} />
+              </button>
+              <nav aria-label="面包屑" className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap min-w-0">
+                <span className="hidden sm:inline text-[#828B9B]">运行安全工作台</span>
+                <AppIcon name="chevronRight" size={14} className="hidden sm:block text-[#C7C2B6]" />
+                <span className="hidden sm:inline text-[#5A6578]">{sectionLabel}</span>
+                <AppIcon name="chevronRight" size={14} className="hidden sm:block text-[#C7C2B6]" />
+                <span className="font-semibold text-[#141F33] truncate">{currentNav.label}</span>
+              </nav>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <AppTooltip content="平台所有业务数据、设备状态与定位均来自本地模拟适配器，仅用于功能与流程演示。">
+                <span
+                  tabIndex={0}
+                  className="hidden md:inline-flex items-center gap-1.5 h-[26px] px-2.5 rounded-[5px] bg-[#FAF1DF] border border-[#EBD3A3] text-[11.5px] font-medium text-[#8E5B0B]"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B97A16]" />
+                  {DEMO_DATA_BADGE_TEXT}
+                </span>
+              </AppTooltip>
+
+              <div className="hidden xl:flex items-center gap-2.5 px-3 mx-1 border-x border-[#EBE8E1] h-6">
+                <StatusTag label={metrics.safetyPosture} tone={mapStatusToTone(metrics.safetyPosture)} />
+                <span className="font-mono-data text-[12px] text-[#5A6578]" title="浏览器本地时间">
+                  {clockText}
+                </span>
+              </div>
+
+              {/* Global alerts */}
+              <Popover.Root>
+                <Popover.Trigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`全局告警入口，当前 ${activeAlerts.length} 条未闭环告警`}
+                    className="relative h-9 px-2.5 rounded-[6px] border border-[#E3E0D8] bg-white hover:bg-[#FAF9F6] text-[#141F33] flex items-center gap-1.5 transition-colors"
+                  >
+                    <AppIcon name="bell" size={16} className="text-[#0F2A47]" />
+                    <span className="hidden sm:inline text-[12.5px] font-medium">待处置告警</span>
+                    {activeAlerts.length > 0 ? (
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C13A3A] text-white text-[11px] font-mono-data font-semibold flex items-center justify-center">
+                        {activeAlerts.length}
+                      </span>
+                    ) : null}
+                  </button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content
+                    align="end"
+                    sideOffset={8}
+                    className="z-50 w-[380px] max-w-[92vw] rounded-[8px] border border-[#E3E0D8] bg-white shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] overflow-hidden anim-pop"
+                  >
+                    <div className="px-4 py-3 border-b border-[#EBE8E1] flex items-center justify-between">
+                      <span className="text-[13px] font-semibold text-[#141F33]">
+                        待处置告警 <span className="font-mono-data text-[#C13A3A]">{activeAlerts.length}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveRoute('alerts')}
+                        className="text-[12px] font-medium text-[#2457B8] hover:underline"
+                      >
+                        进入告警管理
+                      </button>
+                    </div>
+                    <div className="max-h-[320px] overflow-y-auto divide-y divide-[#EBE8E1]">
+                      {activeAlerts.length === 0 ? (
+                        <div className="p-8 text-center text-[13px] text-[#5A6578]">当前无待处置告警</div>
+                      ) : (
+                        activeAlerts.map((alert) => (
+                          <button
+                            key={alert.id}
+                            type="button"
+                            onClick={() => jumpToAlert(alert.id)}
+                            className="w-full text-left px-4 py-3 hover:bg-[#FAF9F6] transition-colors flex items-start justify-between gap-3"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <StatusTag label={alert.severity} tone={mapStatusToTone(alert.severity)} />
+                                <span className="text-[13px] font-medium text-[#141F33] truncate">{alert.title}</span>
+                              </div>
+                              <p className="mt-1 text-[12px] text-[#5A6578] truncate">
+                                {getZoneName(alert.zoneId)} · <span className="font-mono-data">{alert.triggeredAt}</span>
+                              </p>
+                            </div>
+                            <AppIcon name="chevronRight" size={14} className="text-[#828B9B] mt-1" />
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+
+              {/* Account & demo role switcher */}
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <button
+                    type="button"
+                    aria-label="当前操作账号与角色切换"
+                    className="h-9 pl-1.5 pr-2.5 rounded-[6px] border border-[#E3E0D8] bg-white hover:bg-[#FAF9F6] flex items-center gap-2 transition-colors"
+                  >
+                    <img
+                      src="/images/avatar_airport_admin_1797583069483.jpg"
+                      alt=""
+                      className="w-6 h-6 rounded-full object-cover border border-[#E3E0D8]"
+                    />
+                    <span className="hidden md:block text-[12.5px] font-medium text-[#141F33] max-w-[120px] truncate">
+                      {currentUser.displayName}
+                    </span>
+                    <AppIcon name="chevronDown" size={14} className="text-[#5A6578]" />
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content
+                    align="end"
+                    sideOffset={8}
+                    className="z-50 w-[272px] rounded-[8px] border border-[#E3E0D8] bg-white p-1.5 shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] anim-pop"
+                  >
+                    <div className="px-2.5 py-2 border-b border-[#EBE8E1] mb-1">
+                      <div className="text-[13px] font-semibold text-[#141F33]">{currentUser.displayName}</div>
+                      <div className="text-[11.5px] text-[#5A6578] mt-0.5 truncate">
+                        {currentRoleNames || '未分配角色'}
+                      </div>
+                    </div>
+                    <div className="px-2.5 py-1 text-[11px] font-medium text-[#828B9B]">
+                      切换演示视角（验证权限控制）
+                    </div>
+                    {state.users
+                      .filter((u) => u.status === '启用')
+                      .map((u) => {
+                        const isSelected = u.id === currentUser.id;
+                        return (
+                          <DropdownMenu.Item
+                            key={u.id}
+                            onSelect={() => {
+                              switchDemoUser(u.id);
+                              notify({ title: `已切换操作账号：${u.displayName}`, variant: 'info' });
+                            }}
+                            className={`flex items-center justify-between px-2.5 py-2 rounded-[5px] text-[13px] cursor-pointer outline-none transition-colors ${
+                              isSelected
+                                ? 'bg-[#EAF0FA] text-[#2457B8] font-semibold'
+                                : 'text-[#141F33] data-[highlighted]:bg-[#F3F2EE]'
+                            }`}
+                          >
+                            <span className="truncate">{u.displayName}</span>
+                            {isSelected ? <AppIcon name="check" size={14} className="text-[#2457B8]" /> : null}
+                          </DropdownMenu.Item>
+                        );
+                      })}
+                    <DropdownMenu.Separator className="h-px bg-[#EBE8E1] my-1" />
+                    <DropdownMenu.Item
+                      onSelect={() => {
+                        resetDemoState();
+                        notify({ title: '已重置为初始演示数据', variant: 'success' });
+                      }}
+                      className="flex items-center gap-2 px-2.5 py-2 rounded-[5px] text-[13px] text-[#C13A3A] data-[highlighted]:bg-[#FBEBE8] cursor-pointer outline-none transition-colors"
+                    >
+                      <AppIcon name="reset" size={14} />
+                      <span>恢复初始演示数据</span>
+                    </DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            </div>
+          </div>
+        </header>
+
+        {/* Fluid page viewport: width follows the viewport; long-form text sets its own measure */}
+        <main className="flex-1 flex flex-col w-full mx-auto max-w-[2200px] px-4 sm:px-6 2xl:px-8 pt-5 pb-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+};

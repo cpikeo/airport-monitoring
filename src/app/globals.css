@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — Baoshan Airport 5G-A Intrusion Monitoring
+ * Premium enterprise minimalism × aviation technology × Swiss information design.
+ * Warm paper-white canvas, deep marine navy structure, one restrained interaction blue,
+ * and semantic risk colours reserved strictly for status.
+ */
+:root {
+  --bg-app: #F3F2EE;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #FAF9F6;
+  --bg-navy: #0F2A47;
+  --bg-navy-deep: #0A1F37;
+  --color-primary: #2457B8;
+  --color-primary-hover: #1B4698;
+  --color-primary-soft: #EAF0FA;
+  --text-primary: #141F33;
+  --text-secondary: #5A6578;
+  --text-muted: #828B9B;
+  --border-default: #E3E0D8;
+  --divider: #EBE8E1;
+  --color-success: #1D7A5C;
+  --color-warning: #B97A16;
+  --color-danger: #C13A3A;
+  --color-info: #4C77A3;
+
+  --font-sans: 'IBM Plex Sans', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 28px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235A6578' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-color: #fff;
+  }
+
+  ::selection {
+    background: #C9D9F1;
+    color: #0A1F37;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Display numerals: large KPI figures use sans tabular figures with tight tracking */
+.numeral {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Small-caps style eyebrow label used for section/column rhythm */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Refined enterprise scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CFCABD; border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: #A29D90; background-clip: content-box; border: 2px solid transparent; }
+
+@keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { transform: translateY(6px) scale(.985); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes alert-pulse { 0% { box-shadow: 0 0 0 0 rgba(193,58,58,.35); } 100% { box-shadow: 0 0 0 8px rgba(193,58,58,0); } }
+
+.anim-drawer { animation: drawer-in .22s cubic-bezier(.2,.8,.2,1); }
+.anim-fade { animation: fade-in .18s ease-out; }
+.anim-pop { animation: pop-in .18s cubic-bezier(.2,.8,.2,1); }
+.pulse-risk { animation: alert-pulse 1.8s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-drawer, .anim-fade, .anim-pop, .pulse-risk { animation: none; }
+}
