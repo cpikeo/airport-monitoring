@@ -101,7 +101,7 @@ export const RolesView: React.FC = () => {
     <div className="flex-1 flex flex-col gap-3">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Role List */}
-        <div className="lg:col-span-4 bg-white rounded-[10px] border border-[#E3E8F0] divide-y divide-[#EBEFF5] overflow-hidden">
+        <div className="lg:col-span-4 bg-white rounded-[8px] border border-[#E3E8F0] divide-y divide-[#EBEFF5] overflow-hidden">
           <PanelToolbar
             title="业务角色"
             count={state.roles.length}
@@ -140,7 +140,7 @@ export const RolesView: React.FC = () => {
         {/* Role Permission & Bound Users */}
         {selectedRole ? (
           <div className="lg:col-span-8 space-y-4">
-            <div className="bg-white rounded-[10px] border border-[#E3E8F0] p-5">
+            <div className="bg-white rounded-[8px] border border-[#E3E8F0] p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EBEFF5]">
                 <div>
                   <div className="flex items-center gap-3">
@@ -214,7 +214,7 @@ export const RolesView: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white rounded-[10px] border border-[#E3E8F0] p-4">
+            <div className="bg-white rounded-[8px] border border-[#E3E8F0] p-4">
               <div className="text-[13px] font-semibold text-[#141F33] mb-2.5">
                 关联账号 ({boundUsers.length}) · 点击可跳转查看账号详情
               </div>

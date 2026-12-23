@@ -103,7 +103,7 @@ export const DetailFieldGrid: React.FC<{
   children: React.ReactNode;
 }> = ({ columns = 2, children }) => (
   <div
-    className={`rounded-[10px] border border-[#E3E8F0] bg-white px-4 py-3.5 grid gap-x-8 gap-y-3.5 text-[13px] ${
+    className={`rounded-[8px] border border-[#E3E8F0] bg-white px-4 py-3.5 grid gap-x-8 gap-y-3.5 text-[13px] ${
       columns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
     }`}
   >

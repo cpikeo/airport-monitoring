@@ -255,7 +255,7 @@ export const Select: React.FC<SelectProps> = (props) => {
           }}
           onKeyDown={onPanelKeyDown}
           style={{ width: 'var(--radix-popover-trigger-width)', minWidth: panelMinWidth }}
-          className="z-[80] overflow-hidden rounded-[10px] border border-[#E3E8F0] bg-white shadow-[0_12px_32px_-8px_rgba(16,24,40,0.18),0_2px_6px_rgba(16,24,40,0.06)] anim-pop focus:outline-none"
+          className="z-[80] overflow-hidden rounded-[8px] border border-[#E3E8F0] bg-white shadow-[0_12px_32px_-8px_rgba(16,24,40,0.18),0_2px_6px_rgba(16,24,40,0.06)] anim-pop focus:outline-none"
         >
           {showSearch ? (
             <div className="flex items-center gap-2 border-b border-[#EBEFF5] px-3">

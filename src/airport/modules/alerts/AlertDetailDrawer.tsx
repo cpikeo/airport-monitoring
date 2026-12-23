@@ -71,7 +71,7 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
       {alert ? (
         <>
           {/* 1. 当前处理进度与下一步 */}
-          <section aria-label="处置进度" className="rounded-[10px] border border-[#E3E8F0] bg-white px-4 pb-3.5 pt-4">
+          <section aria-label="处置进度" className="rounded-[8px] border border-[#E3E8F0] bg-white px-4 pb-3.5 pt-4">
             <StatusFlow status={alert.status} />
             <div className="mt-3 flex items-start gap-2 border-t border-[#EBEFF5] pt-3 text-[12.5px]">
               <AppIcon name="flag" size={14} className="mt-0.5 text-[#1A5FD0]" />
@@ -87,7 +87,7 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
 
           {/* 2. 事件概述与影响 */}
           <DetailSection title="事件概述" icon="fileText">
-            <div className="space-y-2.5 rounded-[10px] border border-[#E3E8F0] bg-white px-4 py-3.5 text-[13px] leading-relaxed text-[#141F33]">
+            <div className="space-y-2.5 rounded-[8px] border border-[#E3E8F0] bg-white px-4 py-3.5 text-[13px] leading-relaxed text-[#141F33]">
               <p>{alert.description}</p>
               <div className="flex items-start gap-2 rounded-[5px] bg-[#F4F6FA] px-2.5 py-2 text-[12.5px] text-[#5A6578]">
                 <AppIcon name="target" size={14} className="mt-0.5" />
@@ -109,7 +109,7 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
               </span>
             }
           >
-            <div className="overflow-hidden rounded-[10px] border border-[#E3E8F0] bg-white">
+            <div className="overflow-hidden rounded-[8px] border border-[#E3E8F0] bg-white">
               <div className="flex items-center justify-between gap-3 border-b border-[#EBEFF5] px-4 py-3" style={{ boxShadow: `inset 3px 0 0 ${RISK_COLOR[alert.risk.level]}` }}>
                 <div>
                   <div className="text-[11.5px] text-[#828B9B]">当前生效等级</div>
@@ -224,7 +224,7 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
             ) : (
               <ul className="space-y-2">
                 {[...alert.tasks].reverse().map((t) => (
-                  <li key={t.id} className="rounded-[10px] border border-[#E3E8F0] bg-white px-4 py-3 text-[12.5px]">
+                  <li key={t.id} className="rounded-[8px] border border-[#E3E8F0] bg-white px-4 py-3 text-[12.5px]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-medium text-[#141F33]">
                         <AppIcon name="personnel" size={14} className="text-[#5A6578]" />

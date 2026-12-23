@@ -221,7 +221,7 @@ export const AuthorizationsView: React.FC = () => {
   const renderSchemeCard = (s: AuthorizationScheme) => {
     const targetMeta = getAuthTargetTypeMeta(s.targetType);
     return (
-      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[8px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">

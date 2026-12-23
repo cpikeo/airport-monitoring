@@ -296,6 +296,9 @@ function handle(method: string, path: string, payload: unknown): Reply {
 
 /** 拦截 /api/* 请求并由本地数据服务应答；其它请求原样放行 */
 export function installLocalApi() {
+  const w = window as typeof window & { __airportLocalApi?: boolean };
+  if (w.__airportLocalApi) return;
+  w.__airportLocalApi = true;
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;

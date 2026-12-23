@@ -90,7 +90,7 @@ export const TrackMap: React.FC<{ zones: ControlledZone[]; alert: AlertEvent }> 
   const prev = track[track.length - 2];
   const angle = last && prev ? (Math.atan2(last.y - prev.y, last.x - prev.x) * 180) / Math.PI : 0;
   return (
-    <div className="overflow-hidden rounded-[10px] border border-[#E3E8F0] bg-[#ECEFF2]">
+    <div className="overflow-hidden rounded-[8px] border border-[#E3E8F0] bg-[#ECEFF2]">
       <svg viewBox="0 0 1000 520" role="img" aria-label={`${alert.alertNo} 位置示意图`} className="block h-auto w-full">
         <defs>
           <pattern id="trk-grid" width="50" height="50" patternUnits="userSpaceOnUse">

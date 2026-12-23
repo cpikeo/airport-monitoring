@@ -197,7 +197,7 @@ export const DepartmentsView: React.FC = () => {
     <div className="flex-1 flex flex-col gap-3">
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Left Org Tree */}
-        <div className="lg:col-span-4 bg-white rounded-[10px] border border-[#E3E8F0] self-start overflow-hidden">
+        <div className="lg:col-span-4 bg-white rounded-[8px] border border-[#E3E8F0] self-start overflow-hidden">
           <PanelToolbar
             title="组织架构"
             count={state.departments.length}
@@ -218,7 +218,7 @@ export const DepartmentsView: React.FC = () => {
         {/* Right Department Profile + Member Roster */}
         <div className="lg:col-span-8 flex flex-col gap-4">
           {selectedDept ? (
-            <div className="bg-white rounded-[10px] border border-[#E3E8F0] p-5">
+            <div className="bg-white rounded-[8px] border border-[#E3E8F0] p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EBEFF5]">
                 <div>
                   <div className="flex items-center gap-2.5">

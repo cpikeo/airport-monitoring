@@ -229,7 +229,7 @@ export const TerminalsView: React.FC = () => {
     );
 
     return (
-      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[8px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -495,7 +495,7 @@ export const TerminalsView: React.FC = () => {
                   {liveTerminal.faultLogs.map((f) => (
                     <div
                       key={f.id}
-                      className="rounded-[10px] border border-[#E3E8F0] p-3 bg-[#F8FAFC]"
+                      className="rounded-[8px] border border-[#E3E8F0] p-3 bg-[#F8FAFC]"
                     >
                       <div className="flex justify-between items-center">
                         <StatusTag label={f.level} tone={mapStatusToTone(f.level)} />

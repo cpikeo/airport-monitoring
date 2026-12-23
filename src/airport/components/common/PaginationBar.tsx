@@ -62,7 +62,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
       data-testid="pagination-bar"
       className={`mt-auto shrink-0 flex min-h-[52px] flex-wrap items-center justify-between gap-3 px-4 py-2 text-[13px] text-[#5A6578] ${
         standalone
-          ? 'rounded-[10px] border border-[#E3E8F0] bg-[#F8FAFC]'
+          ? 'rounded-[8px] border border-[#E3E8F0] bg-[#F8FAFC]'
           : 'border-t border-[#EBEFF5] bg-white'
       } ${className}`}
     >

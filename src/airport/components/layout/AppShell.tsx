@@ -374,7 +374,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <Popover.Content
                     align="end"
                     sideOffset={8}
-                    className="z-50 w-[380px] max-w-[92vw] rounded-[10px] border border-[#E3E8F0] bg-white shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] overflow-hidden anim-pop"
+                    className="z-50 w-[380px] max-w-[92vw] rounded-[8px] border border-[#E3E8F0] bg-white shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] overflow-hidden anim-pop"
                   >
                     <div className="px-4 py-3 border-b border-[#EBEFF5] flex items-center justify-between">
                       <span className="text-[13px] font-semibold text-[#141F33]">
@@ -441,7 +441,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <DropdownMenu.Content
                     align="end"
                     sideOffset={8}
-                    className="z-50 w-[272px] rounded-[10px] border border-[#E3E8F0] bg-white p-1.5 shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] anim-pop"
+                    className="z-50 w-[272px] rounded-[8px] border border-[#E3E8F0] bg-white p-1.5 shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] anim-pop"
                   >
                     <div className="px-2.5 py-2 border-b border-[#EBEFF5] mb-1">
                       <div className="text-[13px] font-semibold text-[#141F33]">{currentUser.displayName}</div>

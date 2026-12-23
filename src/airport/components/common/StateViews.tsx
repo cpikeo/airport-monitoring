@@ -85,7 +85,7 @@ export const NoPermissionView: React.FC<{
   moduleName: string;
   requiredCode?: string;
 }> = ({ moduleName, requiredCode }) => (
-  <div className="bg-white rounded-[10px] border border-[#E3E8F0] px-6 py-16 flex flex-col items-center justify-center text-center">
+  <div className="bg-white rounded-[8px] border border-[#E3E8F0] px-6 py-16 flex flex-col items-center justify-center text-center">
     <div className="w-12 h-12 rounded-full bg-[#FBEBE8] text-[#C13A3A] flex items-center justify-center mb-4">
       <AppIcon name="permissionLock" size={24} />
     </div>

@@ -24,6 +24,15 @@
   --color-danger: #C13A3A;
   --color-info: #4C77A3;
 
+  /* 形态 Token：卡片 8px / 控件 6px / 标签 4px；列表控件统一 34px；工具栏行高 56px */
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-tag: 4px;
+  --size-control: 34px;
+  --size-toolbar: 56px;
+  --size-header: 50px;
+  --shadow-popover: 0 12px 32px -6px rgba(15, 42, 71, 0.18);
+
   --scroll-thumb: #C5CEDC;
   --scroll-thumb-hover: #98A4B8;
 
@@ -33,8 +42,7 @@
 
 @layer base {
   html,
-  body,
-  #root {
+  body {
     height: 100%;
   }
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AppIcon, AppIconName } from '../../design-system/icons';
 import { ViewMode } from '../../hooks/useViewMode';
 import { Button, ButtonVariant } from './Button';
+import { AppTooltip } from './Tooltip';
 import { TabOption, Tabs } from './Tabs';
 import { useToast } from './ToastProvider';
 import { ViewModeSwitch } from './ViewModeSwitch';
@@ -84,7 +85,7 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
 
   return (
     <section
-      className={`shrink-0 rounded-[10px] border border-[#E3E8F0] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] ${className}`}
+      className={`shrink-0 rounded-[8px] border border-[#E3E8F0] bg-white ${className}`}
     >
       <div className={`flex flex-col md:flex-row md:items-stretch md:justify-between ${showPanel ? 'border-b border-[#EBEFF5]' : ''}`}>
         {/* 左：选项卡 */}
@@ -150,13 +151,17 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
       </div>
 
       {showPanel ? (
-        <div className="anim-fade flex flex-wrap items-center gap-x-6 gap-y-3 rounded-b-[10px] bg-[#FAFBFD] px-5 py-3">
-          {filters}
-          <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" onClick={onResetFilters} disabled={!onResetFilters || activeFilterCount === 0}>
+        <div className="anim-fade flex flex-col gap-3 rounded-b-[8px] bg-[#FAFBFD] px-5 py-3.5 md:flex-row md:items-end md:gap-6">
+          {/* 字段区：统一网格，标签列等宽、控件列等宽，跨行左右对齐 */}
+          <div className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(244px,1fr))] gap-x-6 gap-y-3">
+            {filters}
+          </div>
+          {/* 操作区：固定在行尾，与最后一行字段共用同一基线 */}
+          <div className="flex shrink-0 items-center gap-2 md:justify-end">
+            <Button variant="outline" icon="reset" onClick={onResetFilters} disabled={!onResetFilters || activeFilterCount === 0}>
               重置
             </Button>
-            <Button variant="primary" onClick={handleQuery}>
+            <Button variant="primary" icon="search" onClick={handleQuery}>
               查询
             </Button>
           </div>
@@ -167,21 +172,41 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
 };
 
 /**
- * 筛选字段：左侧标签 + 右侧等宽控件。同一筛选区内所有字段使用相同控件宽度（默认 168px），
- * 标签与控件间距 10px，使字段在行内左右对齐、跨页面一致。
+ * 筛选字段：固定宽度的标签列（64px）+ 自适应控件列。
+ * 同一筛选区内所有字段落在同一网格，标签左对齐、控件左右边缘对齐；
+ * 日期范围等复合控件通过 wide（或传入大于 200 的 width，兼容旧用法）横跨两列。
  */
 export const FilterField: React.FC<{
   label: string;
-  /** 控件宽度，默认 168；日期范围等复合控件可加宽 */
+  /** 兼容旧用法：>200 视为复合控件，横跨两列 */
   width?: number;
+  wide?: boolean;
   children: React.ReactNode;
-}> = ({ label, width = 168, children }) => (
-  <div className="flex items-center gap-2.5">
-    <span className="shrink-0 whitespace-nowrap text-[13px] text-[#5A6578]">{label}</span>
-    <div style={{ width }} className="max-w-full">
-      {children}
+}> = ({ label, width, wide, children }) => {
+  const span = wide || (width !== undefined && width > 200);
+  return (
+    <div className={`grid min-w-0 grid-cols-[64px_minmax(0,1fr)] items-center gap-x-2 ${span ? 'md:col-span-2' : ''}`}>
+      <span className="whitespace-nowrap text-[13px] text-[#5A6578]">{label}</span>
+      <div className="min-w-0">{children}</div>
     </div>
-  </div>
+  );
+};
+
+/** 筛选区内的布尔条件（如「仅看未闭环」）：与字段同高同网格，复选框与标签列对齐 */
+export const FilterToggle: React.FC<{ label: string; checked: boolean; onChange: (v: boolean) => void }> = ({
+  label,
+  checked,
+  onChange,
+}) => (
+  <label className="inline-flex h-[34px] cursor-pointer select-none items-center gap-2 text-[13px] text-[#5A6578] hover:text-[#141F33]">
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      className="h-4 w-4 rounded-[4px] accent-[#1A5FD0]"
+    />
+    {label}
+  </label>
 );
 
 interface ToolbarActionProps {
@@ -197,7 +222,9 @@ interface ToolbarActionProps {
 }
 
 /**
- * 工具栏业务操作按钮：主操作始终显示文字（≥640px），次要操作在 <1280px 收纳为图标，避免挤压选项卡。
+ * 工具栏业务操作按钮：
+ * - 主操作（primary）：图标 + 文字，每页至多一个，固定在最右；
+ * - 次要操作：始终为 34×34 图标按钮 + 悬浮说明，不挤压选项卡与搜索框，所有页面表现一致。
  */
 export const ToolbarAction: React.FC<ToolbarActionProps> = ({
   label,
@@ -209,18 +236,28 @@ export const ToolbarAction: React.FC<ToolbarActionProps> = ({
   loading,
 }) => {
   const primary = variant === 'primary';
+  const tip = disabled && disabledReason ? disabledReason : label;
+  if (primary) {
+    return (
+      <AppTooltip content={disabled && disabledReason ? disabledReason : ''}>
+        <Button variant="primary" icon={icon} onClick={onClick} disabled={disabled} loading={loading} aria-label={label}>
+          <span className="max-sm:hidden">{label}</span>
+        </Button>
+      </AppTooltip>
+    );
+  }
   return (
-    <Button
-      variant={variant}
-      icon={icon}
-      onClick={onClick}
-      disabled={disabled}
-      loading={loading}
-      aria-label={label}
-      title={disabled && disabledReason ? disabledReason : primary ? undefined : label}
-    >
-      <span className={primary ? 'max-sm:hidden' : 'hidden xl:inline'}>{label}</span>
-    </Button>
+    <AppTooltip content={tip}>
+      <Button
+        variant="outline"
+        icon={icon}
+        onClick={onClick}
+        disabled={disabled}
+        loading={loading}
+        aria-label={label}
+        className="!w-[34px] !px-0"
+      />
+    </AppTooltip>
   );
 };
 

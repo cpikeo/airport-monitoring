@@ -152,7 +152,7 @@ export const PermissionsView: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col gap-3">
       {/* Current User Effective Summary */}
-      <div className="bg-white rounded-[10px] border border-[#E3E8F0] px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-[8px] border border-[#E3E8F0] px-4 py-3 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-[7px] bg-[#EAF2FE] text-[#1A5FD0] flex items-center justify-center">
             <AppIcon name="permissionShield" size={16} />
@@ -251,7 +251,7 @@ export const PermissionsView: React.FC = () => {
               icon="roleKey"
             >
               {grantedRolesForSelected.length === 0 ? (
-                <div className="rounded-[10px] border border-[#E3E8F0] bg-[#F8FAFC] px-3.5 py-3 text-[12px] text-[#5A6578]">
+                <div className="rounded-[8px] border border-[#E3E8F0] bg-[#F8FAFC] px-3.5 py-3 text-[12px] text-[#5A6578]">
                   暂无角色勾选该权限项
                 </div>
               ) : (

@@ -3,7 +3,9 @@ import { AppIcon } from '../../design-system/icons';
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useViewMode } from '../../hooks/useViewMode';
 import { Button } from '../../components/common/Button';
-import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { IconActionButton } from '../../components/common/Tooltip';
+import type { AppIconName } from '../../design-system/icons';
+import { FilterField, FilterToggle, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -31,6 +33,7 @@ import { CategoryIcon, DomainChip, RISK_COLOR, RiskBadge } from './alertUi';
 
 type Tab = 'all' | 'ground' | 'airspace' | 'analytics';
 
+const QUICK_ICON: Record<AlertStatus, AppIconName> = { 待核实: 'userCheck', 已确认: 'dispatch', 处置中: 'siren', 待复核: 'fileCheck', 已完成: 'view', 误报: 'view', 已排除: 'view' };
 const QUICK_LABEL: Record<AlertStatus, string> = { 待核实: '核实', 已确认: '派发', 处置中: '处置', 待复核: '复核', 已完成: '查看', 误报: '查看', 已排除: '查看' };
 
 export const AlertsView: React.FC = () => {
@@ -213,21 +216,20 @@ export const AlertsView: React.FC = () => {
     key: 'actions',
     title: '操作',
     align: 'right',
-    width: '84px',
+    width: '76px',
     render: (a) => {
       const urgent = a.status === '待核实' || a.status === '待复核' || a.status === '已确认';
       return (
-        <Button
-          size="sm"
-          variant={urgent ? 'primary' : 'outline'}
-          aria-label={`${QUICK_LABEL[a.status]} ${a.alertNo}`}
+        <IconActionButton
+          icon={QUICK_ICON[a.status]}
+          label={`${QUICK_LABEL[a.status]} ${a.alertNo}`}
+          tooltip={`${QUICK_LABEL[a.status]}告警`}
+          variant={urgent ? 'primary' : 'default'}
           onClick={(e) => {
             e.stopPropagation();
             setDrawerId(a.id);
           }}
-        >
-          {QUICK_LABEL[a.status]}
-        </Button>
+        />
       );
     },
   };
@@ -325,7 +327,7 @@ export const AlertsView: React.FC = () => {
     <button
       type="button"
       onClick={() => setDrawerId(a.id)}
-      className="relative flex w-full flex-col gap-2 overflow-hidden rounded-[10px] border border-[#E3E8F0] bg-white p-4 pl-5 text-left transition-colors hover:border-[#B9CCF0] hover:bg-[#FAFBFE] focus-visible:outline-2 focus-visible:outline-[#1A5FD0]"
+      className="relative flex w-full flex-col gap-2 overflow-hidden rounded-[8px] border border-[#E3E8F0] bg-white p-4 pl-5 text-left transition-colors hover:border-[#B9CCF0] hover:bg-[#FAFBFE] focus-visible:outline-2 focus-visible:outline-[#1A5FD0]"
     >
       <span aria-hidden className="absolute bottom-0 left-0 top-0 w-[3px]" style={{ background: isAlertClosed(a.status) ? '#D5DCE8' : RISK_COLOR[a.risk.level] }} />
       <div className="flex items-center justify-between gap-2">
@@ -373,17 +375,14 @@ export const AlertsView: React.FC = () => {
               <FilterField label="处置状态"><Select multiple className="w-full" aria-label="按处置状态筛选" placeholder="全部" options={statusOptions} value={statuses} onChange={setStatuses} searchable={false} panelMinWidth={220} /></FilterField>
               <FilterField label="发生区域"><Select multiple className="w-full" aria-label="按区域筛选" placeholder="全部" options={zoneOptions} value={zoneIds} onChange={setZoneIds} searchable={false} /></FilterField>
               <FilterField label="告警来源"><Select multiple className="w-full" aria-label="按来源筛选" placeholder="全部" options={sourceOptions} value={sources} onChange={setSources} searchable={false} panelMinWidth={280} /></FilterField>
-              <FilterField label="发生时间" width={316}>
+              <FilterField label="发生时间" wide>
                 <div className="flex items-center gap-2">
                   <DateInput aria-label="起始日期" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className="w-full min-w-0 flex-1" />
                   <span className="text-[#828B9B]">至</span>
                   <DateInput aria-label="截止日期" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className="w-full min-w-0 flex-1" />
                 </div>
               </FilterField>
-              <label className="inline-flex h-[34px] cursor-pointer select-none items-center gap-2 text-[13px] text-[#5A6578]">
-                <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="h-4 w-4 rounded-[4px] accent-[#1A5FD0]" />
-                仅看未闭环
-              </label>
+              <FilterToggle label="仅看未闭环" checked={onlyOpen} onChange={setOnlyOpen} />
             </>
           ) : undefined
         }

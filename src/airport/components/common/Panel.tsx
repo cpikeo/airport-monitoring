@@ -21,7 +21,7 @@ export const Panel: React.FC<PanelProps> = ({
   bodyClassName = '',
   children,
 }) => (
-  <section className={`bg-white rounded-[10px] border border-[#E3E8F0] flex flex-col min-w-0 ${className}`}>
+  <section className={`bg-white rounded-[8px] border border-[#E3E8F0] flex flex-col min-w-0 ${className}`}>
     <header className="flex items-center justify-between gap-3 px-4 h-[46px] border-b border-[#EBEFF5] shrink-0">
       <div className="flex items-center gap-2 min-w-0">
         {icon ? <AppIcon name={icon} size={16} className="text-[#0F2A47]" /> : null}

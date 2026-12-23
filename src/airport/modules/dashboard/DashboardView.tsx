@@ -236,7 +236,7 @@ export const DashboardView: React.FC = () => {
       {/* ① 态势带：同一水平线上的 5 项核心指标，用分隔线而非 5 张卡片 */}
       <section
         aria-label="核心运行指标"
-        className="bg-white rounded-[10px] border border-[#E3E8F0] grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 divide-x divide-y xl:divide-y-0 divide-[#EBEFF5] overflow-hidden"
+        className="bg-white rounded-[8px] border border-[#E3E8F0] grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 divide-x divide-y xl:divide-y-0 divide-[#EBEFF5] overflow-hidden"
       >
         <MetricCell
           label="机场安全态势"

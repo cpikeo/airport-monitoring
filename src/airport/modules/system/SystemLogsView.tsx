@@ -174,7 +174,7 @@ export const SystemLogsView: React.FC = () => {
   ];
 
   const renderLogCard = (l: SystemLogEntry) => (
-    <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+    <article className="bg-white rounded-[8px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <StatusIndicator meta={getCategoryStatusMeta(l.category)} />
@@ -297,7 +297,7 @@ export const SystemLogsView: React.FC = () => {
             </DetailSection>
 
             <DetailSection title="审计记录详情" icon="info">
-              <div className="rounded-[10px] border border-[#E3E8F0] bg-[#F8FAFC] p-3.5 text-[13px] text-[#141F33] leading-relaxed">
+              <div className="rounded-[8px] border border-[#E3E8F0] bg-[#F8FAFC] p-3.5 text-[13px] text-[#141F33] leading-relaxed">
                 {selectedLog.detail}
               </div>
             </DetailSection>

@@ -248,7 +248,7 @@ export const PersonnelView: React.FC = () => {
     const boundBadge = p.badgeId ? state.badges.find((b) => b.id === p.badgeId) : null;
 
     return (
-      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[8px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -535,7 +535,7 @@ export const PersonnelView: React.FC = () => {
                         setSelectedPerson(null);
                         jumpToEntity('runway-access', acc.id);
                       }}
-                      className="w-full text-left rounded-[10px] border border-[#E3E8F0] hover:border-[#B9CCF0] hover:bg-[#F3F7FE] p-3 flex items-center justify-between gap-2 transition-colors"
+                      className="w-full text-left rounded-[8px] border border-[#E3E8F0] hover:border-[#B9CCF0] hover:bg-[#F3F7FE] p-3 flex items-center justify-between gap-2 transition-colors"
                     >
                       <div className="min-w-0">
                         <div className="font-medium text-[#141F33]">

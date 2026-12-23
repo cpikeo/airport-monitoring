@@ -46,7 +46,7 @@ export const AirportSchematicMap: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col rounded-[10px] border border-[#E3E8F0] bg-[#ECEFF2] overflow-hidden">
+    <div className="relative flex-1 min-h-0 flex flex-col rounded-[8px] border border-[#E3E8F0] bg-[#ECEFF2] overflow-hidden">
       {/* Explicit Schematic Disclosure Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-1.5 shrink-0 bg-white/90 border-b border-[#E3E8F0] text-[12px]">
         <div className="flex items-center gap-2 text-[#141F33] font-medium">
@@ -350,7 +350,7 @@ export const AirportSchematicMap: React.FC = () => {
 
         {/* Selected Entity Inspection Floating Card */}
         {selectedPin ? (
-          <div className="absolute bottom-3 left-3 z-10 w-[310px] max-w-[calc(100%-24px)] rounded-[10px] border border-[#E3E8F0] bg-white p-3 shadow-[0_8px_24px_-4px_rgba(16,24,40,0.14)]">
+          <div className="absolute bottom-3 left-3 z-10 w-[310px] max-w-[calc(100%-24px)] rounded-[8px] border border-[#E3E8F0] bg-white p-3 shadow-[0_8px_24px_-4px_rgba(16,24,40,0.14)]">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">

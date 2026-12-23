@@ -177,7 +177,7 @@ export function DataView<T>({
               side="top"
               align="start"
               sideOffset={8}
-              className="z-[90] w-[210px] rounded-[10px] border border-[#E3E8F0] bg-white p-2 shadow-[0_8px_24px_-4px_rgba(16,24,40,0.14)]"
+              className="z-[90] w-[210px] rounded-[8px] border border-[#E3E8F0] bg-white p-2 shadow-[0_8px_24px_-4px_rgba(16,24,40,0.14)]"
             >
               <div className="flex items-center justify-between px-2 py-1.5 border-b border-[#EBEFF5] mb-1">
                 <span className="text-[12px] font-semibold text-[#141F33]">显示列设置</span>
@@ -265,7 +265,7 @@ export function DataView<T>({
       <div
         ref={rootRef}
         data-dataview
-        className="flex-1 flex flex-col bg-white rounded-[10px] border border-[#E3E8F0] overflow-hidden min-h-0"
+        className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E8F0] overflow-hidden min-h-0"
       >
         <div className="flex-1 min-h-0 overflow-hidden">
           <LoadingTableSkeleton rows={6} cols={visibleColumns.length} />
@@ -289,7 +289,7 @@ export function DataView<T>({
       <div
         ref={rootRef}
         data-dataview
-        className="flex-1 flex flex-col bg-white rounded-[10px] border border-[#E3E8F0] overflow-hidden min-h-0"
+        className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E8F0] overflow-hidden min-h-0"
       >
         <div className="flex-1 flex items-center justify-center">
           <EmptyState
@@ -343,7 +343,7 @@ export function DataView<T>({
     <div
       ref={rootRef}
       data-dataview
-      className="flex-1 flex flex-col bg-white rounded-[10px] border border-[#E3E8F0] overflow-hidden min-h-0"
+      className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E8F0] overflow-hidden min-h-0"
     >
       {selectable && selectedKeys.length > 0 && batchActions ? (
         <div className="flex items-center justify-between px-4 py-2.5 bg-[#EAF2FE] border-b border-[#C6DAF8] text-[13px] shrink-0">

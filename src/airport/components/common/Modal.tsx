@@ -32,7 +32,7 @@ export const Modal: React.FC<ModalProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 backdrop-blur-[1px]" />
         <Dialog.Content
-          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[10px] border border-[#E3E8F0] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
+          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[8px] border border-[#E3E8F0] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
         >
           <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EBEFF5] bg-white rounded-t-[8px] shrink-0">
             <div className="min-w-0">
@@ -105,7 +105,7 @@ export const FormModal: React.FC<FormModalProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 backdrop-blur-[1px]" />
         <Dialog.Content
-          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[10px] border border-[#E3E8F0] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
+          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[8px] border border-[#E3E8F0] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
         >
           <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EBEFF5] bg-white rounded-t-[8px] shrink-0">
             <div className="min-w-0">
