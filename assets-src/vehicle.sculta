@@ -1,4 +1,0 @@
-units("m")
-body = box(5.0, 2.0, 1.1) | bevel(all, 0.12) | mat("veh_paint", color=(0.92,0.62,0.12), metallic=0.4, roughness=0.35) | align_z0(0.5)
-cabin = box(2.4, 1.8, 0.9) | bevel(all, 0.1) | mat("veh_glass", color=(0.2,0.3,0.4,0.9), metallic=0.3, roughness=0.15) | align_z0(1.6) | move(0.6, 0, 0)
-bar = box(0.5, 1.4, 0.18) | mat("veh_lightbar", color=(0.95,0.3,0.1), metallic=0.1, roughness=0.4, emissive=(0.6,0.12,0.02)) | align_z0(2.5) | move(0.6, 0, 0)

@@ -1,5 +1,0 @@
-units("m")
-shaft = cyl(3.6, 30, 24) | mat("tower_concrete", color=(0.78,0.8,0.82), metallic=0.05, roughness=0.75) | align_z0(0)
-cab = cone(8.2, 6.4, 6, 24) | mat("tower_cab_glass", color=(0.2,0.42,0.6,0.85), metallic=0.4, roughness=0.1) | align_z0(30)
-roof = cyl(7.2, 0.8, 24) | mat("tower_roof", color=(0.35,0.38,0.42), metallic=0.7, roughness=0.4) | align_z0(36)
-mast = cyl(0.25, 8, 8) | mat("tower_mast", color=(0.8,0.2,0.18), metallic=0.5, roughness=0.4) | align_z0(36.8)

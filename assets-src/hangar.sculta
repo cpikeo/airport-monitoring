@@ -1,4 +1,0 @@
-units("m")
-body = box(48, 36, 12) | mat("hangar_wall", color=(0.55,0.6,0.66), metallic=0.3, roughness=0.55) | align_z0(0)
-roof = box(50, 38, 1.6) | bevel(top_rim, 0.4) | mat("hangar_roof", color=(0.72,0.75,0.8), metallic=0.7, roughness=0.4) | align_z0(12)
-door = box(30, 0.6, 9) | mat("hangar_door", color=(0.3,0.33,0.38), metallic=0.5, roughness=0.5) | align_z0(0) | move(0, -18.2, 0)
