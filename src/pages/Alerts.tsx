@@ -2,22 +2,28 @@ import { useMemo } from "react";
 import { CircleCheck, Clock, Send, ShieldCheck, UserRoundCheck, RotateCcw, XCircle } from "lucide-react";
 import { useApp } from "../store";
 import { ALERT_TYPE_LABEL, alertTimeline, type AlertItem } from "../data/mock";
-import { ListPage, type Column, type FilterDef, type FormFieldDef, type TabDef } from "../components/ListPage";
-import { AlertTile, KindChip, Mono, Muted, RISK_META, RiskTag, StatusTag, Timeline, TwoLine } from "../components/cells";
-import { Button, Desc, IconButton, Panel, SectionTitle, Tag } from "../components/ui";
+import { ListPage, type Column, type FilterDef, type FormFieldDef, type RowAction, type TabDef } from "../components/ListPage";
+import { AlertTile, DateTime, KindChip, Mono, Muted, RISK_META, RiskTag, StatusTag, Timeline, TwoLine } from "../components/cells";
+import { Button, Desc, Panel, SectionTitle, Tag } from "../components/ui";
 import { Donut, HBars, Legend, PALETTE, StackedBars } from "../components/charts";
 import { HOURLY } from "../data/mock";
 
 const TYPE_OPTIONS = Object.values(ALERT_TYPE_LABEL);
 const labelOf = (a: AlertItem) => ALERT_TYPE_LABEL[a.type];
 
+/* Workflow tabs: 待核实/待复核 → 已确认/处置中 → 已关闭. Event category (空中/地面) is a filter. */
 const TABS: TabDef<AlertItem>[] = [
-  { key: "all", label: "全部事件", match: () => true },
-  { key: "ground", label: "地面事件", match: (a) => a.kind === "ground" },
-  { key: "air", label: "空中事件", match: (a) => a.kind === "air" },
+  { key: "all", label: "全部", match: () => true },
+  {
+    key: "pending", label: "待处理", match: (a) => a.status === "待核实" || a.status === "待复核",
+    risk: (rows) => (rows.some((a) => a.risk === "high") ? "danger" : "warn"),
+  },
+  { key: "doing", label: "处理中", match: (a) => a.status === "已确认" || a.status === "处置中" },
+  { key: "done", label: "已关闭", match: (a) => a.status === "已关闭" },
 ];
 
 const FILTERS: FilterDef<AlertItem>[] = [
+  { kind: "select", key: "kind", label: "事件类别", options: ["地面事件", "空中事件"], match: (a, v) => a.kind === (v === "空中事件" ? "air" : "ground") },
   { kind: "select", key: "type", label: "事件类型", options: TYPE_OPTIONS, match: (a, v) => labelOf(a) === v },
   { kind: "select", key: "risk", label: "风险等级", options: ["高风险", "中风险", "低风险"], match: (a, v) => RISK_META[a.risk].label === v },
   { kind: "select", key: "status", label: "处置状态", options: ["待核实", "待复核", "已确认", "处置中", "已关闭"], match: (a, v) => a.status === v },
@@ -41,13 +47,13 @@ export default function Alerts() {
   const columns: Column<AlertItem>[] = useMemo(
     () => [
       {
-        key: "risk", title: "风险", width: 104, locked: true,
+        key: "risk", title: "风险", width: 100, locked: true,
         sort: (a, b) => RISK_META[a.risk].order - RISK_META[b.risk].order,
         render: (a) => <RiskTag risk={a.risk} />,
         card: "badge",
       },
       {
-        key: "event", title: "事件", width: 380, locked: true, card: "title",
+        key: "event", title: "事件", width: 300, grow: true, locked: true, card: "title",
         render: (a) => (
           <div className="flex items-center gap-3">
             <AlertTile type={a.type} />
@@ -56,30 +62,20 @@ export default function Alerts() {
                 <span className="truncate font-medium text-ink-900">{a.title}</span>
                 <KindChip kind={a.kind} />
               </div>
-              <div className="truncate text-xs text-ink-600">{a.desc}</div>
-              <div className="num truncate text-[11px] text-ink-400">{a.id}</div>
+              <div className="truncate text-xs text-ink-500">{a.desc}</div>
             </div>
           </div>
         ),
       },
+      { key: "id", title: "事件编号", width: 176, hidden: true, render: (a) => <Mono>{a.id}</Mono> },
       {
-        key: "target", title: "目标 / 区域", width: 210,
+        key: "target", title: "目标 / 区域", width: 196,
         render: (a) => <TwoLine title={a.target} sub={`${a.area}${a.altitude ? ` · 高 ${a.altitude} m` : ""}`} />,
       },
-      {
-        key: "time", title: "发现时间", width: 170,
-        sort: (a, b) => a.time.localeCompare(b.time),
-        render: (a) => <Mono>{a.time}</Mono>,
-      },
-      {
-        key: "source", title: "来源", width: 150,
-        render: (a) => <TwoLine title={a.source} sub={a.sourceCode} subMono />,
-      },
-      { key: "status", title: "处置状态", width: 108, render: (a) => <StatusTag s={a.status} /> },
-      {
-        key: "owner", title: "负责人", width: 92,
-        render: (a) => (a.owner === "未分配" ? <Muted>未分配</Muted> : a.owner),
-      },
+      { key: "time", title: "发现时间", width: 164, sort: (a, b) => a.time.localeCompare(b.time), render: (a) => <DateTime v={a.time} /> },
+      { key: "source", title: "来源", width: 136, optional: true, render: (a) => <TwoLine title={a.source} sub={a.sourceCode} subMono /> },
+      { key: "status", title: "处置状态", width: 100, render: (a) => <StatusTag s={a.status} /> },
+      { key: "owner", title: "负责人", width: 88, optional: true, render: (a) => (a.owner === "未分配" ? <Muted>未分配</Muted> : a.owner) },
     ],
     [],
   );
@@ -89,6 +85,18 @@ export default function Alerts() {
     toast(msg);
   };
 
+  /** exactly one contextual next-step per status → one stable action slot */
+  const quick = (a: AlertItem): RowAction =>
+    a.status === "待核实"
+      ? { key: "q", icon: ShieldCheck, label: "确认告警", onClick: () => step(a, { status: "已确认" }, `已确认 ${a.id}`) }
+      : a.status === "待复核"
+        ? { key: "q", icon: ShieldCheck, label: "复核通过", onClick: () => step(a, { status: "已确认" }, `已确认 ${a.id}`) }
+        : a.status === "已确认"
+          ? { key: "q", icon: Send, label: "派单处置", onClick: () => step(a, { status: "处置中", owner: "张超" }, "已派单给 张超") }
+          : a.status === "处置中"
+            ? { key: "q", icon: CircleCheck, label: "完成处置并关闭", onClick: () => step(a, { status: "已关闭", closed: true }, "处置完成，告警已闭环") }
+            : { key: "q", icon: RotateCcw, label: "重新打开", onClick: () => step(a, { status: "待复核", closed: false }, "已重新打开，转待复核") };
+
   return (
     <ListPage<AlertItem>
       data={alerts}
@@ -96,7 +104,7 @@ export default function Alerts() {
       columns={columns}
       tabs={TABS}
       extraTabs={[{ key: "stats", label: "分布统计", render: () => <Stats alerts={alerts} /> }]}
-      searchPlaceholder="搜索事件编号、目标、区域、设备…"
+      searchPlaceholder="搜索编号、目标、区域、设备…"
       searchText={(a) => `${a.id} ${a.title} ${a.target} ${a.area} ${a.sourceCode} ${a.owner}`}
       filters={FILTERS}
       addLabel="人工上报"
@@ -105,13 +113,7 @@ export default function Alerts() {
       onCreate={(v) => addAlert(v)}
       focusKey={focusAlert}
       onFocusConsumed={() => openAlert(null)}
-      rowActions={(a) =>
-        a.status === "待核实" ? (
-          <IconButton icon={ShieldCheck} label="确认告警" size="sm" onClick={() => step(a, { status: "已确认" }, `已确认 ${a.id}`)} />
-        ) : a.status === "已确认" ? (
-          <IconButton icon={Send} label="派单处置" size="sm" onClick={() => step(a, { status: "处置中", owner: "张超" }, `已派单给 张超`)} />
-        ) : null
-      }
+      rowActions={(a): RowAction[] => [quick(a)]}
       renderDetail={(a, close) => ({
         title: (
           <span className="flex items-center gap-2.5">

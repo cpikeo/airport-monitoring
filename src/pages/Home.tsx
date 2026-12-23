@@ -59,7 +59,7 @@ export default function Home() {
   const runwayLive = RUNWAY_SEED.filter((r) => r.status === "进行中" || r.status === "超时滞留" || r.status === "未授权");
 
   return (
-    <div className="mx-auto flex max-w-[1760px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[1760px] flex-col gap-4 lg:h-full lg:min-h-[630px]">
       {/* KPI strip */}
       <section className="grid grid-cols-2 divide-line overflow-hidden rounded-lg border border-line bg-white md:grid-cols-3 lg:grid-cols-5 lg:divide-x">
         {kpis.map((k, i) => (
@@ -67,7 +67,7 @@ export default function Home() {
             key={k.label}
             onClick={() => navigate(k.go)}
             className={cn(
-              "group flex flex-col gap-1.5 px-5 py-4 text-left transition-colors hover:bg-paper-2",
+              "group flex flex-col gap-1 px-5 py-3 text-left transition-colors hover:bg-paper-2",
               i > 0 && "border-t border-line lg:border-t-0",
             )}
           >
@@ -88,7 +88,7 @@ export default function Home() {
       </section>
 
       {/* Situation */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]">
         <Panel
           className="lg:col-span-8"
           title="运行态势"
@@ -102,7 +102,7 @@ export default function Home() {
           }
           bodyClass="flex flex-col"
         >
-          <div className="min-h-[300px] flex-1 border-b border-line lg:h-[400px] lg:flex-none">
+          <div className="min-h-[260px] flex-1 border-b border-line bg-[#f4f3ef]">
             <AirfieldMap alerts={mapAlerts} selected={selected?.id} onSelect={setSel} runwayState={{ runway: "busy" }} />
           </div>
           {selected ? (
@@ -122,7 +122,7 @@ export default function Home() {
         <Panel
           className="lg:col-span-4"
           title="待处置告警"
-          bodyClass="relative lg:min-h-[320px]"
+          bodyClass="relative"
           extra={<button className="text-brand-600 hover:text-brand-700" onClick={() => navigate("/alerts")}>全部 {pending.length} 条 →</button>}
         >
           <ul className="scroll-thin max-h-[420px] divide-y divide-line overflow-auto lg:absolute lg:inset-0 lg:max-h-none">
@@ -136,7 +136,7 @@ export default function Home() {
                     selected?.id === a.id && "bg-brand-50/60",
                   )}
                 >
-                  <span className={cn("mt-1.5 h-8 w-0.5 shrink-0 rounded-full", a.risk === "high" ? "bg-danger" : a.risk === "mid" ? "bg-[#c08a2b]" : "bg-[#3d74c4]")} />
+                  <span className={cn("mt-1.5 h-8 w-0.5 shrink-0 rounded-full", a.risk === "high" ? "bg-danger" : a.risk === "mid" ? "bg-warn-dot" : "bg-info-dot")} />
                   <div className="min-w-0 flex-1 leading-[18px]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2 font-medium text-ink-900">{a.title}<KindChip kind={a.kind} /></span>
@@ -155,7 +155,7 @@ export default function Home() {
       {/* Analysis */}
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel className="lg:col-span-5" title="24 小时告警趋势" extra={<span className="num">截至 {now.toTimeString().slice(0, 5)}</span>} bodyClass="p-4">
-          <StackedBars data={HOURLY} height={168} highlightFrom={16} />
+          <StackedBars data={HOURLY} height={132} highlightFrom={16} />
           <div className="mt-3 flex items-center gap-4 text-xs text-ink-500">
             {[["高风险", "#a8382d"], ["中风险", "#c9a05a"], ["低风险", "#8fa9c8"]].map(([l, c]) => (
               <span key={l} className="flex items-center gap-1.5"><span className="size-2 rounded-[2px]" style={{ background: c }} />{l}</span>
@@ -173,7 +173,7 @@ export default function Home() {
           <ul className="space-y-2">
             {BASE_STATIONS.map((b) => (
               <li key={b.code} className="flex items-center justify-between text-[13px]">
-                <span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-[#4e9272]" /><span className="num text-xs">{b.code}</span><span className="text-ink-500">{b.name}</span></span>
+                <span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-ok-dot" /><span className="num text-xs">{b.code}</span><span className="text-ink-500">{b.name}</span></span>
                 <span className="num text-xs text-ink-500">{b.targets} 目标 · {b.latency} ms</span>
               </li>
             ))}

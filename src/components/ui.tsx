@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -52,7 +53,8 @@ export function Icon({
 }
 
 /* ------------------------------------------------------------------ */
-/* Tooltip                                                             */
+/* Tooltip — portal + fixed positioning so it is never clipped by a    */
+/* scroll container and never creates phantom scrollbars.              */
 /* ------------------------------------------------------------------ */
 export function Tip({
   label,
@@ -65,18 +67,55 @@ export function Tip({
   side?: "top" | "bottom";
   className?: string;
 }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const [pos, setPos] = useState<{ x: number; y: number; below: boolean } | null>(null);
+
+  const show = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      const r = ref.current?.getBoundingClientRect();
+      if (!r) return;
+      const below = side === "bottom" || r.top < 44;
+      setPos({
+        x: Math.min(Math.max(r.left + r.width / 2, 72), window.innerWidth - 72),
+        y: below ? r.bottom + 6 : r.top - 6,
+        below,
+      });
+    }, 180);
+  }, [side]);
+  const hide = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setPos(null);
+  }, []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
   return (
-    <span className={cn("group/tip relative inline-flex", className)}>
+    <span
+      ref={ref}
+      className={cn("inline-flex", className)}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+      onMouseDown={hide}
+    >
       {children}
-      <span
-        role="tooltip"
-        className={cn(
-          "pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-sm bg-navy-900 px-2 py-1 text-[11px] leading-4 text-white opacity-0 shadow-pop transition-opacity delay-150 group-hover/tip:opacity-100",
-          side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
+      {pos &&
+        createPortal(
+          <span
+            role="tooltip"
+            style={{
+              left: pos.x,
+              top: pos.y,
+              transform: pos.below ? "translateX(-50%)" : "translate(-50%, -100%)",
+            }}
+            className="pointer-events-none fixed z-[80] max-w-[240px] rounded-sm bg-navy-900 px-2 py-1 text-center text-[11px] leading-4 text-white shadow-pop"
+          >
+            {label}
+          </span>,
+          document.body,
         )}
-      >
-        {label}
-      </span>
     </span>
   );
 }
@@ -136,25 +175,37 @@ export function IconButton({
   tone,
   className,
   tipSide,
+  reason,
+  disabled,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   icon: IconType;
   label: string;
+  /** md = 32px hit area (default, table actions) · sm = 28px (dense chrome) */
   size?: "md" | "sm";
   active?: boolean;
   tone?: "danger";
   tipSide?: "top" | "bottom";
+  /** shown in the tooltip when disabled */
+  reason?: string;
 }) {
   return (
-    <Tip label={label} side={tipSide}>
+    <Tip
+      label={disabled && reason ? `${label} · ${reason}` : label}
+      side={tipSide}
+      className={disabled ? "cursor-not-allowed" : undefined}
+    >
       <button
         type="button"
         aria-label={label}
+        disabled={disabled}
         {...rest}
         className={cn(
-          "grid place-items-center rounded-md border border-transparent text-ink-500 transition-colors hover:bg-wash hover:text-ink-900 disabled:text-ink-300 disabled:hover:bg-transparent",
+          "inline-flex shrink-0 items-center justify-center rounded-md border border-transparent text-ink-500 transition-colors",
+          "hover:bg-brand-50 hover:text-brand-700",
+          "disabled:pointer-events-none disabled:text-ink-200",
           size === "md" ? "size-8" : "size-7",
-          active && "bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700",
+          active && "bg-brand-50 text-brand-700 hover:bg-brand-100",
           tone === "danger" && "hover:bg-danger-bg hover:text-danger",
           className,
         )}
@@ -172,9 +223,9 @@ export type Tone = "danger" | "warn" | "ok" | "info" | "mute" | "brand";
 
 const toneCls: Record<Tone, { tag: string; dot: string }> = {
   danger: { tag: "bg-danger-bg text-danger border-danger-line", dot: "bg-danger" },
-  warn: { tag: "bg-warn-bg text-warn border-warn-line", dot: "bg-[#c08a2b]" },
-  ok: { tag: "bg-ok-bg text-ok border-ok-line", dot: "bg-[#4e9272]" },
-  info: { tag: "bg-info-bg text-info border-info-line", dot: "bg-[#3d74c4]" },
+  warn: { tag: "bg-warn-bg text-warn border-warn-line", dot: "bg-warn-dot" },
+  ok: { tag: "bg-ok-bg text-ok border-ok-line", dot: "bg-ok-dot" },
+  info: { tag: "bg-info-bg text-info border-info-line", dot: "bg-info-dot" },
   mute: { tag: "bg-mute-bg text-mute border-mute-line", dot: "bg-ink-400" },
   brand: { tag: "bg-brand-50 text-brand-700 border-brand-200", dot: "bg-brand-500" },
 };
@@ -251,7 +302,8 @@ export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Tabs — unified 40px height, 2px underline indicator                 */
+/* Tabs — fills the 48px toolbar, 2px underline indicator sits on the  */
+/* toolbar's bottom hairline. Badge is neutral unless `risk` is set.   */
 /* ------------------------------------------------------------------ */
 export function Tabs<K extends string>({
   items,
@@ -259,15 +311,16 @@ export function Tabs<K extends string>({
   onChange,
   className,
 }: {
-  items: { key: K; label: string; count?: number }[];
+  items: { key: K; label: string; count?: number; risk?: "danger" | "warn" }[];
   value: K;
   onChange: (k: K) => void;
   className?: string;
 }) {
   return (
-    <div role="tablist" className={cn("flex h-10 items-stretch gap-1 overflow-x-auto", className)}>
+    <div role="tablist" className={cn("scroll-none flex h-full min-w-0 items-stretch overflow-x-auto", className)}>
       {items.map((it) => {
         const active = it.key === value;
+        const risk = it.count ? it.risk : undefined;
         return (
           <button
             key={it.key}
@@ -275,7 +328,7 @@ export function Tabs<K extends string>({
             aria-selected={active}
             onClick={() => onChange(it.key)}
             className={cn(
-              "relative flex shrink-0 items-center gap-2 px-3 text-[13px] transition-colors",
+              "relative flex shrink-0 items-center gap-1.5 px-3 text-[13px] transition-colors",
               active ? "font-semibold text-brand-700" : "text-ink-600 hover:text-ink-900",
             )}
           >
@@ -283,8 +336,14 @@ export function Tabs<K extends string>({
             {it.count !== undefined && (
               <span
                 className={cn(
-                  "num inline-flex h-[18px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-medium",
-                  active ? "bg-brand-100 text-brand-700" : "bg-wash text-ink-500",
+                  "num inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-medium",
+                  risk === "danger"
+                    ? "bg-danger-bg text-danger"
+                    : risk === "warn"
+                      ? "bg-warn-bg text-warn"
+                      : active
+                        ? "bg-brand-50 text-brand-700"
+                        : "bg-wash text-ink-500",
                 )}
               >
                 {it.count}
@@ -316,7 +375,7 @@ export function Segmented<K extends string>({
   onChange: (k: K) => void;
 }) {
   return (
-    <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-md border border-line-strong bg-white p-0.5">
+    <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-md border border-line-strong bg-white p-[3px]">
       {items.map((it) => (
         <Tip key={it.key} label={it.label}>
           <button
@@ -324,7 +383,7 @@ export function Segmented<K extends string>({
             aria-pressed={value === it.key}
             onClick={() => onChange(it.key)}
             className={cn(
-              "grid h-[24px] w-8 place-items-center rounded-[4px] transition-colors",
+              "grid h-[24px] w-7 place-items-center rounded-[4px] transition-colors",
               value === it.key
                 ? "bg-brand-50 text-brand-700"
                 : "text-ink-500 hover:bg-wash hover:text-ink-900",
@@ -351,12 +410,12 @@ export function Breadcrumb({
       {items.map((it, i) => {
         const last = i === items.length - 1;
         return (
-          <span key={i} className="flex min-w-0 items-center gap-1.5">
-            {i > 0 && <Icon icon={ChevronRight} size="sm" className="text-ink-300" />}
+          <span key={i} className="flex min-w-0 shrink-0 items-center gap-1.5 last:shrink">
+            {i > 0 && <Icon icon={ChevronRight} size="xs" className="mx-0.5 text-ink-300" />}
             {it.onClick && !last ? (
               <button
                 onClick={it.onClick}
-                className="flex items-center gap-1.5 whitespace-nowrap text-ink-500 transition-colors hover:text-brand-700"
+                className="flex h-6 items-center gap-1.5 whitespace-nowrap rounded-sm text-ink-500 transition-colors hover:text-brand-700"
               >
                 {it.icon && <Icon icon={it.icon} size="sm" />}
                 {it.label}
@@ -364,7 +423,7 @@ export function Breadcrumb({
             ) : (
               <span
                 className={cn(
-                  "flex items-center gap-1.5 whitespace-nowrap",
+                  "flex h-6 items-center gap-1.5 whitespace-nowrap",
                   last ? "font-semibold text-ink-900" : "text-ink-500",
                 )}
               >
@@ -452,7 +511,7 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={cn(controlCls, "pl-8 pr-8")}
+        className={cn(controlCls, "pl-8", value ? "pr-8" : "pr-2.5")}
       />
       {value && (
         <button
@@ -725,7 +784,7 @@ export function Panel({
   return (
     <section className={cn("flex min-h-0 flex-col rounded-lg border border-line bg-white", className)}>
       {title && (
-        <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+        <header className="flex h-[var(--toolbar-h)] shrink-0 items-center justify-between gap-3 border-b border-line px-4">
           <h3 className="text-[13px] font-semibold text-ink-900">{title}</h3>
           {extra && <div className="flex items-center gap-2 text-xs text-ink-500">{extra}</div>}
         </header>
@@ -767,12 +826,18 @@ export function SectionTitle({ children, extra }: { children: ReactNode; extra?:
 export function Progress({ value, tone = "brand" }: { value: number; tone?: "brand" | "ok" | "warn" | "danger" }) {
   const color = {
     brand: "bg-brand-500",
-    ok: "bg-[#4e9272]",
-    warn: "bg-[#c08a2b]",
+    ok: "bg-ok-dot",
+    warn: "bg-warn-dot",
     danger: "bg-danger",
   }[tone];
   return (
-    <div className="h-1 w-full overflow-hidden rounded-full bg-wash">
+    <div
+      role="progressbar"
+      aria-valuenow={value}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className="h-1.5 w-full overflow-hidden rounded-full bg-wash"
+    >
       <div className={cn("h-full rounded-full", color)} style={{ width: `${Math.min(100, value)}%` }} />
     </div>
   );

@@ -105,6 +105,20 @@ export const Mono = ({ children }: { children: ReactNode }) => (
   <span className="num text-[12px] text-ink-700">{children}</span>
 );
 
+/**
+ * The one timestamp format of the product: YYYY-MM-DD HH:mm:ss.
+ * `minute` drops seconds for scheduled (planned) times where seconds carry no meaning.
+ */
+export function DateTime({ v, minute }: { v: string; minute?: boolean }) {
+  if (!v || v === "—") return <span className="text-ink-300">—</span>;
+  const [d, t = ""] = v.split(" ");
+  return (
+    <span className="num whitespace-nowrap text-[12px]">
+      <span className="text-ink-500">{d}</span> <span className="text-ink-800">{minute ? t.slice(0, 5) : t}</span>
+    </span>
+  );
+}
+
 export const Muted = ({ children }: { children: ReactNode }) => <span className="text-ink-400">{children}</span>;
 
 export function Timeline({ items }: { items: { time: string; text: string; by: string }[] }) {

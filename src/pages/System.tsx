@@ -18,9 +18,9 @@ import {
   DEPT_TREE, LOG_SEED, PERM_GROUPS, PERM_SEED, ROLES, USER_SEED,
   type LogRec, type PermRec, type UserRec,
 } from "../data/mock";
-import { ListPage, type Column, type FilterDef, type FormFieldDef, type TabDef } from "../components/ListPage";
-import { Mono, StatusTag, TwoLine } from "../components/cells";
-import { Avatar, Button, Checkbox, Chip, Desc, Icon, IconButton, Panel, Tag, TypeTile } from "../components/ui";
+import { ListPage, type Column, type FilterDef, type FormFieldDef, type RowAction, type TabDef } from "../components/ListPage";
+import { DateTime, Mono, StatusTag, TwoLine } from "../components/cells";
+import { Avatar, Button, Checkbox, Chip, Desc, Icon, Panel, Tag, TypeTile } from "../components/ui";
 import { useApp } from "../store";
 import { cn } from "../utils/cn";
 
@@ -31,7 +31,7 @@ const US_TABS: TabDef<UserRec>[] = [
   { key: "all", label: "全部", match: () => true },
   { key: "on", label: "启用", match: (u) => u.status === "启用" },
   { key: "off", label: "停用", match: (u) => u.status === "停用" },
-  { key: "lock", label: "锁定", match: (u) => u.status === "锁定" },
+  { key: "lock", label: "锁定", match: (u) => u.status === "锁定", risk: () => "warn" },
 ];
 const US_FILTERS: FilterDef<UserRec>[] = [
   { kind: "select", key: "dept", label: "所属部门", options: DEPT_OPTS, match: (u, v) => u.dept === v },
@@ -49,12 +49,12 @@ const US_FIELDS: FormFieldDef[] = [
 
 function userColumns(withDept: boolean): Column<UserRec>[] {
   return [
-    { key: "name", title: "用户", width: 200, locked: true, card: "title", render: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} size={32} /><TwoLine title={u.name} sub={u.account} subMono /></div> },
-    ...(withDept ? [{ key: "dept", title: "所属部门", width: 140, render: (u: UserRec) => u.dept }] : []),
-    { key: "role", title: "角色", width: 130, render: (u) => <Chip icon={UserRoundCog}>{u.role}</Chip> },
-    { key: "phone", title: "手机号", width: 130, render: (u) => <Mono>{u.phone}</Mono> },
-    { key: "login", title: "最近登录", width: 168, sort: (a, b) => a.lastLogin.localeCompare(b.lastLogin), render: (u) => <Mono>{u.lastLogin}</Mono> },
-    { key: "status", title: "状态", width: 100, card: "badge", render: (u) => <StatusTag s={u.status} /> },
+    { key: "name", title: "用户", width: 190, grow: true, locked: true, card: "title", render: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} size={32} /><TwoLine title={u.name} sub={u.account} subMono /></div> },
+    ...(withDept ? [{ key: "dept", title: "所属部门", width: 150, render: (u: UserRec) => u.dept }] : []),
+    { key: "role", title: "角色", width: 128, render: (u) => <Chip icon={UserRoundCog}>{u.role}</Chip> },
+    { key: "phone", title: "手机号", width: 124, optional: true, render: (u) => <Mono>{u.phone}</Mono> },
+    { key: "login", title: "最近登录", width: 164, sort: (a, b) => a.lastLogin.localeCompare(b.lastLogin), render: (u) => <DateTime v={u.lastLogin} /> },
+    { key: "status", title: "状态", width: 96, card: "badge", render: (u) => <StatusTag s={u.status} /> },
   ];
 }
 
@@ -63,12 +63,15 @@ function useUsers() {
   const { toast } = useApp();
   const onCreate = (v: Record<string, string>) =>
     setRows((xs) => [{ account: v.account, name: v.name, dept: v.dept, role: v.role, phone: v.phone || "—", lastLogin: "—", status: "启用" }, ...xs]);
-  const actions = (u: UserRec) => (
-    <>
-      {u.status === "锁定" && <IconButton icon={LockOpen} label="解锁" size="sm" onClick={() => { setRows((xs) => xs.map((x) => (x.account === u.account ? { ...x, status: "启用" } : x))); toast(`已解锁 ${u.name}`); }} />}
-      {u.status !== "锁定" && <IconButton icon={Power} label={u.status === "启用" ? "停用账号" : "启用账号"} size="sm" tone={u.status === "启用" ? "danger" : undefined} onClick={() => { setRows((xs) => xs.map((x) => (x.account === u.account ? { ...x, status: u.status === "启用" ? "停用" : "启用" } : x))); toast(u.status === "启用" ? `已停用 ${u.name}` : `已启用 ${u.name}`); }} />}
-    </>
-  );
+  const set = (u: UserRec, status: UserRec["status"]) => setRows((xs) => xs.map((x) => (x.account === u.account ? { ...x, status } : x)));
+  // one stable slot: 解锁 (locked) · 停用 (enabled) · 启用 (disabled)
+  const actions = (u: UserRec): RowAction[] => [
+    u.status === "锁定"
+      ? { key: "unlock", icon: LockOpen, label: "解锁", onClick: () => { set(u, "启用"); toast(`已解锁 ${u.name}`); } }
+      : u.status === "启用"
+        ? { key: "toggle", icon: Power, label: "停用账号", tone: "danger", onClick: () => { set(u, "停用"); toast(`已停用 ${u.name}`); } }
+        : { key: "toggle", icon: Power, label: "启用账号", onClick: () => { set(u, "启用"); toast(`已启用 ${u.name}`); } },
+  ];
   return { rows, onCreate, actions };
 }
 
@@ -104,10 +107,10 @@ export function Departments() {
 
   const side = (
     <aside className="w-full shrink-0 lg:w-[248px]">
-      <Panel title="组织架构" className="lg:h-full" bodyClass="p-2">
+      <Panel title="组织架构" className="lg:h-full" bodyClass="scroll-thin overflow-auto p-2">
         <button
           onClick={() => setDept(null)}
-          className={cn("flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px]", !dept ? "bg-brand-50 font-medium text-brand-700" : "text-ink-800 hover:bg-wash")}
+          className={cn("flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px]", !dept ? "bg-brand-50 font-medium text-brand-700" : "text-ink-800 hover:bg-wash")}
         >
           <Icon icon={Building2} size="md" />
           <span className="flex-1">保山机场</span>
@@ -118,7 +121,7 @@ export function Departments() {
             <li key={d}>
               <button
                 onClick={() => setDept(d)}
-                className={cn("flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px]", dept === d ? "bg-brand-50 font-medium text-brand-700" : "text-ink-700 hover:bg-wash")}
+                className={cn("flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px]", dept === d ? "bg-brand-50 font-medium text-brand-700" : "text-ink-700 hover:bg-wash")}
               >
                 <Icon icon={Users} size="md" className={dept === d ? "" : "text-ink-400"} />
                 <span className="flex-1 truncate">{d}</span>
@@ -168,8 +171,8 @@ export function Roles() {
   const locked = cur === 0;
 
   return (
-    <div className="mx-auto grid max-w-[1760px] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-      <Panel title="角色" extra={<span className="num">{ROLES.length}</span>} bodyClass="p-2">
+    <div className="mx-auto grid max-w-[1760px] gap-4 lg:h-full lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <Panel title="角色" extra={<span className="num">{ROLES.length}</span>} bodyClass="scroll-thin overflow-auto p-2">
         <ul className="space-y-0.5">
           {ROLES.map((r, i) => (
             <li key={r}>
@@ -190,13 +193,14 @@ export function Roles() {
 
       <Panel
         title={<span className="flex items-center gap-2">{ROLES[cur]}<Tag tone="mute">{locked ? "内置角色" : "自定义"}</Tag></span>}
-        extra={<Button variant="primary" size="sm" icon={Save} disabled={locked} onClick={() => toast(`已保存「${ROLES[cur]}」权限配置`)}>保存配置</Button>}
+        bodyClass="flex flex-col"
+        extra={<Button variant="primary" icon={Save} disabled={locked} onClick={() => toast(`已保存「${ROLES[cur]}」权限配置`)}>保存配置</Button>}
       >
-        <div className="border-b border-line px-4 py-3 text-[13px] text-ink-600">
+        <div className="shrink-0 border-b border-line px-4 py-2.5 text-[13px] text-ink-600">
           {ROLE_DESC[ROLES[cur]]} · 已授权 <b className="num text-ink-900">{have}</b> / {total} 项
           {locked && <span className="ml-2 text-ink-400">（内置全权限角色不可编辑）</span>}
         </div>
-        <div className="divide-y divide-line">
+        <div className="scroll-thin min-h-0 flex-1 divide-y divide-line overflow-auto">
           {PERM_GROUPS.map(([mod, ps], mi) => {
             const all = ps.every((_, pi) => grants[`${cur}:${mi}:${pi}`]);
             return (
@@ -216,7 +220,7 @@ export function Roles() {
             );
           })}
         </div>
-        <div className="border-t border-line px-4 py-3">
+        <div className="shrink-0 border-t border-line px-4 py-3">
           <div className="mb-2 text-xs font-medium text-ink-500">角色成员 · {members.length}</div>
           <div className="flex flex-wrap gap-2">
             {members.length ? members.map((m) => (
@@ -244,11 +248,11 @@ const PM_FILTERS: FilterDef<PermRec>[] = [
 export function Permissions() {
   const columns: Column<PermRec>[] = useMemo(
     () => [
-      { key: "name", title: "权限", width: 240, locked: true, card: "title", render: (p) => <div className="flex items-center gap-3"><TypeTile icon={KeyRound} /><TwoLine title={p.name} sub={p.code} subMono /></div> },
-      { key: "module", title: "所属模块", width: 160, render: (p) => p.module },
-      { key: "type", title: "类型", width: 100, card: "badge", render: (p) => <Chip>{p.type}权限</Chip> },
-      { key: "desc", title: "说明", width: 260, render: (p) => <span className="truncate text-ink-600">{p.desc}</span> },
-      { key: "roles", title: "关联角色", width: 100, align: "right", sort: (a, b) => a.roles - b.roles, render: (p) => <span className="num">{p.roles}</span> },
+      { key: "name", title: "权限", width: 230, locked: true, card: "title", render: (p) => <div className="flex items-center gap-3"><TypeTile icon={KeyRound} /><TwoLine title={p.name} sub={p.code} subMono /></div> },
+      { key: "module", title: "所属模块", width: 150, render: (p) => p.module },
+      { key: "type", title: "类型", width: 104, card: "badge", render: (p) => <Chip>{p.type}权限</Chip> },
+      { key: "desc", title: "说明", width: 240, grow: true, optional: true, render: (p) => <span className="text-ink-600">{p.desc}</span> },
+      { key: "roles", title: "关联角色", width: 104, align: "right", sort: (a, b) => a.roles - b.roles, render: (p) => <span className="num">{p.roles}</span> },
     ],
     [],
   );
@@ -281,19 +285,19 @@ const LG_FILTERS: FilterDef<LogRec>[] = [
 export function Logs() {
   const columns: Column<LogRec>[] = useMemo(
     () => [
-      { key: "time", title: "时间", width: 176, locked: true, sort: (a, b) => a.time.localeCompare(b.time), render: (l) => <Mono>{l.time}</Mono> },
+      { key: "time", title: "时间", width: 164, locked: true, sort: (a, b) => a.time.localeCompare(b.time), render: (l) => <DateTime v={l.time} /> },
       { key: "user", title: "用户", width: 120, render: (l) => <Mono>{l.user}</Mono> },
       { key: "type", title: "类型", width: 100, card: "badge", render: (l) => <Chip icon={LOG_ICON[l.type]}>{l.type}</Chip> },
-      { key: "action", title: "动作", width: 160, card: "title", render: (l) => <span className="font-medium">{l.action}</span> },
+      { key: "action", title: "动作", width: 160, grow: true, card: "title", render: (l) => <span className="font-medium">{l.action}</span> },
       { key: "object", title: "对象", width: 190, render: (l) => <Mono>{l.object}</Mono> },
-      { key: "ip", title: "IP 地址", width: 130, render: (l) => <Mono>{l.ip}</Mono> },
-      { key: "result", title: "结果", width: 90, render: (l) => <StatusTag s={l.result} /> },
+      { key: "ip", title: "IP 地址", width: 130, optional: true, render: (l) => <Mono>{l.ip}</Mono> },
+      { key: "result", title: "结果", width: 92, render: (l) => <StatusTag s={l.result} /> },
     ],
     [],
   );
   return (
     <ListPage<LogRec>
-      data={LOG_SEED} rowKey={(l) => String(l.id)} columns={columns} tabs={LG_TABS} density="compact"
+      data={LOG_SEED} rowKey={(l) => String(l.id)} columns={columns} tabs={LG_TABS}
       searchPlaceholder="搜索用户、动作、对象、IP…" searchText={(l) => `${l.user} ${l.action} ${l.object} ${l.ip}`}
       filters={LG_FILTERS} unit="条日志"
     />

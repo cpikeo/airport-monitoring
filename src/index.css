@@ -45,6 +45,12 @@
   --color-line: #e8e6e1;
   --color-line-strong: #d8d5ce;
   --color-wash: #f3f2ee;
+  --color-thead: #f7f6f3;
+
+  /* Status dots (shared by tags, legends, indicators) */
+  --color-ok-dot: #4e9272;
+  --color-warn-dot: #c08a2b;
+  --color-info-dot: #3d74c4;
 
   /* Risk semantics (desaturated) */
   --color-danger: #a8382d;
@@ -72,9 +78,27 @@
   --shadow-drawer: -12px 0 32px -12px rgba(11, 31, 58, 0.22);
 }
 
+/* ------------------------------------------------------------
+   Layout tokens — single source of truth for control & table rhythm
+   ------------------------------------------------------------ */
+:root {
+  --ctl-h: 32px;       /* every toolbar control / button / input     */
+  --hit: 32px;         /* icon-button hit area                        */
+  --topbar-h: 48px;
+  --toolbar-h: 48px;   /* tabs + search + filter + view + add         */
+  --thead-h: 40px;
+  --row-h: 48px;       /* data row                                    */
+  --pager-h: 48px;
+  --action-gap: 12px;  /* gap between row-action icons                */
+}
+/* Short desktop viewports (1366×768): tighten rows, never shrink fonts */
+@media (max-height: 820px) {
+  :root { --row-h: 44px; }
+}
+
 @layer base {
   html {
-    font-size: 13px;
+    font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -84,6 +108,7 @@
     font-family: var(--font-sans);
     background: var(--color-paper);
     color: var(--color-ink-900);
+    font-size: 13px;
     line-height: 1.5;
     font-feature-settings: "tnum" 1, "cv11" 1;
   }
@@ -123,3 +148,10 @@
 /* Date input polish */
 input[type="date"]::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
 input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+
+/* Hidden scrollbars for compact horizontal strips (tabs) */
+.scroll-none { scrollbar-width: none; }
+.scroll-none::-webkit-scrollbar { display: none; }
+
+/* Table cells: inline-flex chips/tags centre on the line box */
+.cell > * { vertical-align: middle; }

@@ -39,22 +39,22 @@ export function Sidebar({
         className={cn(
           "fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col bg-navy-900 text-navy-200 transition-[transform,width] duration-200 lg:static",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
-          collapsed ? "w-[232px] lg:w-16" : "w-[232px]",
+          collapsed ? "w-[216px] lg:w-16" : "w-[216px]",
         )}
       >
         {/* Brand */}
-        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-white/[0.07] px-3.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-white text-navy-900">
-            <Icon icon={Radar} size="lg" />
+        <div className="flex h-[var(--topbar-h)] shrink-0 items-center gap-3 border-b border-white/[0.07] px-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-white text-navy-900">
+            <Icon icon={Radar} size="md" />
           </span>
           <div className={cn("min-w-0 leading-tight", collapsed && "lg:hidden")}>
-            <div className="truncate text-[15px] font-semibold tracking-wide text-white">保山机场</div>
+            <div className="truncate text-sm font-semibold tracking-wide text-white">保山机场</div>
             <div className="truncate text-[11px] text-navy-300">5G-A 防侵入监测</div>
           </div>
         </div>
 
         {/* Nav */}
-        <nav className="scroll-dark min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
+        <nav className="scroll-dark min-h-0 flex-1 overflow-y-auto px-2.5 py-1.5">
           {NAV.map((g, gi) => {
             const isClosed = closed[g.group] && !collapsed;
             return (
@@ -62,7 +62,7 @@ export function Sidebar({
                 <button
                   onClick={() => setClosed((c) => ({ ...c, [g.group]: !c[g.group] }))}
                   className={cn(
-                    "group flex h-8 w-full items-center justify-between px-2.5 text-[11px] font-medium tracking-wider text-navy-300/80 hover:text-navy-200",
+                    "group flex h-7 w-full items-center justify-between px-2.5 text-[11px] font-medium tracking-wider text-navy-300/80 hover:text-navy-200",
                     collapsed && "lg:pointer-events-none lg:mx-1 lg:mt-2 lg:h-px lg:border-t lg:border-white/10 lg:px-0 lg:[&>*]:hidden",
                   )}
                 >
@@ -84,7 +84,7 @@ export function Sidebar({
                             title={collapsed ? it.label : undefined}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                              "relative flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-[13px] transition-colors",
+                              "relative flex h-8 w-full items-center gap-3 rounded-md px-2.5 text-[13px] transition-colors",
                               active
                                 ? "bg-white/[0.09] font-medium text-white"
                                 : "text-navy-200 hover:bg-white/[0.05] hover:text-white",
@@ -92,9 +92,9 @@ export function Sidebar({
                             )}
                           >
                             {active && (
-                              <span className="absolute -left-2.5 top-2 h-5 w-[3px] rounded-r-full bg-[#6fa3e8]" />
+                              <span className="absolute -left-2.5 top-1.5 h-5 w-[3px] rounded-r-full bg-[#6fa3e8]" />
                             )}
-                            <Icon icon={it.icon} size="lg" className={active ? "text-white" : "text-navy-300"} />
+                            <Icon icon={it.icon} size="md" className={active ? "text-white" : "text-navy-300"} />
                             <span className={cn("flex-1 truncate text-left", collapsed && "lg:hidden")}>{it.label}</span>
                             {count > 0 && (
                               <span
@@ -118,8 +118,8 @@ export function Sidebar({
         </nav>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-white/[0.07] p-3">
-          <div className={cn("mb-2 flex items-start gap-2 px-1", collapsed && "lg:hidden")}>
+        <div className="shrink-0 border-t border-white/[0.07] p-2.5">
+          <div className={cn("mb-2 flex items-start gap-2 px-1 [@media(max-height:760px)]:hidden", collapsed && "lg:hidden")}>
             <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#d9a23f]" />
             <div className="text-[11px] leading-4 text-navy-300">
               <div className="font-medium text-[#e4bd72]">演示环境</div>
@@ -142,19 +142,18 @@ export function Sidebar({
 
 /* ------------------------------- Topbar ------------------------------- */
 export function Topbar({ onMenu }: { onMenu: () => void }) {
-  const { path, navigate, pending, fmtNow, toast } = useApp();
+  const { path, navigate, pending, alerts, fmtNow, toast } = useApp();
+  const highOpen = alerts.filter((a) => a.risk === "high" && !a.closed).length;
   const nav = findNav(path);
 
-  const crumbs = [
-    { label: "首页", icon: LayoutGrid, onClick: () => navigate("/") },
-    ...(path === "/" || !nav
-      ? []
-      : [{ label: nav.group, icon: undefined, onClick: undefined }, { label: nav.item.label, icon: undefined, onClick: undefined }]),
-  ];
-  if (path === "/") crumbs[0] = { label: "首页", icon: LayoutGrid, onClick: undefined as unknown as () => void };
+  // One breadcrumb for the whole product: 首页 › 业务分组 › 当前页面
+  const crumbs =
+    path === "/" || !nav
+      ? [{ label: "首页", icon: LayoutGrid }]
+      : [{ label: "首页", icon: LayoutGrid, onClick: () => navigate("/") }, { label: nav.group }, { label: nav.item.label }];
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 lg:px-5">
+    <header className="sticky top-0 z-20 flex h-[var(--topbar-h)] shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4">
       <div className="flex min-w-0 items-center gap-3">
         <button
           onClick={onMenu}
@@ -167,19 +166,26 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       </div>
 
       <div className="flex shrink-0 items-center gap-3 text-xs">
-        <span className="hidden items-center gap-1.5 whitespace-nowrap text-warn xl:flex">
-          <span className="size-1.5 rounded-full bg-[#c08a2b]" />
+        <span className="hidden items-center gap-1.5 whitespace-nowrap text-warn min-[1600px]:flex">
+          <span className="size-1.5 rounded-full bg-warn-dot" />
           演示数据 · 模拟适配器
         </span>
-        <span className="hidden h-4 w-px bg-line xl:block" />
-        <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-600 lg:flex">
-          <span className="size-1.5 rounded-full bg-[#4e9272]" />
+        <span className="hidden h-4 w-px bg-line min-[1600px]:block" />
+        <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-600 min-[1600px]:flex">
+          <span className="size-1.5 rounded-full bg-ok-dot" />
           已同步 {fmtNow.slice(11, 16)}
         </span>
-        <span className="hidden items-center gap-1.5 whitespace-nowrap rounded-sm border border-danger-line bg-danger-bg px-2 py-1 font-medium text-danger md:flex">
-          <span className="size-1.5 rounded-full bg-danger" />
-          一级预警
-        </span>
+        {highOpen > 0 ? (
+          <span className="hidden h-6 items-center gap-1.5 whitespace-nowrap rounded-sm border border-danger-line bg-danger-bg px-2 font-medium text-danger md:flex">
+            <span className="size-1.5 rounded-full bg-danger" />
+            一级预警 · {highOpen} 项高风险未闭环
+          </span>
+        ) : (
+          <span className="hidden h-6 items-center gap-1.5 whitespace-nowrap rounded-sm border border-ok-line bg-ok-bg px-2 font-medium text-ok md:flex">
+            <span className="size-1.5 rounded-full bg-ok-dot" />
+            运行平稳
+          </span>
+        )}
         <span className="num hidden whitespace-nowrap text-ink-600 xl:block">{fmtNow}</span>
 
         <button
@@ -236,15 +242,11 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   );
 }
 
-export function PageBody({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
-  return (
-    <main
-      className={cn(
-        "min-h-0 flex-1 p-3 sm:p-4 lg:p-5",
-        scroll ? "scroll-thin overflow-auto" : "overflow-hidden",
-      )}
-    >
-      {children}
-    </main>
-  );
+/**
+ * Content frame. The shell never scrolls; list pages render `h-full` inside and
+ * own the single scroll region (the table body). Dashboard-style pages may
+ * overflow and scroll here — only ever one level.
+ */
+export function PageBody({ children }: { children: ReactNode }) {
+  return <main className="scroll-thin min-h-0 flex-1 overflow-auto p-3 lg:p-4">{children}</main>;
 }

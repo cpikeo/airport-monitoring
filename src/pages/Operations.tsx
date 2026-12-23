@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   CalendarClock,
   Ban,
-  Pencil,
+  CalendarPlus,
+  LogOut,
   Play,
   type LucideIcon,
 } from "lucide-react";
@@ -22,10 +23,10 @@ import {
   AUTH_SEED, PATROL_SEED, RUNWAY_SEED,
   type AuthPlan, type PatrolTask, type RunwayRec,
 } from "../data/mock";
-import { ListPage, type Column, type FilterDef, type FormFieldDef, type TabDef } from "../components/ListPage";
-import { IconText, Mono, Muted, StatusTag, TwoLine } from "../components/cells";
+import { ListPage, type Column, type FilterDef, type FormFieldDef, type RowAction, type TabDef } from "../components/ListPage";
+import { DateTime, IconText, Mono, StatusTag, TwoLine } from "../components/cells";
 import { AirfieldMap } from "../components/AirfieldMap";
-import { Button, Chip, Desc, IconButton, Panel, Progress, SectionTitle, Tag, TypeTile } from "../components/ui";
+import { Button, Chip, Desc, Panel, Progress, SectionTitle, Tag, TypeTile } from "../components/ui";
 import { useApp, fmtDate } from "../store";
 
 function useRows<T>(seed: T[]) {
@@ -39,7 +40,7 @@ const RW_TABS: TabDef<RunwayRec>[] = [
   { key: "all", label: "全部", match: () => true },
   { key: "live", label: "进行中", match: (r) => r.status === "进行中" },
   { key: "done", label: "已离开", match: (r) => r.status === "已离开" },
-  { key: "abn", label: "异常", match: (r) => r.status === "超时滞留" || r.status === "未授权" },
+  { key: "abn", label: "异常", match: (r) => r.status === "超时滞留" || r.status === "未授权", risk: () => "danger" },
 ];
 const RW_FILTERS: FilterDef<RunwayRec>[] = [
   { kind: "select", key: "st", label: "对象类型", options: ["航空器", "车辆", "人员"], match: (r, v) => r.subjectType === v },
@@ -61,7 +62,7 @@ export function Runway() {
   const columns: Column<RunwayRec>[] = useMemo(
     () => [
       {
-        key: "subject", title: "对象", width: 220, locked: true, card: "title",
+        key: "subject", title: "对象", width: 210, grow: true, locked: true, card: "title",
         render: (r) => (
           <div className="flex items-center gap-3">
             <TypeTile icon={SUBJECT_ICON[r.subjectType]} />
@@ -69,25 +70,30 @@ export function Runway() {
           </div>
         ),
       },
-      { key: "runway", title: "进出位置", width: 140, render: (r) => <TwoLine title={r.runway} sub={r.action} /> },
+      { key: "runway", title: "进出位置", width: 124, render: (r) => <TwoLine title={r.runway} sub={r.action} /> },
       {
-        key: "auth", title: "授权编号", width: 150,
+        key: "auth", title: "授权编号", width: 136,
         render: (r) => (r.authNo === "—" ? <Tag tone="danger">无授权</Tag> : <Mono>{r.authNo}</Mono>),
       },
-      { key: "enter", title: "进入时间", width: 168, sort: (a, b) => a.enter.localeCompare(b.enter), render: (r) => <Mono>{r.enter}</Mono> },
-      { key: "leave", title: "离开时间", width: 168, render: (r) => (r.leave === "—" ? <Muted>—</Muted> : <Mono>{r.leave}</Mono>) },
+      { key: "enter", title: "进入时间", width: 164, sort: (a, b) => a.enter.localeCompare(b.enter), render: (r) => <DateTime v={r.enter} /> },
+      { key: "leave", title: "离开时间", width: 164, optional: true, render: (r) => <DateTime v={r.leave} /> },
       {
-        key: "dur", title: "停留", width: 90, align: "right", sort: (a, b) => a.duration - b.duration,
+        key: "dur", title: "停留", width: 84, align: "right", sort: (a, b) => a.duration - b.duration,
         render: (r) => <span className={`num ${r.duration > 30 && r.subjectType !== "航空器" ? "font-medium text-warn" : "text-ink-700"}`}>{r.duration} min</span>,
       },
-      { key: "op", title: "操作员", width: 90, render: (r) => r.operator },
-      { key: "status", title: "状态", width: 110, card: "badge", render: (r) => <StatusTag s={r.status} /> },
+      { key: "op", title: "操作员", width: 84, optional: true, render: (r) => r.operator },
+      { key: "status", title: "状态", width: 100, card: "badge", render: (r) => <StatusTag s={r.status} /> },
     ],
     [],
   );
 
+  const checkout = (r: RunwayRec) => {
+    setRows((xs) => xs.map((x) => (x.id === r.id ? { ...x, status: "已离开", leave: fmtDate(now) } : x)));
+    toast(`${r.subject} 已登记离开`);
+  };
+
   const side = (
-    <aside className="hidden w-[320px] shrink-0 flex-col gap-4 xl:flex">
+    <aside className="hidden w-[320px] shrink-0 flex-col gap-4 min-[1760px]:flex">
       <Panel title="跑道实时状态" extra={<span className="num">{fmtDate(now).slice(11)}</span>}>
         <div className="aspect-[800/420] w-full border-b border-line">
           <AirfieldMap alerts={[]} runwayState={{ runway: "busy" }} />
@@ -129,6 +135,12 @@ export function Runway() {
       filters={RW_FILTERS}
       addLabel="登记进出"
       addFields={RW_FIELDS}
+      rowActions={(r): RowAction[] => [
+        {
+          key: "leave", icon: LogOut, label: "登记离开", disabled: r.status === "已离开", reason: "该对象已离开",
+          onClick: () => checkout(r),
+        },
+      ]}
       onCreate={(v) =>
         setRows((xs) => [
           { id: `RWY-${1019 + xs.length - 13}`, subject: v.subject, subjectType: v.type as RunwayRec["subjectType"], runway: v.runway, action: "进入", authNo: v.auth || "—", enter: fmtDate(now), leave: "—", duration: 0, operator: "陈维", status: v.auth ? "进行中" : "未授权" },
@@ -147,7 +159,7 @@ export function Runway() {
                 { label: "授权编号", value: r.authNo === "—" ? <Tag tone="danger">无授权</Tag> : <Mono>{r.authNo}</Mono> },
                 { label: "操作员", value: r.operator },
                 { label: "进入时间", value: <Mono>{r.enter}</Mono> },
-                { label: "离开时间", value: r.leave === "—" ? <Muted>尚未离开</Muted> : <Mono>{r.leave}</Mono> },
+                { label: "离开时间", value: r.leave === "—" ? "尚未离开" : <Mono>{r.leave}</Mono> },
                 { label: "累计停留", value: <Mono>{r.duration} min</Mono>, span: 2 },
               ]}
             />
@@ -164,7 +176,7 @@ export function Runway() {
         footer: r.status === "已离开" ? undefined : (
           <>
             <Button onClick={close}>关闭</Button>
-            <Button variant="primary" onClick={() => { setRows((xs) => xs.map((x) => (x.id === r.id ? { ...x, status: "已离开", leave: fmtDate(now) } : x))); toast("已登记离开"); close(); }}>登记离开</Button>
+            <Button variant="primary" icon={LogOut} onClick={() => { checkout(r); close(); }}>登记离开</Button>
           </>
         ),
       })}
@@ -179,7 +191,7 @@ const PT_TABS: TabDef<PatrolTask>[] = [
   { key: "todo", label: "待执行", match: (t) => t.status === "待执行" },
   { key: "run", label: "执行中", match: (t) => t.status === "执行中" },
   { key: "done", label: "已完成", match: (t) => t.status === "已完成" },
-  { key: "abn", label: "有异常", match: (t) => t.status === "有异常" },
+  { key: "abn", label: "有异常", match: (t) => t.status === "有异常", risk: () => "warn" },
 ];
 const PT_FILTERS: FilterDef<PatrolTask>[] = [
   { kind: "select", key: "type", label: "巡检类型", options: Object.keys(PATROL_ICON), match: (t, v) => t.type === v },
@@ -200,7 +212,7 @@ export function Patrol() {
   const columns: Column<PatrolTask>[] = useMemo(
     () => [
       {
-        key: "name", title: "巡检任务", width: 290, locked: true, card: "title",
+        key: "name", title: "巡检任务", width: 204, grow: true, locked: true, card: "title",
         render: (t) => (
           <div className="flex items-center gap-3">
             <TypeTile icon={PATROL_ICON[t.type] ?? ClipboardList} />
@@ -208,12 +220,12 @@ export function Patrol() {
           </div>
         ),
       },
-      { key: "type", title: "类型", width: 110, render: (t) => <Chip icon={PATROL_ICON[t.type]}>{t.type}</Chip> },
-      { key: "route", title: "巡检路线", width: 200, render: (t) => <span className="truncate text-ink-700">{t.route}</span> },
-      { key: "owner", title: "负责人 / 车辆", width: 140, render: (t) => <TwoLine title={t.owner} sub={t.vehicle} subMono /> },
-      { key: "plan", title: "计划时间", width: 160, sort: (a, b) => a.plan.localeCompare(b.plan), render: (t) => <Mono>{t.plan.slice(5, 16)}</Mono> },
+      { key: "type", title: "类型", width: 108, optional: true, render: (t) => <Chip icon={PATROL_ICON[t.type]}>{t.type}</Chip> },
+      { key: "route", title: "巡检路线", width: 150, render: (t) => <span className="text-ink-700">{t.route}</span> },
+      { key: "owner", title: "负责人 / 车辆", width: 112, render: (t) => <TwoLine title={t.owner} sub={t.vehicle} subMono /> },
+      { key: "plan", title: "计划时间", width: 148, sort: (a, b) => a.plan.localeCompare(b.plan), render: (t) => <DateTime v={t.plan} minute /> },
       {
-        key: "progress", title: "进度", width: 150,
+        key: "progress", title: "进度", width: 136,
         render: (t) => (
           <div className="flex items-center gap-2">
             <div className="flex-1"><Progress value={t.progress} tone={t.status === "有异常" ? "warn" : t.status === "已完成" ? "ok" : "brand"} /></div>
@@ -222,10 +234,10 @@ export function Patrol() {
         ),
       },
       {
-        key: "findings", title: "发现", width: 80, align: "right", sort: (a, b) => a.findings - b.findings,
-        render: (t) => (t.findings ? <span className="num font-medium text-warn">{t.findings}</span> : <span className="num text-ink-300">0</span>),
+        key: "findings", title: "发现项", width: 84, align: "right", sort: (a, b) => a.findings - b.findings,
+        render: (t) => (t.findings ? <span className="num font-semibold text-warn">{t.findings}</span> : <span className="num text-ink-300">0</span>),
       },
-      { key: "status", title: "状态", width: 104, card: "badge", render: (t) => <StatusTag s={t.status} /> },
+      { key: "status", title: "状态", width: 96, card: "badge", render: (t) => <StatusTag s={t.status} /> },
     ],
     [],
   );
@@ -246,11 +258,12 @@ export function Patrol() {
           ...xs,
         ])
       }
-      rowActions={(t) =>
-        t.status === "待执行" ? (
-          <IconButton icon={Play} label="开始执行" size="sm" onClick={() => { setRows((xs) => xs.map((x) => (x.id === t.id ? { ...x, status: "执行中", progress: 5 } : x))); toast(`任务 ${t.id} 已开始`); }} />
-        ) : null
-      }
+      rowActions={(t): RowAction[] => [
+        {
+          key: "start", icon: Play, label: "开始执行", disabled: t.status !== "待执行", reason: "仅待执行任务可开始",
+          onClick: () => { setRows((xs) => xs.map((x) => (x.id === t.id ? { ...x, status: "执行中", progress: 5 } : x))); toast(`任务 ${t.id} 已开始`); },
+        },
+      ]}
       renderDetail={(t) => ({
         title: t.name,
         subtitle: <span className="flex items-center gap-2"><span className="num">{t.id}</span><StatusTag s={t.status} /></span>,
@@ -310,7 +323,7 @@ export function AuthPlans() {
   const columns: Column<AuthPlan>[] = useMemo(
     () => [
       {
-        key: "name", title: "授权方案", width: 260, locked: true, card: "title",
+        key: "name", title: "授权方案", width: 220, grow: true, locked: true, card: "title",
         render: (p) => (
           <div className="flex items-center gap-3">
             <TypeTile icon={ShieldCheck} tone={p.status === "生效中" ? "brand" : "mute"} />
@@ -318,12 +331,12 @@ export function AuthPlans() {
           </div>
         ),
       },
-      { key: "zones", title: "授权区域", width: 170, render: (p) => p.zones },
-      { key: "subjects", title: "适用对象", width: 220, render: (p) => <span className="truncate">{p.subjects}</span> },
-      { key: "window", title: "时间窗口", width: 160, render: (p) => <IconText icon={CalendarClock}>{p.window}</IconText> },
-      { key: "period", title: "有效期", width: 190, sort: (a, b) => a.from.localeCompare(b.from), render: (p) => <Mono>{p.from} → {p.to}</Mono> },
-      { key: "creator", title: "创建人", width: 90, render: (p) => p.creator },
-      { key: "status", title: "状态", width: 100, card: "badge", render: (p) => <StatusTag s={p.status} /> },
+      { key: "zones", title: "授权区域", width: 150, render: (p) => p.zones },
+      { key: "subjects", title: "适用对象", width: 190, optional: true, render: (p) => p.subjects },
+      { key: "window", title: "时间窗口", width: 156, render: (p) => <IconText icon={CalendarClock}>{p.window}</IconText> },
+      { key: "period", title: "有效期", width: 206, sort: (a, b) => a.from.localeCompare(b.from), render: (p) => <Mono>{p.from} → {p.to}</Mono> },
+      { key: "creator", title: "创建人", width: 80, optional: true, render: (p) => p.creator },
+      { key: "status", title: "状态", width: 96, card: "badge", render: (p) => <StatusTag s={p.status} /> },
     ],
     [],
   );
@@ -344,13 +357,11 @@ export function AuthPlans() {
           ...xs,
         ])
       }
-      rowActions={(p) =>
-        p.status !== "已过期" ? (
-          <IconButton icon={Ban} label="终止方案" size="sm" tone="danger" onClick={() => { setRows((xs) => xs.map((x) => (x.code === p.code ? { ...x, status: "已过期" } : x))); toast(`已终止 ${p.code}`); }} />
-        ) : (
-          <IconButton icon={Pencil} label="续期" size="sm" onClick={() => toast("演示环境暂不支持续期", "info")} />
-        )
-      }
+      rowActions={(p): RowAction[] => [
+        p.status !== "已过期"
+          ? { key: "stop", icon: Ban, label: "终止方案", tone: "danger", onClick: () => { setRows((xs) => xs.map((x) => (x.code === p.code ? { ...x, status: "已过期" } : x))); toast(`已终止 ${p.code}`); } }
+          : { key: "renew", icon: CalendarPlus, label: "续期", onClick: () => toast("演示环境暂不支持续期", "info") },
+      ]}
       renderDetail={(p) => ({
         title: p.name,
         subtitle: <span className="flex items-center gap-2"><span className="num">{p.code}</span><StatusTag s={p.status} /></span>,

@@ -17,16 +17,16 @@ import {
   SignalZero,
   Tractor,
   Truck,
-  UserX,
+  BadgeX,
   type LucideIcon,
 } from "lucide-react";
 import {
   BADGE_SEED, PERSON_SEED, TERMINAL_SEED, VEHICLE_SEED,
   type Badge, type Person, type Terminal, type Vehicle,
 } from "../data/mock";
-import { ListPage, type Column, type FilterDef, type FormFieldDef, type TabDef } from "../components/ListPage";
-import { IconText, Mono, StatusTag, TwoLine } from "../components/cells";
-import { Avatar, Chip, Desc, Icon, IconButton, Tag, TypeTile } from "../components/ui";
+import { ListPage, type Column, type FilterDef, type FormFieldDef, type RowAction, type TabDef } from "../components/ListPage";
+import { DateTime, IconText, Mono, StatusTag, TwoLine } from "../components/cells";
+import { Avatar, Chip, Desc, Icon, Tag, TypeTile } from "../components/ui";
 import { useApp } from "../store";
 
 
@@ -38,7 +38,7 @@ const PE_TABS: TabDef<Person>[] = [
   { key: "all", label: "全部", match: () => true },
   { key: "on", label: "在岗", match: (p) => p.status === "在岗" },
   { key: "off", label: "离岗", match: (p) => p.status === "离岗" },
-  { key: "exp", label: "授权到期", match: (p) => p.status === "授权到期" },
+  { key: "exp", label: "授权到期", match: (p) => p.status === "授权到期", risk: () => "warn" },
 ];
 const PE_FILTERS: FilterDef<Person>[] = [
   { kind: "select", key: "dept", label: "所属部门", options: DEPT_OPTS, match: (p, v) => p.dept === v },
@@ -58,17 +58,17 @@ export function Personnel() {
   const columns: Column<Person>[] = useMemo(
     () => [
       {
-        key: "name", title: "人员", width: 190, locked: true, card: "title",
+        key: "name", title: "人员", width: 180, grow: true, locked: true, card: "title",
         render: (p) => (
           <div className="flex items-center gap-3"><Avatar name={p.name} size={32} /><TwoLine title={p.name} sub={p.id} subMono /></div>
         ),
       },
-      { key: "dept", title: "部门 / 岗位", width: 180, render: (p) => <TwoLine title={p.dept} sub={p.position} /> },
-      { key: "badge", title: "工牌", width: 130, render: (p) => <IconText icon={IdCard}><span className="num text-xs">{p.badge}</span></IconText> },
-      { key: "zones", title: "授权区域", width: 200, render: (p) => <span className="truncate text-ink-700">{p.zones}</span> },
-      { key: "phone", title: "联系电话", width: 130, hidden: false, render: (p) => <Mono>{p.phone}</Mono> },
-      { key: "seen", title: "最近活动", width: 168, sort: (a, b) => a.lastSeen.localeCompare(b.lastSeen), render: (p) => <Mono>{p.lastSeen}</Mono> },
-      { key: "status", title: "状态", width: 108, card: "badge", render: (p) => <StatusTag s={p.status} /> },
+      { key: "dept", title: "部门 / 岗位", width: 160, render: (p) => <TwoLine title={p.dept} sub={p.position} /> },
+      { key: "badge", title: "工牌", width: 124, render: (p) => <IconText icon={IdCard}><span className="num text-xs">{p.badge}</span></IconText> },
+      { key: "zones", title: "授权区域", width: 184, optional: true, render: (p) => <span className="text-ink-700">{p.zones}</span> },
+      { key: "phone", title: "联系电话", width: 124, optional: true, render: (p) => <Mono>{p.phone}</Mono> },
+      { key: "seen", title: "最近活动", width: 164, sort: (a, b) => a.lastSeen.localeCompare(b.lastSeen), render: (p) => <DateTime v={p.lastSeen} /> },
+      { key: "status", title: "状态", width: 100, card: "badge", render: (p) => <StatusTag s={p.status} /> },
     ],
     [],
   );
@@ -79,7 +79,12 @@ export function Personnel() {
       searchText={(p) => `${p.id} ${p.name} ${p.badge} ${p.dept} ${p.position}`}
       filters={PE_FILTERS} addLabel="新增人员" addFields={PE_FIELDS}
       onCreate={(v) => setRows((xs) => [{ id: `P-${1001 + xs.length}`, name: v.name, dept: v.dept, position: v.position, phone: v.phone || "—", badge: "未绑定", zones: "待授权", status: "离岗", lastSeen: now.toISOString().slice(0, 10) + " 00:00:00" }, ...xs])}
-      rowActions={(p) => p.status === "授权到期" ? <IconButton icon={RefreshCw} label="授权续期" size="sm" onClick={() => { setRows((xs) => xs.map((x) => x.id === p.id ? { ...x, status: "在岗" } : x)); toast(`${p.name} 授权已续期`); }} /> : null}
+      rowActions={(p): RowAction[] => [
+        {
+          key: "renew", icon: RefreshCw, label: "授权续期", disabled: p.status !== "授权到期", reason: "仅授权到期人员可续期",
+          onClick: () => { setRows((xs) => xs.map((x) => x.id === p.id ? { ...x, status: "在岗" } : x)); toast(`${p.name} 授权已续期`); },
+        },
+      ]}
       renderDetail={(p) => ({
         title: p.name, subtitle: <span className="flex items-center gap-2"><span className="num">{p.id}</span><StatusTag s={p.status} /></span>,
         body: <Desc items={[
@@ -106,7 +111,7 @@ const BG_TABS: TabDef<Badge>[] = [
   { key: "all", label: "全部", match: () => true },
   { key: "use", label: "使用中", match: (b) => b.status === "使用中" },
   { key: "idle", label: "未激活", match: (b) => b.status === "未激活" },
-  { key: "lost", label: "已挂失", match: (b) => b.status === "已挂失" },
+  { key: "lost", label: "已挂失", match: (b) => b.status === "已挂失", risk: () => "danger" },
   { key: "off", label: "已停用", match: (b) => b.status === "已停用" },
 ];
 const BG_FILTERS: FilterDef<Badge>[] = [
@@ -127,14 +132,14 @@ export function Badges() {
   const { toast } = useApp();
   const columns: Column<Badge>[] = useMemo(
     () => [
-      { key: "no", title: "工牌", width: 170, locked: true, card: "title", render: (b) => <div className="flex items-center gap-3"><TypeTile icon={IdCard} /><TwoLine title={b.no} mono sub={b.kind === "长期" ? "长期工牌" : b.kind === "临时" ? "临时工牌" : "访客工牌"} /></div> },
-      { key: "holder", title: "持有人", width: 110, render: (b) => <span className="flex items-center gap-2"><Avatar name={b.holder} size={22} />{b.holder}</span> },
-      { key: "kind", title: "类型", width: 80, render: (b) => <Chip>{b.kind}</Chip> },
-      { key: "zones", title: "授权区域", width: 200, render: (b) => <span className="truncate">{b.zones}</span> },
-      { key: "issued", title: "发放日期", width: 120, sort: (a, b) => a.issued.localeCompare(b.issued), render: (b) => <Mono>{b.issued}</Mono> },
-      { key: "expire", title: "有效期至", width: 120, sort: (a, b) => a.expire.localeCompare(b.expire), render: (b) => <Mono>{b.expire}</Mono> },
-      { key: "battery", title: "电量", width: 90, sort: (a, b) => a.battery - b.battery, render: (b) => <Battery v={b.battery} /> },
-      { key: "status", title: "状态", width: 104, card: "badge", render: (b) => <StatusTag s={b.status} /> },
+      { key: "no", title: "工牌", width: 170, grow: true, locked: true, card: "title", render: (b) => <div className="flex items-center gap-3"><TypeTile icon={IdCard} /><TwoLine title={b.no} mono sub={b.kind === "长期" ? "长期工牌" : b.kind === "临时" ? "临时工牌" : "访客工牌"} /></div> },
+      { key: "holder", title: "持有人", width: 116, render: (b) => <span className="inline-flex items-center gap-2"><Avatar name={b.holder} size={22} />{b.holder}</span> },
+      { key: "kind", title: "类型", width: 80, optional: true, render: (b) => <Chip>{b.kind}</Chip> },
+      { key: "zones", title: "授权区域", width: 184, optional: true, render: (b) => b.zones },
+      { key: "issued", title: "发放日期", width: 112, sort: (a, b) => a.issued.localeCompare(b.issued), render: (b) => <Mono>{b.issued}</Mono> },
+      { key: "expire", title: "有效期至", width: 112, sort: (a, b) => a.expire.localeCompare(b.expire), render: (b) => <Mono>{b.expire}</Mono> },
+      { key: "battery", title: "电量", width: 92, sort: (a, b) => a.battery - b.battery, render: (b) => <Battery v={b.battery} /> },
+      { key: "status", title: "状态", width: 100, card: "badge", render: (b) => <StatusTag s={b.status} /> },
     ],
     [],
   );
@@ -145,7 +150,12 @@ export function Badges() {
       searchText={(b) => `${b.no} ${b.holder} ${b.zones}`}
       filters={BG_FILTERS} addLabel="发放工牌" addFields={BG_FIELDS}
       onCreate={(v) => setRows((xs) => [{ no: `BD-${20260 + xs.length}`, holder: v.holder, kind: v.kind as Badge["kind"], zones: v.zones || "机坪", issued: "2026-12-23", expire: v.expire || "2027-12-31", status: "未激活", battery: 100 }, ...xs])}
-      rowActions={(b) => b.status === "使用中" ? <IconButton icon={UserX} label="挂失" size="sm" tone="danger" onClick={() => { setRows((xs) => xs.map((x) => x.no === b.no ? { ...x, status: "已挂失" } : x)); toast(`${b.no} 已挂失，权限已冻结`); }} /> : null}
+      rowActions={(b): RowAction[] => [
+        {
+          key: "lost", icon: BadgeX, label: "挂失", tone: "danger", disabled: b.status !== "使用中", reason: "仅使用中的工牌可挂失",
+          onClick: () => { setRows((xs) => xs.map((x) => x.no === b.no ? { ...x, status: "已挂失" } : x)); toast(`${b.no} 已挂失，权限已冻结`); },
+        },
+      ]}
       renderDetail={(b) => ({
         title: b.no, subtitle: <StatusTag s={b.status} />,
         body: <Desc items={[
@@ -164,7 +174,7 @@ const VE_TABS: TabDef<Vehicle>[] = [
   { key: "all", label: "全部", match: () => true },
   { key: "on", label: "在线", match: (v) => v.status === "在线" },
   { key: "off", label: "离线", match: (v) => v.status === "离线" },
-  { key: "alarm", label: "告警", match: (v) => v.status === "告警" },
+  { key: "alarm", label: "告警", match: (v) => v.status === "告警", risk: () => "danger" },
 ];
 const VE_FILTERS: FilterDef<Vehicle>[] = [
   { kind: "select", key: "kind", label: "车辆类型", options: Object.keys(VEH_ICON), match: (v, x) => v.kind === x },
@@ -182,12 +192,12 @@ export function Vehicles() {
   const [rows, setRows] = useRows(VEHICLE_SEED);
   const columns: Column<Vehicle>[] = useMemo(
     () => [
-      { key: "plate", title: "车辆", width: 190, locked: true, card: "title", render: (v) => <div className="flex items-center gap-3"><TypeTile icon={VEH_ICON[v.kind] ?? Car} /><TwoLine title={v.plate} mono sub={v.kind} /></div> },
+      { key: "plate", title: "车辆", width: 180, grow: true, locked: true, card: "title", render: (v) => <div className="flex items-center gap-3"><TypeTile icon={VEH_ICON[v.kind] ?? Car} /><TwoLine title={v.plate} mono sub={v.kind} /></div> },
       { key: "dept", title: "所属部门", width: 140, render: (v) => v.dept },
-      { key: "driver", title: "驾驶员", width: 100, render: (v) => v.driver },
-      { key: "terminal", title: "车载终端", width: 130, render: (v) => <Mono>{v.terminal}</Mono> },
-      { key: "zone", title: "当前区域", width: 150, render: (v) => v.zone },
-      { key: "speed", title: "速度", width: 100, align: "right", sort: (a, b) => a.speed - b.speed, render: (v) => <span className="num text-ink-700">{v.speed} <span className="text-xs text-ink-400">km/h</span></span> },
+      { key: "driver", title: "驾驶员", width: 96, render: (v) => v.driver },
+      { key: "terminal", title: "车载终端", width: 124, optional: true, render: (v) => <Mono>{v.terminal}</Mono> },
+      { key: "zone", title: "当前区域", width: 140, render: (v) => v.zone },
+      { key: "speed", title: "速度", width: 104, align: "right", sort: (a, b) => a.speed - b.speed, render: (v) => <span className="num text-ink-700">{v.speed} <span className="text-xs text-ink-400">km/h</span></span> },
       { key: "status", title: "状态", width: 100, card: "badge", render: (v) => <StatusTag s={v.status} /> },
     ],
     [],
@@ -216,7 +226,7 @@ const TE_TABS: TabDef<Terminal>[] = [
   { key: "all", label: "全部", match: () => true },
   { key: "on", label: "在线", match: (t) => t.status === "在线" },
   { key: "off", label: "离线", match: (t) => t.status === "离线" },
-  { key: "abn", label: "异常", match: (t) => t.status === "异常" },
+  { key: "abn", label: "异常", match: (t) => t.status === "异常", risk: () => "warn" },
 ];
 const TE_FILTERS: FilterDef<Terminal>[] = [
   { kind: "select", key: "model", label: "设备型号", options: ["AT-5G A200", "AT-5G A300"], match: (t, v) => t.model === v },
@@ -235,12 +245,12 @@ export function Terminals() {
   const { toast } = useApp();
   const columns: Column<Terminal>[] = useMemo(
     () => [
-      { key: "sn", title: "终端", width: 190, locked: true, card: "title", render: (t) => <div className="flex items-center gap-3"><TypeTile icon={RadioTower} /><TwoLine title={t.sn} mono sub={t.model} /></div> },
-      { key: "vehicle", title: "绑定车辆", width: 140, render: (t) => <span className="num text-[12px]">{t.vehicle}</span> },
-      { key: "signal", title: "信号", width: 70, render: (t) => <Signal n={t.signal} /> },
-      { key: "battery", title: "电量", width: 90, sort: (a, b) => a.battery - b.battery, render: (t) => <Battery v={t.battery} /> },
-      { key: "fw", title: "固件", width: 100, render: (t) => t.firmware === "v2.4.1" ? <Mono>{t.firmware}</Mono> : <span className="flex items-center gap-1.5"><Mono>{t.firmware}</Mono><Tag tone="warn">可升级</Tag></span> },
-      { key: "last", title: "最近上报", width: 168, sort: (a, b) => a.lastReport.localeCompare(b.lastReport), render: (t) => <Mono>{t.lastReport}</Mono> },
+      { key: "sn", title: "终端", width: 180, grow: true, locked: true, card: "title", render: (t) => <div className="flex items-center gap-3"><TypeTile icon={RadioTower} /><TwoLine title={t.sn} mono sub={t.model} /></div> },
+      { key: "vehicle", title: "绑定车辆", width: 128, render: (t) => <span className="num text-[12px]">{t.vehicle}</span> },
+      { key: "signal", title: "信号", width: 72, render: (t) => <Signal n={t.signal} /> },
+      { key: "battery", title: "电量", width: 92, sort: (a, b) => a.battery - b.battery, render: (t) => <Battery v={t.battery} /> },
+      { key: "fw", title: "固件", width: 148, optional: true, render: (t) => t.firmware === "v2.4.1" ? <Mono>{t.firmware}</Mono> : <span className="inline-flex items-center gap-1.5"><Mono>{t.firmware}</Mono><Tag tone="warn">可升级</Tag></span> },
+      { key: "last", title: "最近上报", width: 164, sort: (a, b) => a.lastReport.localeCompare(b.lastReport), render: (t) => <DateTime v={t.lastReport} /> },
       { key: "status", title: "状态", width: 100, card: "badge", render: (t) => <StatusTag s={t.status} /> },
     ],
     [],
@@ -252,7 +262,9 @@ export function Terminals() {
       searchText={(t) => `${t.sn} ${t.vehicle} ${t.model}`}
       filters={TE_FILTERS} addLabel="接入终端" addFields={TE_FIELDS}
       onCreate={(v) => setRows((xs) => [{ sn: v.sn, model: v.model, vehicle: v.vehicle || "未绑定", status: "离线", signal: 0, battery: 100, firmware: "v2.4.1", lastReport: "—" }, ...xs])}
-      rowActions={(t) => <IconButton icon={RefreshCw} label="远程重启" size="sm" disabled={t.status === "离线"} onClick={() => toast(`已向 ${t.sn} 下发重启指令`)} />}
+      rowActions={(t): RowAction[] => [
+        { key: "reboot", icon: RefreshCw, label: "远程重启", disabled: t.status === "离线", reason: "终端离线，无法下发指令", onClick: () => toast(`已向 ${t.sn} 下发重启指令`) },
+      ]}
       renderDetail={(t) => ({
         title: t.sn, subtitle: <StatusTag s={t.status} />,
         body: <Desc items={[
