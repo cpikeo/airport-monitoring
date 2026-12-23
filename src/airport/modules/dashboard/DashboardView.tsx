@@ -3,11 +3,9 @@ import { AppIcon } from '../../design-system/icons';
 import { getBusinessModuleIcon, getOperationalStatusMeta } from '../../design-system/iconography';
 import { DESIGN_TOKENS } from '../../design-system/tokens';
 import { useAirportStore } from '../../stores/AirportStoreContext';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Panel, PanelLink } from '../../components/common/Panel';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
 import { EChart } from '../../components/common/EChart';
-import { Button } from '../../components/common/Button';
 import { computeEventHistogram } from '../../services/domainLogic';
 import { compareAlertPriority, isAlertClosed } from '../../services/alertRules';
 import { AirportSchematicMap } from './AirportSchematicMap';
@@ -34,7 +32,7 @@ const MetricCell: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="group relative text-left px-5 py-3 flex flex-col gap-1.5 hover:bg-[#FAF9F6] transition-colors min-w-0"
+    className="group relative text-left px-5 py-3 flex flex-col gap-1.5 hover:bg-[#F8FAFC] transition-colors min-w-0"
   >
     {accent ? <span aria-hidden="true" className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r" style={{ background: accent }} /> : null}
     <div className="flex items-center justify-between gap-2">
@@ -42,7 +40,7 @@ const MetricCell: React.FC<{
       <AppIcon
         name="chevronRight"
         size={14}
-        className="text-[#C7C2B6] group-hover:text-[#2457B8] transition-all group-hover:translate-x-0.5"
+        className="text-[#BEC7D6] group-hover:text-[#1A5FD0] transition-all group-hover:translate-x-0.5"
       />
     </div>
     <div className="min-w-0">{children}</div>
@@ -53,11 +51,11 @@ const MetricCell: React.FC<{
 const Meter: React.FC<{ value: number; total: number; color?: string; className?: string }> = ({
   value,
   total,
-  color = '#2457B8',
+  color = '#1A5FD0',
   className = '',
 }) => (
   <div
-    className={`h-1 rounded-full bg-[#EBE8E1] overflow-hidden ${className}`}
+    className={`h-1 rounded-full bg-[#EBEFF5] overflow-hidden ${className}`}
     role="meter"
     aria-valuenow={value}
     aria-valuemin={0}
@@ -122,7 +120,7 @@ export const DashboardView: React.FC = () => {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
         backgroundColor: '#FFFFFF',
-        borderColor: '#E3E0D8',
+        borderColor: '#E3E8F0',
         borderWidth: 1,
         padding: [8, 10],
         textStyle: { color: '#141F33', fontSize: 12, fontFamily: FONT_FAMILY },
@@ -141,7 +139,7 @@ export const DashboardView: React.FC = () => {
       xAxis: {
         type: 'category',
         data: histogram.labels,
-        axisLine: { lineStyle: { color: '#D6D2C8' } },
+        axisLine: { lineStyle: { color: '#D5DCE8' } },
         axisTick: { show: false },
         axisLabel: { color: '#828B9B', fontSize: 11, fontFamily: FONT_FAMILY, interval: 'auto' },
       },
@@ -149,7 +147,7 @@ export const DashboardView: React.FC = () => {
         type: 'value',
         minInterval: 1,
         splitNumber: 3,
-        splitLine: { lineStyle: { color: '#EBE8E1' } },
+        splitLine: { lineStyle: { color: '#EBEFF5' } },
         axisLabel: { color: '#828B9B', fontSize: 11, fontFamily: FONT_FAMILY },
       },
       series: [
@@ -218,22 +216,27 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-3">
-      <PageHeader
-        title="安全运行总览"
-        meta="保山机场 · 01 / 19 跑道防侵入运行态势"
-        actions={
-          pendingAuthCount > 0 ? (
-            <Button variant="outline" size="sm" icon="authShield" onClick={() => setActiveRoute('authorizations')}>
-              待审授权 · {pendingAuthCount}
-            </Button>
-          ) : null
-        }
-      />
+      {pendingAuthCount > 0 ? (
+        <button
+          type="button"
+          onClick={() => setActiveRoute('authorizations')}
+          className="group flex h-[40px] items-center justify-between gap-3 rounded-[8px] border border-[#C6DAF8] bg-[#EAF2FE] px-4 text-left text-[13px] text-[#144EB0] transition-colors hover:bg-[#D8E7FC]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AppIcon name="authShield" size={16} />
+            有 <strong className="font-semibold tabular-nums">{pendingAuthCount}</strong> 项授权方案待审批
+          </span>
+          <span className="inline-flex items-center gap-1 font-medium">
+            前往处理
+            <AppIcon name="chevronRight" size={14} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </button>
+      ) : null}
 
       {/* ① 态势带：同一水平线上的 5 项核心指标，用分隔线而非 5 张卡片 */}
       <section
         aria-label="核心运行指标"
-        className="bg-white rounded-[8px] border border-[#E3E0D8] grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 divide-x divide-y xl:divide-y-0 divide-[#EBE8E1] overflow-hidden"
+        className="bg-white rounded-[10px] border border-[#E3E8F0] grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 divide-x divide-y xl:divide-y-0 divide-[#EBEFF5] overflow-hidden"
       >
         <MetricCell
           label="机场安全态势"
@@ -346,7 +349,7 @@ export const DashboardView: React.FC = () => {
           <Meter
             value={metrics.completedInspectionCount}
             total={metrics.totalInspectionCount}
-            color="#2457B8"
+            color="#1A5FD0"
             className="mt-2"
           />
         </MetricCell>
@@ -369,7 +372,7 @@ export const DashboardView: React.FC = () => {
           <ul
             aria-label="管控区风险状态"
             style={{ ['--zn' as string]: Math.max(1, zoneSummaries.length) }}
-            className="mt-auto shrink-0 grid grid-cols-2 md:[grid-template-columns:repeat(var(--zn),minmax(0,1fr))] gap-px rounded-[6px] border border-[#E3E0D8] bg-[#E3E0D8] overflow-hidden [&>li:last-child:nth-child(odd)]:col-span-2 md:[&>li:last-child:nth-child(odd)]:col-span-1"
+            className="mt-auto shrink-0 grid grid-cols-2 md:[grid-template-columns:repeat(var(--zn),minmax(0,1fr))] gap-px rounded-[6px] border border-[#E3E8F0] bg-[#E3E8F0] overflow-hidden [&>li:last-child:nth-child(odd)]:col-span-2 md:[&>li:last-child:nth-child(odd)]:col-span-1"
           >
             {zoneSummaries.map((z) => (
               <li key={z.id} className="bg-white px-3 py-2 min-w-0">
@@ -408,18 +411,18 @@ export const DashboardView: React.FC = () => {
               <p className="text-[13px] text-[#5A6578]">当前无待处置告警，各管控区运行平稳。</p>
             </div>
           ) : (
-            <ul className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#EBE8E1]">
+            <ul className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#EBEFF5]">
               {sortedQueue.slice(0, 5).map((alert) => (
                 <li key={alert.id}>
                   <button
                     type="button"
                     onClick={() => jumpToAlert(alert.id)}
-                    className="group relative w-full text-left pl-5 pr-4 py-3 hover:bg-[#FAF9F6] transition-colors flex flex-col gap-1.5"
+                    className="group relative w-full text-left pl-5 pr-4 py-3 hover:bg-[#F8FAFC] transition-colors flex flex-col gap-1.5"
                   >
                     <span
                       aria-hidden="true"
                       className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r"
-                      style={{ background: SEVERITY_COLOR[`${alert.risk.level}风险`] ?? '#C7C2B6' }}
+                      style={{ background: SEVERITY_COLOR[`${alert.risk.level}风险`] ?? '#BEC7D6' }}
                     />
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2 min-w-0">
@@ -436,7 +439,7 @@ export const DashboardView: React.FC = () => {
                         <AppIcon name="location" size={14} />
                         {getZoneName(alert.zoneId)} · {alert.status}
                       </span>
-                      <span className="inline-flex items-center gap-0.5 font-medium text-[#2457B8] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+                      <span className="inline-flex items-center gap-0.5 font-medium text-[#1A5FD0] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
                         核查处置
                         <AppIcon name="chevronRight" size={14} />
                       </span>
@@ -446,16 +449,16 @@ export const DashboardView: React.FC = () => {
               ))}
             </ul>
           )}
-          <div className="mt-auto shrink-0 border-t border-[#EBE8E1] px-4 py-2.5 bg-[#FAF9F6] rounded-b-[8px]">
+          <div className="mt-auto shrink-0 border-t border-[#EBEFF5] px-4 py-2.5 bg-[#F8FAFC] rounded-b-[8px]">
             <div className="text-[11.5px] font-medium text-[#828B9B] mb-1.5">处置流程 · 未闭环告警</div>
             <ol className="flex items-center gap-1.5">
               {workflowCounts.map((w, i) => (
                 <li key={w.status} className="flex items-center gap-1.5 flex-1 min-w-0">
-                  <span className="flex-1 min-w-0 rounded-[5px] bg-white border border-[#E3E0D8] px-2 py-1.5">
+                  <span className="flex-1 min-w-0 rounded-[5px] bg-white border border-[#E3E8F0] px-2 py-1.5">
                     <span className="block text-[11.5px] text-[#5A6578] truncate">{w.status}</span>
                     <span className="numeral block text-[16px] font-semibold text-[#141F33] leading-tight">{w.count}</span>
                   </span>
-                  {i < workflowCounts.length - 1 ? <AppIcon name="chevronRight" size={14} className="text-[#C7C2B6] shrink-0" /> : null}
+                  {i < workflowCounts.length - 1 ? <AppIcon name="chevronRight" size={14} className="text-[#BEC7D6] shrink-0" /> : null}
                 </li>
               ))}
             </ol>
@@ -471,7 +474,7 @@ export const DashboardView: React.FC = () => {
           subtitle={<span className="tabular-nums">历史统计{histogram.anchorLabel ? ` · 截至 ${histogram.anchorLabel}` : ''}</span>}
           className="lg:col-span-2 xl:col-span-1 min-h-0"
           action={
-            <div role="group" aria-label="统计窗口" className="inline-flex items-center gap-0.5 p-0.5 rounded-[6px] bg-[#F3F2EE] border border-[#E3E0D8]">
+            <div role="group" aria-label="统计窗口" className="inline-flex items-center gap-0.5 p-0.5 rounded-[6px] bg-[#F4F6FA] border border-[#E3E8F0]">
               {(['6小时', '12小时', '24小时'] as const).map((t) => (
                 <button
                   key={t}
@@ -479,7 +482,7 @@ export const DashboardView: React.FC = () => {
                   aria-pressed={timeRange === t}
                   onClick={() => setTimeRange(t)}
                   className={`px-2.5 h-6 rounded-[4px] text-[12px] font-medium transition-colors whitespace-nowrap ${
-                    timeRange === t ? 'bg-white text-[#2457B8] shadow-xs' : 'text-[#5A6578] hover:text-[#141F33]'
+                    timeRange === t ? 'bg-white text-[#1A5FD0] shadow-xs' : 'text-[#5A6578] hover:text-[#141F33]'
                   }`}
                 >
                   {t}
@@ -524,7 +527,7 @@ export const DashboardView: React.FC = () => {
               ))}
             </ul>
           )}
-          <div className="mt-auto pt-2.5 border-t border-[#EBE8E1] flex items-center gap-4 text-[12px] text-[#5A6578]">
+          <div className="mt-auto pt-2.5 border-t border-[#EBEFF5] flex items-center gap-4 text-[12px] text-[#5A6578]">
             {(['高风险', '中风险', '低风险'] as const).map((sev) => (
               <span key={sev} className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full" style={{ background: SEVERITY_COLOR[sev] }} />
@@ -548,13 +551,13 @@ export const DashboardView: React.FC = () => {
           className="min-h-0"
           bodyClassName="overflow-y-auto"
         >
-          <ul className="divide-y divide-[#EBE8E1]">
+          <ul className="divide-y divide-[#EBEFF5]">
             {prioritizedInspections.map((task) => (
               <li key={task.id}>
                 <button
                   type="button"
                   onClick={() => jumpToEntity('inspections', task.id)}
-                  className="w-full text-left px-4 py-2 hover:bg-[#FAF9F6] transition-colors flex flex-col gap-1"
+                  className="w-full text-left px-4 py-2 hover:bg-[#F8FAFC] transition-colors flex flex-col gap-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-[#141F33] truncate">{task.title}</span>
@@ -569,7 +572,7 @@ export const DashboardView: React.FC = () => {
                   <Meter
                     value={task.progress}
                     total={100}
-                    color={task.status === '待整改' ? '#B97A16' : task.status === '已完成' ? '#1D7A5C' : '#2457B8'}
+                    color={task.status === '待整改' ? '#B97A16' : task.status === '已完成' ? '#1D7A5C' : '#1A5FD0'}
                   />
                 </button>
               </li>
@@ -581,7 +584,7 @@ export const DashboardView: React.FC = () => {
       {/* ④ 联动与审计 */}
       <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] gap-3">
         <Panel title="人车与 5G-A 设备联动" icon="link" subtitle="点击条目进入对应台账">
-          <ul className="divide-y divide-[#EBE8E1]">
+          <ul className="divide-y divide-[#EBEFF5]">
             {[
               {
                 key: 'personnel' as const,
@@ -626,9 +629,9 @@ export const DashboardView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveRoute(row.route)}
-                    className="w-full text-left px-4 py-3.5 hover:bg-[#FAF9F6] transition-colors grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-4 gap-y-2"
+                    className="w-full text-left px-4 py-3.5 hover:bg-[#F8FAFC] transition-colors grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-4 gap-y-2"
                   >
-                    <span className="w-9 h-9 rounded-[6px] bg-[#F3F2EE] border border-[#E3E0D8] text-[#0F2A47] flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-[6px] bg-[#F4F6FA] border border-[#E3E8F0] text-[#0F2A47] flex items-center justify-center">
                       <AppIcon name={row.icon} size={18} />
                     </span>
                     <span className="min-w-0">
@@ -672,16 +675,16 @@ export const DashboardView: React.FC = () => {
           icon="logsScroll"
           action={<PanelLink onClick={() => setActiveRoute('sys-logs')}>全部日志</PanelLink>}
         >
-          <ul className="divide-y divide-[#EBE8E1]">
+          <ul className="divide-y divide-[#EBEFF5]">
             {state.logs.slice(0, 4).map((log) => (
               <li key={log.id}>
                 <button
                   type="button"
                   onClick={() => jumpToEntity('sys-logs', log.id)}
-                  className="w-full text-left px-4 py-2.5 hover:bg-[#FAF9F6] transition-colors flex items-center justify-between gap-3"
+                  className="w-full text-left px-4 py-2.5 hover:bg-[#F8FAFC] transition-colors flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-7 h-7 rounded-[5px] bg-[#F3F2EE] border border-[#E3E0D8] text-[#3F6590] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-[5px] bg-[#F4F6FA] border border-[#E3E8F0] text-[#3F6590] flex items-center justify-center shrink-0">
                       <AppIcon name={getBusinessModuleIcon(log.module)} size={14} />
                     </span>
                     <span className="min-w-0">

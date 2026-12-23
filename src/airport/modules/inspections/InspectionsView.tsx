@@ -4,9 +4,9 @@ import { getOperationalStatusMeta, getVehicleTypeMeta } from '../../design-syste
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -19,7 +19,6 @@ import { InspectionStatus, InspectionTask } from '../../types/domain';
 export const InspectionsView: React.FC = () => {
   const {
     state,
-    metrics,
     hasPermission,
     entityJump,
     clearEntityJump,
@@ -35,6 +34,8 @@ export const InspectionsView: React.FC = () => {
 
   const [viewMode, setViewMode] = useViewMode('inspections', 'list');
   const [search, setSearch] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState('all');
+  const [zoneFilter, setZoneFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | InspectionStatus>('all');
   const [selectedTask, setSelectedTask] = useState<InspectionTask | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -77,6 +78,8 @@ export const InspectionsView: React.FC = () => {
   const filtered = useMemo(() => {
     return state.inspections.filter((t) => {
       if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+      if (assigneeFilter !== 'all' && t.assigneeId !== assigneeFilter) return false;
+      if (zoneFilter !== 'all' && !t.zoneIds.includes(zoneFilter)) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${t.taskNo} ${t.title} ${t.routeName} ${getPersonnelName(t.assigneeId)}`.toLowerCase();
@@ -84,7 +87,7 @@ export const InspectionsView: React.FC = () => {
       }
       return true;
     });
-  }, [state.inspections, statusFilter, search, getPersonnelName]);
+  }, [state.inspections, statusFilter, search, getPersonnelName, assigneeFilter, zoneFilter]);
 
   const liveTask = selectedTask
     ? state.inspections.find((t) => t.id === selectedTask.id) || selectedTask
@@ -201,14 +204,14 @@ export const InspectionsView: React.FC = () => {
           <div className="flex justify-between text-[11px] font-mono-data text-[#5A6578] mb-1">
             <span>{t.progress}%</span>
           </div>
-          <div className="h-1.5 w-full rounded-full bg-[#EBE8E1] overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-[#EBEFF5] overflow-hidden">
             <div
               className={`h-full rounded-full ${
                 t.status === '已完成'
                   ? 'bg-[#1D7A5C]'
                   : t.status === '待整改'
                     ? 'bg-[#B97A16]'
-                    : 'bg-[#2457B8]'
+                    : 'bg-[#1A5FD0]'
               }`}
               style={{ width: `${t.progress}%` }}
             />
@@ -254,7 +257,7 @@ export const InspectionsView: React.FC = () => {
     const abnormalCount = t.checklist.filter((c) => c.result === '异常').length;
 
     return (
-      <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -288,7 +291,7 @@ export const InspectionsView: React.FC = () => {
             <button
               type="button"
               onClick={() => openTaskDrawer(t)}
-              className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#2457B8] transition-colors line-clamp-1 focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px]"
+              className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#1A5FD0] transition-colors line-clamp-1 focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px]"
             >
               {t.title}
             </button>
@@ -310,14 +313,14 @@ export const InspectionsView: React.FC = () => {
                 <span className="text-[#828B9B]">检查项 {t.checklist.length} 项</span>
               )}
             </div>
-            <div className="h-1.5 w-full rounded-full bg-[#EBE8E1] overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-[#EBEFF5] overflow-hidden">
               <div
                 className={`h-full rounded-full ${
                   t.status === '已完成'
                     ? 'bg-[#1D7A5C]'
                     : t.status === '待整改'
                       ? 'bg-[#B97A16]'
-                      : 'bg-[#2457B8]'
+                      : 'bg-[#1A5FD0]'
                 }`}
                 style={{ width: `${t.progress}%` }}
               />
@@ -325,7 +328,7 @@ export const InspectionsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[12px] font-medium text-[#141F33] truncate">
               {getPersonnelName(t.assigneeId)}
@@ -351,12 +354,7 @@ export const InspectionsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="场务巡检管理"
-        meta={`计划 ${metrics.totalInspectionCount} · 完成率 ${metrics.inspectionCompletionRate}% · 待整改 ${metrics.pendingRectificationCount}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: statusFilter,
@@ -371,6 +369,19 @@ export const InspectionsView: React.FC = () => {
           ],
         }}
         search={{ value: search, onChange: setSearch, placeholder: '搜索任务编号、名称、路线或执行人...' }}
+        activeFilterCount={(assigneeFilter !== 'all' ? 1 : 0) + (zoneFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => { setAssigneeFilter('all'); setZoneFilter('all'); }}
+        resultCount={filtered.length}
+        filters={<>
+          <FilterField label="执行人">
+            <Select className="w-full" aria-label="按执行人筛选" placeholder="全部" value={assigneeFilter} onChange={setAssigneeFilter}
+              options={[{ value: 'all', label: '全部' }, ...state.personnel.map((p) => ({ value: p.id, label: p.name }))]} />
+          </FilterField>
+          <FilterField label="巡检区域">
+            <Select className="w-full" aria-label="按巡检区域筛选" placeholder="全部" value={zoneFilter} onChange={setZoneFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...state.zones.map((z) => ({ value: z.id, label: z.name }))]} />
+          </FilterField>
+        </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         actions={
@@ -562,7 +573,7 @@ export const InspectionsView: React.FC = () => {
                     }}
                   />
                 ) : (
-                  <div className="rounded-[7px] border border-[#E3E0D8] bg-[#FAF9F6] px-3 py-2 text-[12px] text-[#5A6578]">
+                  <div className="rounded-[7px] border border-[#E3E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] text-[#5A6578]">
                     本任务为徒步巡检方式执行，无配属巡检车辆
                   </div>
                 )}
@@ -575,7 +586,7 @@ export const InspectionsView: React.FC = () => {
                 {liveTask.checklist.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-[8px] border border-[#E3E0D8] p-3 flex items-center justify-between gap-3 bg-white"
+                    className="rounded-[10px] border border-[#E3E8F0] p-3 flex items-center justify-between gap-3 bg-white"
                   >
                     <div className="min-w-0">
                       <div className="font-medium text-[#141F33]">{item.label}</div>
@@ -595,7 +606,7 @@ export const InspectionsView: React.FC = () => {
                               ? r === '正常'
                                 ? 'bg-[#E7F2ED] text-[#1D7A5C] border-[#C4E0D3]'
                                 : 'bg-[#FBEBE8] text-[#C13A3A] border-[#F0C6C0]'
-                              : 'bg-white text-[#5A6578] border-[#E3E0D8] hover:bg-[#FAF9F6]'
+                              : 'bg-white text-[#5A6578] border-[#E3E8F0] hover:bg-[#F8FAFC]'
                           } disabled:opacity-60`}
                         >
                           {r}

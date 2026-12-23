@@ -71,10 +71,10 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
       {alert ? (
         <>
           {/* 1. 当前处理进度与下一步 */}
-          <section aria-label="处置进度" className="rounded-[8px] border border-[#E3E0D8] bg-white px-4 pb-3.5 pt-4">
+          <section aria-label="处置进度" className="rounded-[10px] border border-[#E3E8F0] bg-white px-4 pb-3.5 pt-4">
             <StatusFlow status={alert.status} />
-            <div className="mt-3 flex items-start gap-2 border-t border-[#EBE8E1] pt-3 text-[12.5px]">
-              <AppIcon name="flag" size={14} className="mt-0.5 text-[#2457B8]" />
+            <div className="mt-3 flex items-start gap-2 border-t border-[#EBEFF5] pt-3 text-[12.5px]">
+              <AppIcon name="flag" size={14} className="mt-0.5 text-[#1A5FD0]" />
               <div className="min-w-0 flex-1">
                 <span className="font-medium text-[#141F33]">下一步：</span>
                 <span className="text-[#5A6578]">{NEXT_STEP_HINT[alert.status]}</span>
@@ -87,9 +87,9 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
 
           {/* 2. 事件概述与影响 */}
           <DetailSection title="事件概述" icon="fileText">
-            <div className="space-y-2.5 rounded-[8px] border border-[#E3E0D8] bg-white px-4 py-3.5 text-[13px] leading-relaxed text-[#141F33]">
+            <div className="space-y-2.5 rounded-[10px] border border-[#E3E8F0] bg-white px-4 py-3.5 text-[13px] leading-relaxed text-[#141F33]">
               <p>{alert.description}</p>
-              <div className="flex items-start gap-2 rounded-[5px] bg-[#F3F2EE] px-2.5 py-2 text-[12.5px] text-[#5A6578]">
+              <div className="flex items-start gap-2 rounded-[5px] bg-[#F4F6FA] px-2.5 py-2 text-[12.5px] text-[#5A6578]">
                 <AppIcon name="target" size={14} className="mt-0.5" />
                 <span>
                   <span className="font-medium text-[#141F33]">影响范围：</span>
@@ -109,8 +109,8 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
               </span>
             }
           >
-            <div className="overflow-hidden rounded-[8px] border border-[#E3E0D8] bg-white">
-              <div className="flex items-center justify-between gap-3 border-b border-[#EBE8E1] px-4 py-3" style={{ boxShadow: `inset 3px 0 0 ${RISK_COLOR[alert.risk.level]}` }}>
+            <div className="overflow-hidden rounded-[10px] border border-[#E3E8F0] bg-white">
+              <div className="flex items-center justify-between gap-3 border-b border-[#EBEFF5] px-4 py-3" style={{ boxShadow: `inset 3px 0 0 ${RISK_COLOR[alert.risk.level]}` }}>
                 <div>
                   <div className="text-[11.5px] text-[#828B9B]">当前生效等级</div>
                   <div className="mt-0.5 flex items-center gap-2">
@@ -130,9 +130,9 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
                 ) : null}
               </div>
               <table className="w-full text-[12.5px]">
-                <tbody className="divide-y divide-[#EBE8E1]">
+                <tbody className="divide-y divide-[#EBEFF5]">
                   {alert.risk.factors.map((f) => (
-                    <tr key={f.key} className={f.level === null ? 'bg-[#FAF9F6]' : ''}>
+                    <tr key={f.key} className={f.level === null ? 'bg-[#F8FAFC]' : ''}>
                       <th scope="row" className="w-[112px] px-4 py-2 text-left align-top font-medium text-[#5A6578]">
                         {f.label}
                       </th>
@@ -195,9 +195,9 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
               {alert.evidence.map((ev) => (
                 <li
                   key={ev.id}
-                  className={`flex items-start gap-3 rounded-[8px] border px-3.5 py-2.5 ${ev.available ? 'border-[#E3E0D8] bg-white' : 'border-dashed border-[#D6D2C8] bg-[#FAF9F6]'}`}
+                  className={`flex items-start gap-3 rounded-[8px] border px-3.5 py-2.5 ${ev.available ? 'border-[#E3E8F0] bg-white' : 'border-dashed border-[#D5DCE8] bg-[#F8FAFC]'}`}
                 >
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border ${ev.available ? 'border-[#C9D9F1] bg-[#EAF0FA] text-[#2457B8]' : 'border-[#E3E0D8] bg-white text-[#B5B0A3]'}`}>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border ${ev.available ? 'border-[#C6DAF8] bg-[#EAF2FE] text-[#1A5FD0]' : 'border-[#E3E8F0] bg-white text-[#A9B4C6]'}`}>
                     <AppIcon name={EVIDENCE_ICON[ev.kind]} size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -218,13 +218,13 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
           {/* 7. 处置任务 */}
           <DetailSection title="处置任务" icon="taskList">
             {alert.tasks.length === 0 ? (
-              <div className="rounded-[8px] border border-dashed border-[#D6D2C8] bg-[#FAF9F6] px-4 py-5 text-center text-[12.5px] text-[#828B9B]">
+              <div className="rounded-[8px] border border-dashed border-[#D5DCE8] bg-[#F8FAFC] px-4 py-5 text-center text-[12.5px] text-[#828B9B]">
                 尚未派发处置任务
               </div>
             ) : (
               <ul className="space-y-2">
                 {[...alert.tasks].reverse().map((t) => (
-                  <li key={t.id} className="rounded-[8px] border border-[#E3E0D8] bg-white px-4 py-3 text-[12.5px]">
+                  <li key={t.id} className="rounded-[10px] border border-[#E3E8F0] bg-white px-4 py-3 text-[12.5px]">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-medium text-[#141F33]">
                         <AppIcon name="personnel" size={14} className="text-[#5A6578]" />
@@ -238,10 +238,10 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
                       {t.dueAt ? <> · 要求完成 {mono(t.dueAt)}</> : ' · 未设置时限'}
                     </div>
                     {t.resultNote ? (
-                      <div className="mt-2 rounded-[5px] bg-[#F3F2EE] px-2.5 py-2 text-[#5A6578]">
+                      <div className="mt-2 rounded-[5px] bg-[#F4F6FA] px-2.5 py-2 text-[#5A6578]">
                         <span className="font-medium text-[#141F33]">处置结果：</span>
                         {t.resultNote}
-                        {t.measures?.length ? <div className="mt-1 flex flex-wrap gap-1">{t.measures.map((m) => <span key={m} className="rounded-[4px] border border-[#E3E0D8] bg-white px-1.5 py-0.5 text-[11.5px]">{m}</span>)}</div> : null}
+                        {t.measures?.length ? <div className="mt-1 flex flex-wrap gap-1">{t.measures.map((m) => <span key={m} className="rounded-[4px] border border-[#E3E8F0] bg-white px-1.5 py-0.5 text-[11.5px]">{m}</span>)}</div> : null}
                         {t.attachments?.length ? (
                           <div className="mt-1 flex flex-wrap gap-2 text-[11.5px] text-[#828B9B]">
                             {t.attachments.map((f) => (
@@ -259,12 +259,12 @@ export const AlertDetailDrawer: React.FC<Props> = ({ alert, onClose, onAction })
 
           {/* 8. 处理记录 */}
           <DetailSection title="处理记录" icon="log" rightAction={<span className="text-[11.5px] text-[#828B9B]">只增不改 · 共 {alert.timeline.length} 条</span>}>
-            <ol className="relative space-y-0 border-l border-[#D6D2C8] pl-5">
+            <ol className="relative space-y-0 border-l border-[#D5DCE8] pl-5">
               {[...alert.timeline].reverse().map((tl, i) => (
                 <li key={tl.id} className="relative pb-4 last:pb-0">
                   <span
                     aria-hidden
-                    className={`absolute -left-[26px] top-1 grid h-[11px] w-[11px] place-items-center rounded-full border-2 bg-white ${i === 0 ? 'border-[#2457B8]' : 'border-[#C7C2B6]'}`}
+                    className={`absolute -left-[26px] top-1 grid h-[11px] w-[11px] place-items-center rounded-full border-2 bg-white ${i === 0 ? 'border-[#1A5FD0]' : 'border-[#BEC7D6]'}`}
                   />
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span className="text-[13px] font-medium text-[#141F33]">{tl.action}</span>

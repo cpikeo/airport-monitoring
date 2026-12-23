@@ -88,8 +88,8 @@ export const IconActionButton: React.FC<IconActionButtonProps> = ({
   const resolvedTip = tooltip ?? label ?? '';
 
   const toneCls: Record<IconButtonTone, string> = {
-    default: 'text-[#5A6578] hover:text-[#141F33] hover:bg-[#F3F2EE] active:bg-[#EAEEF3]',
-    primary: 'text-[#2457B8] hover:text-[#1B4698] hover:bg-[#EAF0FA] active:bg-[#D9E4F6]',
+    default: 'text-[#5A6578] hover:text-[#141F33] hover:bg-[#F4F6FA] active:bg-[#EAEEF3]',
+    primary: 'text-[#1A5FD0] hover:text-[#144EB0] hover:bg-[#EAF2FE] active:bg-[#D8E7FC]',
     danger: 'text-[#C13A3A] hover:text-[#A52F2F] hover:bg-[#FBEBE8] active:bg-[#F9DFDF]',
     success: 'text-[#1D7A5C] hover:text-[#1D6D57] hover:bg-[#E7F2ED] active:bg-[#DCF0E9]',
     warning: 'text-[#B97A16] hover:text-[#A47224] hover:bg-[#FAF1DF] active:bg-[#F5E6CD]',
@@ -101,7 +101,7 @@ export const IconActionButton: React.FC<IconActionButtonProps> = ({
         type="button"
         aria-label={label ?? resolvedTip}
         disabled={disabled}
-        className={`inline-flex items-center justify-center w-7 h-7 rounded-[6px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#2457B8] disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none ${toneCls[resolvedTone]} ${className}`}
+        className={`inline-flex items-center justify-center w-7 h-7 rounded-[6px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#1A5FD0] disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none ${toneCls[resolvedTone]} ${className}`}
         {...rest}
       >
         <AppIcon name={icon} size={size} />
@@ -145,7 +145,7 @@ export const SemanticIcon: React.FC<SemanticIconProps> = ({
       <span
         tabIndex={0}
         aria-label={label || tip}
-        className={`inline-flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#2457B8] ${
+        className={`inline-flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#1A5FD0] ${
           hasSurface ? `w-6 h-6 rounded-[6px] border ${surfaceClass}` : 'rounded-[4px]'
         } ${toneClass} ${className}`}
       >

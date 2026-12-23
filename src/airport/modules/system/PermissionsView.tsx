@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { AppIcon } from '../../design-system/icons';
 import { getBusinessModuleIcon } from '../../design-system/iconography';
 import { useAirportStore } from '../../stores/AirportStoreContext';
-import { PageHeader } from '../../components/common/PageHeader';
 import { ListToolbar } from '../../components/common/ListToolbar';
 import { DataTable, TableColumn } from '../../components/common/DataTable';
 import { StatusTag, SemanticTone } from '../../components/common/StatusTag';
@@ -89,7 +88,7 @@ export const PermissionsView: React.FC = () => {
                 ? 'text-[#8E5B0B]'
                 : perm.type === '数据权限'
                   ? 'text-[#3F6590]'
-                  : 'text-[#1B4698]'
+                  : 'text-[#144EB0]'
             }`}
           >
             {perm.type}
@@ -115,8 +114,8 @@ export const PermissionsView: React.FC = () => {
                   tabIndex={0}
                   role="img"
                   aria-label={`${role.name} ${granted ? '已授权' : '未授权'} ${perm.name}`}
-                  className={`inline-flex items-center justify-center w-6 h-6 rounded-full focus-visible:outline-2 focus-visible:outline-[#2457B8] ${
-                    granted ? 'bg-[#E7F2ED] text-[#1D7A5C]' : 'text-[#C7C2B6]'
+                  className={`inline-flex items-center justify-center w-6 h-6 rounded-full focus-visible:outline-2 focus-visible:outline-[#1A5FD0] ${
+                    granted ? 'bg-[#E7F2ED] text-[#1D7A5C]' : 'text-[#BEC7D6]'
                   }`}
                 >
                   {granted ? <AppIcon name="check" size={14} /> : '—'}
@@ -151,16 +150,11 @@ export const PermissionsView: React.FC = () => {
   }, [selectedPerm, state.roles]);
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="权限管理"
-        meta={`当前生效 ${effectivePermissions.size} / ${state.permissions.length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       {/* Current User Effective Summary */}
-      <div className="bg-white rounded-[8px] border border-[#E3E0D8] px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-[10px] border border-[#E3E8F0] px-4 py-3 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-[7px] bg-[#EAF0FA] text-[#2457B8] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-[7px] bg-[#EAF2FE] text-[#1A5FD0] flex items-center justify-center">
             <AppIcon name="permissionShield" size={16} />
           </div>
           <div>
@@ -175,7 +169,7 @@ export const PermissionsView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#5A6578] tabular-nums">
           {(['菜单权限', '页面权限', '操作权限', '数据权限'] as const).map((t, idx) => (
             <React.Fragment key={t}>
-              {idx > 0 ? <span className="text-[#D6D2C8]">·</span> : null}
+              {idx > 0 ? <span className="text-[#D5DCE8]">·</span> : null}
               <span>
                 {t}{' '}
                 <strong className="font-semibold text-[#141F33]">
@@ -257,7 +251,7 @@ export const PermissionsView: React.FC = () => {
               icon="roleKey"
             >
               {grantedRolesForSelected.length === 0 ? (
-                <div className="rounded-[8px] border border-[#E3E0D8] bg-[#FAF9F6] px-3.5 py-3 text-[12px] text-[#5A6578]">
+                <div className="rounded-[10px] border border-[#E3E8F0] bg-[#F8FAFC] px-3.5 py-3 text-[12px] text-[#5A6578]">
                   暂无角色勾选该权限项
                 </div>
               ) : (

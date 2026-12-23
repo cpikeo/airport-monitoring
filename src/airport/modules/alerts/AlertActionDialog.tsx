@@ -149,7 +149,7 @@ export const AlertActionDialog: React.FC<Props> = ({ alert, action, onClose, onD
       }
     >
       <form id="alert-action-form" onSubmit={submit} noValidate className="space-y-4">
-        <div className="flex items-center gap-2 rounded-[6px] border border-[#E3E0D8] bg-[#FAF9F6] px-3 py-2 text-[12.5px] text-[#5A6578]">
+        <div className="flex items-center gap-2 rounded-[6px] border border-[#E3E8F0] bg-[#F8FAFC] px-3 py-2 text-[12.5px] text-[#5A6578]">
           <StatusTag label={alert.status} tone={mapStatusToTone(alert.status)} />
           <AppIcon name="arrowRight" size={14} className="text-[#828B9B]" />
           <StatusTag label={def.to} tone={mapStatusToTone(def.to)} />
@@ -159,7 +159,7 @@ export const AlertActionDialog: React.FC<Props> = ({ alert, action, onClose, onD
         <p className="text-[12.5px] leading-relaxed text-[#5A6578]">{def.description}</p>
 
         {def.allowRiskAdjust ? (
-          <div className="space-y-3 rounded-[6px] border border-[#E3E0D8] p-3">
+          <div className="space-y-3 rounded-[6px] border border-[#E3E8F0] p-3">
             <FormField label="风险等级" hint={`系统建议：${alert.risk.autoLevel}风险（规则 ${alert.risk.ruleVersion}，待运行部门确认）。人工调整将留痕。`}>
               <Select id="alert-act-risk" options={RISK_OPTIONS} value={riskLevel} onChange={(v) => setRiskLevel(v as RiskLevel)} />
             </FormField>
@@ -207,7 +207,7 @@ export const AlertActionDialog: React.FC<Props> = ({ alert, action, onClose, onD
               type="datetime-local"
               value={dueAt}
               onChange={(e) => setDueAt(e.target.value)}
-              className="h-[34px] w-full rounded-[5px] border border-[#D6D2C8] bg-white px-3 text-[13px] tabular-nums text-[#141F33] transition-all hover:border-[#B8B3A5] focus:border-[#2457B8] focus:outline-none focus:ring-2 focus:ring-[#2457B8]/12"
+              className="h-[34px] w-full rounded-[5px] border border-[#D5DCE8] bg-white px-3 text-[13px] tabular-nums text-[#141F33] transition-all hover:border-[#A9B4C6] focus:border-[#1A5FD0] focus:outline-none focus:ring-2 focus:ring-[#1A5FD0]/12"
             />
           </FormField>
         ) : null}
@@ -246,7 +246,7 @@ export const AlertActionDialog: React.FC<Props> = ({ alert, action, onClose, onD
           </FormField>
         ) : null}
 
-        <div className="flex items-start gap-2 rounded-[6px] bg-[#EAF0FA]/70 px-3 py-2 text-[12px] leading-relaxed text-[#1B4698]">
+        <div className="flex items-start gap-2 rounded-[6px] bg-[#EAF2FE]/70 px-3 py-2 text-[12px] leading-relaxed text-[#144EB0]">
           <AppIcon name="info" size={14} className="mt-0.5" />
           {def.confirmText}操作将写入不可改写的处理记录。
         </div>

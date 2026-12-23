@@ -165,7 +165,7 @@ export function DataView<T>({
               <button
                 type="button"
                 aria-label="配置表格显示列"
-                className="h-7 px-2 rounded-[6px] border border-[#D6D2C8] bg-white text-[#5A6578] hover:text-[#141F33] hover:border-[#C7C2B6] inline-flex items-center gap-1 transition-colors"
+                className="h-[30px] px-2.5 rounded-[6px] border border-[#D5DCE8] bg-white text-[#5A6578] hover:text-[#141F33] hover:border-[#BEC7D6] inline-flex items-center gap-1 transition-colors"
               >
                 <AppIcon name="columns" size={14} />
                 <span className="hidden sm:inline">列配置</span>
@@ -177,15 +177,15 @@ export function DataView<T>({
               side="top"
               align="start"
               sideOffset={8}
-              className="z-[90] w-[210px] rounded-[8px] border border-[#E3E0D8] bg-white p-2 shadow-[0_8px_24px_-4px_rgba(16,24,40,0.14)]"
+              className="z-[90] w-[210px] rounded-[10px] border border-[#E3E8F0] bg-white p-2 shadow-[0_8px_24px_-4px_rgba(16,24,40,0.14)]"
             >
-              <div className="flex items-center justify-between px-2 py-1.5 border-b border-[#EBE8E1] mb-1">
+              <div className="flex items-center justify-between px-2 py-1.5 border-b border-[#EBEFF5] mb-1">
                 <span className="text-[12px] font-semibold text-[#141F33]">显示列设置</span>
                 {hiddenKeys.length > 0 ? (
                   <button
                     type="button"
                     onClick={() => setHiddenKeys([])}
-                    className="text-[11px] text-[#2457B8] hover:underline"
+                    className="text-[11px] text-[#1A5FD0] hover:underline"
                   >
                     恢复默认
                   </button>
@@ -197,12 +197,12 @@ export function DataView<T>({
                   return (
                     <label
                       key={col.key}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded-[5px] text-[12px] text-[#141F33] hover:bg-[#F3F2EE] cursor-pointer"
+                      className="flex items-center gap-2 px-2 py-1.5 rounded-[5px] text-[12px] text-[#141F33] hover:bg-[#F4F6FA] cursor-pointer"
                     >
                       <Checkbox.Root
                         checked={visible}
                         onCheckedChange={() => toggleColumnVisibility(col.key)}
-                        className="w-3.5 h-3.5 rounded-[3px] border border-[#C7C2B6] bg-white flex items-center justify-center data-[state=checked]:bg-[#2457B8] data-[state=checked]:border-[#2457B8] text-white shrink-0"
+                        className="w-3.5 h-3.5 rounded-[3px] border border-[#BEC7D6] bg-white flex items-center justify-center data-[state=checked]:bg-[#1A5FD0] data-[state=checked]:border-[#1A5FD0] text-white shrink-0"
                       >
                         <Checkbox.Indicator>
                           <AppIcon name="check" size={14} />
@@ -265,7 +265,7 @@ export function DataView<T>({
       <div
         ref={rootRef}
         data-dataview
-        className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E0D8] overflow-hidden min-h-0"
+        className="flex-1 flex flex-col bg-white rounded-[10px] border border-[#E3E8F0] overflow-hidden min-h-0"
       >
         <div className="flex-1 min-h-0 overflow-hidden">
           <LoadingTableSkeleton rows={6} cols={visibleColumns.length} />
@@ -289,7 +289,7 @@ export function DataView<T>({
       <div
         ref={rootRef}
         data-dataview
-        className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E0D8] overflow-hidden min-h-0"
+        className="flex-1 flex flex-col bg-white rounded-[10px] border border-[#E3E8F0] overflow-hidden min-h-0"
       >
         <div className="flex-1 flex items-center justify-center">
           <EmptyState
@@ -343,12 +343,12 @@ export function DataView<T>({
     <div
       ref={rootRef}
       data-dataview
-      className="flex-1 flex flex-col bg-white rounded-[8px] border border-[#E3E0D8] overflow-hidden min-h-0"
+      className="flex-1 flex flex-col bg-white rounded-[10px] border border-[#E3E8F0] overflow-hidden min-h-0"
     >
       {selectable && selectedKeys.length > 0 && batchActions ? (
-        <div className="flex items-center justify-between px-4 py-2.5 bg-[#EAF0FA] border-b border-[#C9D9F1] text-[13px] shrink-0">
+        <div className="flex items-center justify-between px-4 py-2.5 bg-[#EAF2FE] border-b border-[#C6DAF8] text-[13px] shrink-0">
           <span className="font-medium text-[#141F33]">
-            已选择 <span className="font-mono-data text-[#2457B8]">{selectedKeys.length}</span> 项
+            已选择 <span className="font-mono-data text-[#1A5FD0]">{selectedKeys.length}</span> 项
           </span>
           <div className="flex items-center gap-2">{batchActions}</div>
         </div>
@@ -357,14 +357,14 @@ export function DataView<T>({
       <div className="data-scroll flex-1 min-h-0 overflow-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="text-[12px] font-semibold text-[#5A6578]">
+            <tr className="text-[12px] font-medium text-[#5A6578]">
               {selectable ? (
                 <th className="w-10 pl-4 pr-0 py-0 h-[44px]">
                   <Checkbox.Root
                     checked={allPageSelected}
                     onCheckedChange={toggleAllPage}
                     aria-label="全选当前页"
-                    className="w-4 h-4 rounded-[4px] border border-[#C7C2B6] bg-white flex items-center justify-center data-[state=checked]:bg-[#2457B8] data-[state=checked]:border-[#2457B8] text-white"
+                    className="w-4 h-4 rounded-[4px] border border-[#BEC7D6] bg-white flex items-center justify-center data-[state=checked]:bg-[#1A5FD0] data-[state=checked]:border-[#1A5FD0] text-white"
                   >
                     <Checkbox.Indicator>
                       <AppIcon name="check" size={14} />
@@ -390,7 +390,7 @@ export function DataView<T>({
                         type="button"
                         onClick={() => toggleSort(col.key)}
                         className={`inline-flex items-center gap-1 hover:text-[#141F33] transition-colors ${
-                          sortState?.key === col.key ? 'text-[#2457B8]' : ''
+                          sortState?.key === col.key ? 'text-[#1A5FD0]' : ''
                         }`}
                       >
                         <span>{col.title}</span>
@@ -398,7 +398,7 @@ export function DataView<T>({
                           name="sort"
                           size={14}
                           className={
-                            sortState?.key === col.key ? 'text-[#2457B8]' : 'text-[#828B9B]'
+                            sortState?.key === col.key ? 'text-[#1A5FD0]' : 'text-[#828B9B]'
                           }
                         />
                       </button>
@@ -410,7 +410,7 @@ export function DataView<T>({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EBE8E1] text-[13px] text-[#141F33]">
+          <tbody className="divide-y divide-[#EBEFF5] text-[13px] text-[#141F33]">
             {pagedData.map((row) => {
               const id = rowKey(row);
               const isChecked = selectedKeys.includes(id);
@@ -419,8 +419,8 @@ export function DataView<T>({
                   key={id}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={`h-[52px] transition-colors duration-100 ${
-                    onRowClick ? 'cursor-pointer hover:bg-[#F5F8FD]' : 'hover:bg-[#FAF9F6]'
-                  } ${isChecked ? 'bg-[#EAF0FA]/60' : ''}`}
+                    onRowClick ? 'cursor-pointer hover:bg-[#F3F7FE]' : 'hover:bg-[#F8FAFC]'
+                  } ${isChecked ? 'bg-[#EAF2FE]/60' : ''}`}
                 >
                   {selectable ? (
                     <td className="w-10 pl-4 pr-0 py-[10px]" onClick={(e) => e.stopPropagation()}>
@@ -428,7 +428,7 @@ export function DataView<T>({
                         checked={isChecked}
                         onCheckedChange={() => toggleRow(id)}
                         aria-label={`选择行 ${id}`}
-                        className="w-4 h-4 rounded-[4px] border border-[#C7C2B6] bg-white flex items-center justify-center data-[state=checked]:bg-[#2457B8] data-[state=checked]:border-[#2457B8] text-white"
+                        className="w-4 h-4 rounded-[4px] border border-[#BEC7D6] bg-white flex items-center justify-center data-[state=checked]:bg-[#1A5FD0] data-[state=checked]:border-[#1A5FD0] text-white"
                       >
                         <Checkbox.Indicator>
                           <AppIcon name="check" size={14} />

@@ -12,18 +12,28 @@ interface StatusTagProps {
   className?: string;
 }
 
+/** 低饱和状态标签：极浅底色 + 中性偏深文字，无描边，降低整表的色彩噪音 */
 const TONE_CLASSES: Record<SemanticTone, string> = {
-  success: 'bg-[#E7F2ED] text-[#1D7A5C] border-[#C4E0D3]',
-  warning: 'bg-[#FAF1DF] text-[#8E5B0B] border-[#EBD3A3]',
-  danger: 'bg-[#FBEBE8] text-[#C13A3A] border-[#F0C6C0]',
-  info: 'bg-[#EBF0F6] text-[#3F6590] border-[#CFDCE9]',
-  primary: 'bg-[#EAF0FA] text-[#1B4698] border-[#C9D9F1]',
-  neutral: 'bg-[#F3F2EE] text-[#5A6578] border-[#E3E0D8]',
+  success: 'bg-[#EEF6F2] text-[#1D7A5C] border-transparent',
+  warning: 'bg-[#FBF4E6] text-[#8E5B0B] border-transparent',
+  danger: 'bg-[#FCEFED] text-[#B5413A] border-transparent',
+  info: 'bg-[#EEF3F8] text-[#3F6590] border-transparent',
+  primary: 'bg-[#EDF3FD] text-[#144EB0] border-transparent',
+  neutral: 'bg-[#F1F4F8] text-[#5A6578] border-transparent',
+};
+
+const DOT_TONES: Record<SemanticTone, string> = {
+  success: 'bg-[#3D9A79]',
+  warning: 'bg-[#C9902F]',
+  danger: 'bg-[#D0605A]',
+  info: 'bg-[#6A8FB5]',
+  primary: 'bg-[#1A5FD0]',
+  neutral: 'bg-[#A3ACBB]',
 };
 
 const CALM_ICON_TONES: Record<SemanticTone, string> = {
   success: 'text-[#1D7A5C]',
-  primary: 'text-[#2457B8]',
+  primary: 'text-[#1A5FD0]',
   warning: 'text-[#8E5B0B]',
   danger: 'text-[#C13A3A]',
   info: 'text-[#3F6590]',
@@ -39,31 +49,18 @@ const CALM_TEXT_TONES: Record<SemanticTone, string> = {
   neutral: 'text-[#5A6578]',
 };
 
-const DEFAULT_ICONS: Record<SemanticTone, AppIconName> = {
-  success: 'checkCircle',
-  warning: 'alertCircle',
-  danger: 'alertTriangle',
-  info: 'info',
-  primary: 'authShield',
-  neutral: 'clock',
-};
-
 export const StatusTag: React.FC<StatusTagProps> = ({
   label,
   tone = 'neutral',
-  icon,
   className = '',
-}) => {
-  const iconName = icon || DEFAULT_ICONS[tone];
-  return (
-    <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border text-[12px] font-medium leading-[18px] whitespace-nowrap shrink-0 ${TONE_CLASSES[tone]} ${className}`}
-    >
-      <AppIcon name={iconName} size={14} />
-      <span>{label}</span>
-    </span>
-  );
-};
+}) => (
+  <span
+    className={`inline-flex items-center gap-1.5 px-2 h-[22px] rounded-[6px] border text-[12px] font-medium leading-none whitespace-nowrap shrink-0 ${TONE_CLASSES[tone]} ${className}`}
+  >
+    <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_TONES[tone]}`} />
+    <span>{label}</span>
+  </span>
+);
 
 interface StatusIndicatorProps {
   meta: StatusPresentationMeta;
@@ -86,7 +83,7 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
       <span
         tabIndex={0}
         onClick={(e) => e.stopPropagation()}
-        className={`inline-flex items-center gap-1.5 text-[12px] font-medium leading-[18px] whitespace-nowrap shrink-0 rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#2457B8] ${CALM_TEXT_TONES[meta.tone]}`}
+        className={`inline-flex items-center gap-1.5 text-[12px] font-medium leading-[18px] whitespace-nowrap shrink-0 rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#1A5FD0] ${CALM_TEXT_TONES[meta.tone]}`}
       >
         <AppIcon name={meta.icon} size={14} className={CALM_ICON_TONES[meta.tone]} />
         <span>{displayLabel}</span>
@@ -95,7 +92,7 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
       <span
         tabIndex={0}
         onClick={(e) => e.stopPropagation()}
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border text-[12px] leading-[18px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#2457B8] ${
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border text-[12px] leading-[18px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1A5FD0] ${
           meta.emphasis === 'critical' ? 'font-semibold' : 'font-medium'
         } ${TONE_CLASSES[meta.tone]}`}
       >

@@ -8,9 +8,9 @@ import {
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -37,6 +37,8 @@ export const TerminalsView: React.FC = () => {
 
   const [viewMode, setViewMode] = useViewMode('terminals', 'list');
   const [search, setSearch] = useState('');
+  const [zoneFilter, setZoneFilter] = useState('all');
+  const [signalFilter, setSignalFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | OnlineStatus>('all');
   const [selectedTerminal, setSelectedTerminal] = useState<VehicleTerminal | null>(null);
   const [bindTarget, setBindTarget] = useState<VehicleTerminal | null>(null);
@@ -62,6 +64,8 @@ export const TerminalsView: React.FC = () => {
   const filtered = useMemo(() => {
     return state.terminals.filter((t) => {
       if (statusFilter !== 'all' && t.onlineStatus !== statusFilter) return false;
+      if (zoneFilter !== 'all' && t.zoneId !== zoneFilter) return false;
+      if (signalFilter !== 'all' && t.signalQuality !== signalFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${t.code} ${t.model} ${getVehicleLabel(t.vehicleId)} ${getZoneName(t.zoneId)}`.toLowerCase();
@@ -69,7 +73,7 @@ export const TerminalsView: React.FC = () => {
       }
       return true;
     });
-  }, [state.terminals, statusFilter, search, getVehicleLabel, getZoneName]);
+  }, [state.terminals, statusFilter, search, getVehicleLabel, getZoneName, zoneFilter, signalFilter]);
 
   const liveTerminal = selectedTerminal
     ? state.terminals.find((t) => t.id === selectedTerminal.id) || selectedTerminal
@@ -225,7 +229,7 @@ export const TerminalsView: React.FC = () => {
     );
 
     return (
-      <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -256,8 +260,8 @@ export const TerminalsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedTerminal(t)}
-              className={`text-left text-[14px] font-semibold transition-colors truncate focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px] ${
-                veh ? 'text-[#141F33] hover:text-[#2457B8]' : 'text-[#828B9B] hover:text-[#2457B8]'
+              className={`text-left text-[14px] font-semibold transition-colors truncate focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px] ${
+                veh ? 'text-[#141F33] hover:text-[#1A5FD0]' : 'text-[#828B9B] hover:text-[#1A5FD0]'
               }`}
             >
               {veh ? `${veh.plateNumber} · ${veh.vehicleType}` : '未绑定车辆'}
@@ -281,7 +285,7 @@ export const TerminalsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2">
           <span className="font-mono-data text-[11px] text-[#828B9B] truncate">
             心跳 {t.lastHeartbeatAt}
           </span>
@@ -323,12 +327,7 @@ export const TerminalsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="车载终端管理"
-        meta={`在线 ${state.terminals.filter((t) => t.onlineStatus === '在线').length} / ${state.terminals.length} · 异常 ${state.terminals.filter((t) => t.onlineStatus !== '在线').length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: statusFilter,
@@ -343,6 +342,19 @@ export const TerminalsView: React.FC = () => {
           ],
         }}
         search={{ value: search, onChange: setSearch, placeholder: '搜索终端编码、车牌号或区域...' }}
+        activeFilterCount={(zoneFilter !== 'all' ? 1 : 0) + (signalFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => { setZoneFilter('all'); setSignalFilter('all'); }}
+        resultCount={filtered.length}
+        filters={<>
+          <FilterField label="所在区域">
+            <Select className="w-full" aria-label="按所在区域筛选" placeholder="全部" value={zoneFilter} onChange={setZoneFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...state.zones.map((z) => ({ value: z.id, label: z.name }))]} />
+          </FilterField>
+          <FilterField label="信号质量">
+            <Select className="w-full" aria-label="按信号质量筛选" placeholder="全部" value={signalFilter} onChange={setSignalFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...['优', '良', '弱', '离线'].map((v) => ({ value: v, label: v }))]} />
+          </FilterField>
+        </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         actions={
@@ -467,7 +479,7 @@ export const TerminalsView: React.FC = () => {
                   }}
                 />
               ) : (
-                <div className="rounded-[7px] border border-[#E3E0D8] bg-[#FAF9F6] px-3 py-2.5 text-[12px] text-[#5A6578]">
+                <div className="rounded-[7px] border border-[#E3E8F0] bg-[#F8FAFC] px-3 py-2.5 text-[12px] text-[#5A6578]">
                   当前尚未绑定安装至任何保障车辆。
                 </div>
               )}
@@ -475,7 +487,7 @@ export const TerminalsView: React.FC = () => {
 
             <DetailSection title={`故障与异常日志 (${liveTerminal.faultLogs.length})`} icon="alerts">
               {liveTerminal.faultLogs.length === 0 ? (
-                <div className="rounded-[8px] border border-[#EBE8E1] bg-[#FAF9F6] p-4 text-center text-[#5A6578]">
+                <div className="rounded-[8px] border border-[#EBEFF5] bg-[#F8FAFC] p-4 text-center text-[#5A6578]">
                   运行正常，无故障记录
                 </div>
               ) : (
@@ -483,7 +495,7 @@ export const TerminalsView: React.FC = () => {
                   {liveTerminal.faultLogs.map((f) => (
                     <div
                       key={f.id}
-                      className="rounded-[8px] border border-[#E3E0D8] p-3 bg-[#FAF9F6]"
+                      className="rounded-[10px] border border-[#E3E8F0] p-3 bg-[#F8FAFC]"
                     >
                       <div className="flex justify-between items-center">
                         <StatusTag label={f.level} tone={mapStatusToTone(f.level)} />

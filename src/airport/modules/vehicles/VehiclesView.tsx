@@ -4,9 +4,9 @@ import { getOperationalStatusMeta, getVehicleTypeMeta } from '../../design-syste
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -35,6 +35,7 @@ export const VehiclesView: React.FC = () => {
 
   const [viewMode, setViewMode] = useViewMode('vehicles', 'list');
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [deptFilter, setDeptFilter] = useState('all');
   const [runTab, setRunTab] = useState<'all' | Vehicle['runStatus']>('all');
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
@@ -69,6 +70,7 @@ export const VehiclesView: React.FC = () => {
     return state.vehicles.filter((v) => {
       if (deptFilter !== 'all' && v.departmentId !== deptFilter) return false;
       if (runTab !== 'all' && v.runStatus !== runTab) return false;
+      if (typeFilter !== 'all' && v.vehicleType !== typeFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${v.plateNumber} ${v.vehicleCode} ${v.vehicleType} ${v.driverName}`.toLowerCase();
@@ -76,7 +78,7 @@ export const VehiclesView: React.FC = () => {
       }
       return true;
     });
-  }, [state.vehicles, deptFilter, runTab, search]);
+  }, [state.vehicles, deptFilter, runTab, search, typeFilter]);
 
   const openCreate = () => {
     setEditingId(undefined);
@@ -171,7 +173,7 @@ export const VehiclesView: React.FC = () => {
       render: (v) => (
         <span
           className={`inline-flex items-center gap-1.5 font-mono-data text-[12px] ${
-            v.terminalId ? 'text-[#2457B8]' : 'text-[#828B9B]'
+            v.terminalId ? 'text-[#1A5FD0]' : 'text-[#828B9B]'
           }`}
         >
           <AppIcon name="terminalTower" size={14} />
@@ -244,7 +246,7 @@ export const VehiclesView: React.FC = () => {
     const authCount = getActiveAuthCount(v.id);
 
     return (
-      <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -260,7 +262,7 @@ export const VehiclesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedVehicle(v)}
-                  className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#2457B8] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px]"
+                  className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#1A5FD0] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px]"
                 >
                   {v.plateNumber}
                 </button>
@@ -282,7 +284,7 @@ export const VehiclesView: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 font-mono-data text-[12px] ${
-                  v.terminalId ? 'text-[#2457B8]' : 'text-[#828B9B]'
+                  v.terminalId ? 'text-[#1A5FD0]' : 'text-[#828B9B]'
                 }`}
               >
                 <AppIcon name="terminalTower" size={14} />
@@ -299,7 +301,7 @@ export const VehiclesView: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2">
           <span
             className={`font-mono-data text-[11px] ${
               getCredentialValidity(v.inspectionValidUntil) === 'expired' ? 'text-[#C13A3A] font-medium' : 'text-[#828B9B]'
@@ -335,12 +337,7 @@ export const VehiclesView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="车辆管理"
-        meta={`在编 ${state.vehicles.length} 辆 · 绑定终端 ${state.vehicles.filter((v) => v.terminalId).length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: runTab,
@@ -355,21 +352,18 @@ export const VehiclesView: React.FC = () => {
           ],
         }}
         search={{ value: search, onChange: setSearch, placeholder: '搜索车牌号、编号、车型或驾驶员...' }}
-        activeFilterCount={deptFilter !== 'all' ? 1 : 0}
-        onResetFilters={() => setDeptFilter('all')}
+        activeFilterCount={(deptFilter !== 'all' ? 1 : 0) + (typeFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => { setDeptFilter('all'); setTypeFilter('all'); }}
+        resultCount={filtered.length}
         filters={<>
-          <SelectInput
-            aria-label="按所属部门筛选"
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-          >
-            <option value="all">全部所属部门</option>
-            {state.departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </SelectInput>
+          <FilterField label="所属部门">
+            <Select className="w-full" aria-label="按所属部门筛选" placeholder="全部" value={deptFilter} onChange={setDeptFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...state.departments.map((d) => ({ value: d.id, label: d.name }))]} />
+          </FilterField>
+          <FilterField label="车辆类型">
+            <Select className="w-full" aria-label="按车辆类型筛选" placeholder="全部" value={typeFilter} onChange={setTypeFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...['场务巡道车', '消防救援车', '驱鸟作业车', '灯光维护车', '旅客摆渡车', '机务保障车'].map((v) => ({ value: v, label: v }))]} />
+          </FilterField>
         </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
@@ -491,7 +485,7 @@ export const VehiclesView: React.FC = () => {
                     }}
                   />
                 ) : (
-                  <div className="rounded-[7px] border border-[#E3E0D8] bg-[#FAF9F6] px-3 py-2 text-[12px] text-[#5A6578]">
+                  <div className="rounded-[7px] border border-[#E3E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] text-[#5A6578]">
                     暂未安装绑定 5G-A 车载定位终端
                   </div>
                 )}
@@ -503,7 +497,7 @@ export const VehiclesView: React.FC = () => {
               icon="authShield"
             >
               {getActiveAuthSchemes(liveVehicle.id).length === 0 ? (
-                <div className="rounded-[8px] border border-[#EBE8E1] bg-[#FAF9F6] p-3 text-[#5A6578]">
+                <div className="rounded-[8px] border border-[#EBEFF5] bg-[#F8FAFC] p-3 text-[#5A6578]">
                   当前暂无生效授权方案
                 </div>
               ) : (
@@ -529,7 +523,7 @@ export const VehiclesView: React.FC = () => {
               icon="runwayPlane"
             >
               {vehicleAccessHistory.length === 0 ? (
-                <div className="rounded-[8px] border border-[#EBE8E1] bg-[#FAF9F6] p-4 text-center text-[#5A6578]">
+                <div className="rounded-[8px] border border-[#EBEFF5] bg-[#F8FAFC] p-4 text-center text-[#5A6578]">
                   暂无跑道进出记录
                 </div>
               ) : (
@@ -542,7 +536,7 @@ export const VehiclesView: React.FC = () => {
                         setSelectedVehicle(null);
                         jumpToEntity('runway-access', acc.id);
                       }}
-                      className="w-full text-left rounded-[8px] border border-[#E3E0D8] hover:border-[#B9CCF0] hover:bg-[#F5F8FD] p-3 flex items-center justify-between gap-3 transition-colors"
+                      className="w-full text-left rounded-[10px] border border-[#E3E8F0] hover:border-[#B9CCF0] hover:bg-[#F3F7FE] p-3 flex items-center justify-between gap-3 transition-colors"
                     >
                       <div className="min-w-0">
                         <div className="font-medium text-[#141F33]">

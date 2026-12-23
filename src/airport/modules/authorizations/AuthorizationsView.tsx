@@ -5,9 +5,9 @@ import { getAuthTargetTypeMeta, getOperationalStatusMeta } from '../../design-sy
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -34,6 +34,8 @@ export const AuthorizationsView: React.FC = () => {
 
   const [viewMode, setViewMode] = useViewMode('authorizations', 'list');
   const [search, setSearch] = useState('');
+  const [targetFilter, setTargetFilter] = useState('all');
+  const [zoneFilter, setZoneFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | AuthStatus>('all');
   const [selectedScheme, setSelectedScheme] = useState<AuthorizationScheme | null>(null);
   const [approvalRemark, setApprovalRemark] = useState('');
@@ -72,6 +74,8 @@ export const AuthorizationsView: React.FC = () => {
   const filtered = useMemo(() => {
     return state.authorizations.filter((s) => {
       if (statusFilter !== 'all' && s.status !== statusFilter) return false;
+      if (targetFilter !== 'all' && s.targetType !== targetFilter) return false;
+      if (zoneFilter !== 'all' && !s.zoneIds.includes(zoneFilter)) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${s.code} ${s.name} ${s.applicantName} ${s.reason}`.toLowerCase();
@@ -79,7 +83,7 @@ export const AuthorizationsView: React.FC = () => {
       }
       return true;
     });
-  }, [state.authorizations, statusFilter, search]);
+  }, [state.authorizations, statusFilter, search, targetFilter, zoneFilter]);
 
   const liveScheme = selectedScheme
     ? state.authorizations.find((s) => s.id === selectedScheme.id) || selectedScheme
@@ -217,7 +221,7 @@ export const AuthorizationsView: React.FC = () => {
   const renderSchemeCard = (s: AuthorizationScheme) => {
     const targetMeta = getAuthTargetTypeMeta(s.targetType);
     return (
-      <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -240,7 +244,7 @@ export const AuthorizationsView: React.FC = () => {
             <button
               type="button"
               onClick={() => openSchemeDrawer(s)}
-              className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#2457B8] transition-colors line-clamp-1 focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px]"
+              className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#1A5FD0] transition-colors line-clamp-1 focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px]"
             >
               {s.name}
             </button>
@@ -266,7 +270,7 @@ export const AuthorizationsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2">
           <span className="text-[12px] text-[#5A6578] truncate">申请人：{s.applicantName}</span>
           <IconActionButton
             icon={s.status === '待审批' ? 'authShield' : 'view'}
@@ -281,12 +285,7 @@ export const AuthorizationsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="授权方案管理"
-        meta={`已授权 ${state.authorizations.filter((a) => a.status === '已授权').length} · 待审批 ${state.authorizations.filter((a) => a.status === '待审批').length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: statusFilter,
@@ -301,6 +300,19 @@ export const AuthorizationsView: React.FC = () => {
           ],
         }}
         search={{ value: search, onChange: setSearch, placeholder: '搜索方案编号、名称、申请人...' }}
+        activeFilterCount={(targetFilter !== 'all' ? 1 : 0) + (zoneFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => { setTargetFilter('all'); setZoneFilter('all'); }}
+        resultCount={filtered.length}
+        filters={<>
+          <FilterField label="授权对象">
+            <Select className="w-full" aria-label="按授权对象筛选" placeholder="全部" value={targetFilter} onChange={setTargetFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...['人员', '车辆', '混合'].map((v) => ({ value: v, label: v }))]} />
+          </FilterField>
+          <FilterField label="管控区域">
+            <Select className="w-full" aria-label="按管控区域筛选" placeholder="全部" value={zoneFilter} onChange={setZoneFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...state.zones.map((z) => ({ value: z.id, label: z.name }))]} />
+          </FilterField>
+        </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         actions={
@@ -457,7 +469,7 @@ export const AuthorizationsView: React.FC = () => {
                   />
                 ))}
                 {liveScheme.personnelIds.length === 0 && liveScheme.vehicleIds.length === 0 ? (
-                  <div className="rounded-[7px] border border-[#E3E0D8] bg-[#FAF9F6] px-3 py-2 text-[12px] text-[#5A6578]">
+                  <div className="rounded-[7px] border border-[#E3E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] text-[#5A6578]">
                     暂未绑定具体人员或车辆
                   </div>
                 ) : null}
@@ -481,7 +493,7 @@ export const AuthorizationsView: React.FC = () => {
                 {liveScheme.auditTrail.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-[8px] border border-[#EBE8E1] px-3.5 py-2.5 bg-[#FAF9F6]"
+                    className="rounded-[8px] border border-[#EBEFF5] px-3.5 py-2.5 bg-[#F8FAFC]"
                   >
                     <div className="flex justify-between">
                       <span className="font-medium text-[#141F33]">{item.action}</span>
@@ -551,14 +563,14 @@ export const AuthorizationsView: React.FC = () => {
                     key={z.id}
                     className={`flex items-center gap-2 rounded-[6px] border px-2.5 py-2 text-[12px] cursor-pointer ${
                       checked
-                        ? 'border-[#2457B8] bg-[#EAF0FA] text-[#141F33]'
-                        : 'border-[#E3E0D8] bg-white text-[#5A6578]'
+                        ? 'border-[#1A5FD0] bg-[#EAF2FE] text-[#141F33]'
+                        : 'border-[#E3E8F0] bg-white text-[#5A6578]'
                     }`}
                   >
                     <Checkbox.Root
                       checked={checked}
                       onCheckedChange={() => toggleArr(zoneIds, z.id, setZoneIds)}
-                      className="w-4 h-4 rounded-[4px] border border-[#C7C2B6] bg-white flex items-center justify-center data-[state=checked]:bg-[#2457B8] data-[state=checked]:border-[#2457B8] text-white shrink-0"
+                      className="w-4 h-4 rounded-[4px] border border-[#BEC7D6] bg-white flex items-center justify-center data-[state=checked]:bg-[#1A5FD0] data-[state=checked]:border-[#1A5FD0] text-white shrink-0"
                     >
                       <Checkbox.Indicator>
                         <AppIcon name="check" size={14} />
@@ -599,13 +611,13 @@ export const AuthorizationsView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <FormField label="授权人员（可多选）">
-              <div className="max-h-[130px] overflow-y-auto rounded-[6px] border border-[#E3E0D8] p-2 space-y-1">
+              <div className="max-h-[130px] overflow-y-auto rounded-[6px] border border-[#E3E8F0] p-2 space-y-1">
                 {state.personnel.map((p) => (
                   <label key={p.id} className="flex items-center gap-2 text-[12px] py-1 cursor-pointer">
                     <Checkbox.Root
                       checked={personnelIds.includes(p.id)}
                       onCheckedChange={() => toggleArr(personnelIds, p.id, setPersonnelIds)}
-                      className="w-4 h-4 rounded-[4px] border border-[#C7C2B6] bg-white flex items-center justify-center data-[state=checked]:bg-[#2457B8] data-[state=checked]:border-[#2457B8] text-white"
+                      className="w-4 h-4 rounded-[4px] border border-[#BEC7D6] bg-white flex items-center justify-center data-[state=checked]:bg-[#1A5FD0] data-[state=checked]:border-[#1A5FD0] text-white"
                     >
                       <Checkbox.Indicator>
                         <AppIcon name="check" size={14} />
@@ -620,13 +632,13 @@ export const AuthorizationsView: React.FC = () => {
             </FormField>
 
             <FormField label="授权车辆（可多选）">
-              <div className="max-h-[130px] overflow-y-auto rounded-[6px] border border-[#E3E0D8] p-2 space-y-1">
+              <div className="max-h-[130px] overflow-y-auto rounded-[6px] border border-[#E3E8F0] p-2 space-y-1">
                 {state.vehicles.map((v) => (
                   <label key={v.id} className="flex items-center gap-2 text-[12px] py-1 cursor-pointer">
                     <Checkbox.Root
                       checked={vehicleIds.includes(v.id)}
                       onCheckedChange={() => toggleArr(vehicleIds, v.id, setVehicleIds)}
-                      className="w-4 h-4 rounded-[4px] border border-[#C7C2B6] bg-white flex items-center justify-center data-[state=checked]:bg-[#2457B8] data-[state=checked]:border-[#2457B8] text-white"
+                      className="w-4 h-4 rounded-[4px] border border-[#BEC7D6] bg-white flex items-center justify-center data-[state=checked]:bg-[#1A5FD0] data-[state=checked]:border-[#1A5FD0] text-white"
                     >
                       <Checkbox.Indicator>
                         <AppIcon name="check" size={14} />

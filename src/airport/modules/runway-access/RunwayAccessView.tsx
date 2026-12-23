@@ -10,9 +10,9 @@ import {
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -358,7 +358,7 @@ export const RunwayAccessView: React.FC = () => {
     const deviceCode = r.targetType === 'personnel' ? getBadgeCode(r.deviceId) : getTerminalCode(r.deviceId);
 
     return (
-      <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -423,7 +423,7 @@ export const RunwayAccessView: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedRecord(r)}
-              className="text-left text-[15px] font-semibold text-[#141F33] hover:text-[#2457B8] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px]"
+              className="text-left text-[15px] font-semibold text-[#141F33] hover:text-[#1A5FD0] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px]"
             >
               {targetName}
             </button>
@@ -453,7 +453,7 @@ export const RunwayAccessView: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2 flex-wrap">
+        <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-[#828B9B]">校验</span>
             <StatusIndicator meta={getAccessValidationMeta(r.validationResult)} />
@@ -468,12 +468,7 @@ export const RunwayAccessView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="跑道进出管理"
-        meta={`在场 ${counts.active} · 待审批 ${counts.pending} · 异常 ${counts.anomaly}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: tab,
@@ -491,28 +486,34 @@ export const RunwayAccessView: React.FC = () => {
           setZoneFilter('all');
           setTypeFilter('all');
         }}
+        resultCount={filtered.length}
         filters={<>
-          <SelectInput
-            aria-label="按管控区域筛选"
-            value={zoneFilter}
-            onChange={(e) => setZoneFilter(e.target.value)}
-          >
-            <option value="all">全部管控区域</option>
-            {state.zones.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name}
-              </option>
-            ))}
-          </SelectInput>
-          <SelectInput
-            aria-label="按对象类型筛选"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as 'all' | 'personnel' | 'vehicle')}
-          >
-            <option value="all">人员与车辆</option>
-            <option value="personnel">仅人员</option>
-            <option value="vehicle">仅车辆</option>
-          </SelectInput>
+          <FilterField label="管控区域">
+            <Select
+              className="w-full"
+              aria-label="按管控区域筛选"
+              placeholder="全部"
+              searchable={false}
+              value={zoneFilter}
+              onChange={setZoneFilter}
+              options={[{ value: 'all', label: '全部' }, ...state.zones.map((z) => ({ value: z.id, label: z.name }))]}
+            />
+          </FilterField>
+          <FilterField label="对象类型">
+            <Select
+              className="w-full"
+              aria-label="按对象类型筛选"
+              placeholder="全部"
+              searchable={false}
+              value={typeFilter}
+              onChange={(v) => setTypeFilter(v as 'all' | 'personnel' | 'vehicle')}
+              options={[
+                { value: 'all', label: '全部' },
+                { value: 'personnel', label: '仅人员' },
+                { value: 'vehicle', label: '仅车辆' },
+              ]}
+            />
+          </FilterField>
         </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
@@ -695,7 +696,7 @@ export const RunwayAccessView: React.FC = () => {
                       }}
                     />
                   ) : (
-                    <div className="rounded-[7px] border border-[#E3E0D8] bg-[#FAF9F6] px-3 py-2 text-[12px] text-[#5A6578]">
+                    <div className="rounded-[7px] border border-[#E3E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] text-[#5A6578]">
                       无有效匹配授权方案（{liveSelectedRecord.validationResult}）
                     </div>
                   );

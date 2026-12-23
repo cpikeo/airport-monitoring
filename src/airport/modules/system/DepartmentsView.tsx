@@ -3,7 +3,6 @@ import { AppIcon } from '../../design-system/icons';
 import { getOperationalStatusMeta, getPersonTypeMeta } from '../../design-system/iconography';
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
 import { PanelToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { DataTable, TableColumn } from '../../components/common/DataTable';
@@ -118,15 +117,15 @@ export const DepartmentsView: React.FC = () => {
                 style={{ paddingLeft: `${12 + level * 18}px` }}
                 className={`w-full text-left pr-3 py-2 rounded-[7px] text-[13px] flex items-center justify-between gap-2 transition-colors ${
                   isSelected
-                    ? 'bg-[#EAF0FA] text-[#2457B8] font-semibold'
-                    : 'text-[#141F33] hover:bg-[#F3F2EE]'
+                    ? 'bg-[#EAF2FE] text-[#1A5FD0] font-semibold'
+                    : 'text-[#141F33] hover:bg-[#F4F6FA]'
                 }`}
               >
                 <span className="flex items-center gap-2 min-w-0">
                   <AppIcon
                     name={dept.parentId === null ? 'orgNetwork' : 'department'}
                     size={16}
-                    className={isSelected ? 'text-[#2457B8]' : 'text-[#5A6578]'}
+                    className={isSelected ? 'text-[#1A5FD0]' : 'text-[#5A6578]'}
                   />
                   <span className="truncate">{dept.name}</span>
                 </span>
@@ -181,7 +180,7 @@ export const DepartmentsView: React.FC = () => {
     {
       key: 'badge',
       title: '关联工牌',
-      render: (p) => <span className="font-mono-data text-[12px] text-[#2457B8]">{getBadgeCode(p.badgeId)}</span>,
+      render: (p) => <span className="font-mono-data text-[12px] text-[#1A5FD0]">{getBadgeCode(p.badgeId)}</span>,
     },
     {
       key: 'status',
@@ -195,15 +194,10 @@ export const DepartmentsView: React.FC = () => {
     : false;
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="部门管理"
-        meta={`部门 ${state.departments.length} 个 · 在册人员 ${state.personnel.length} 人`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Left Org Tree */}
-        <div className="lg:col-span-4 bg-white rounded-[8px] border border-[#E3E0D8] self-start overflow-hidden">
+        <div className="lg:col-span-4 bg-white rounded-[10px] border border-[#E3E8F0] self-start overflow-hidden">
           <PanelToolbar
             title="组织架构"
             count={state.departments.length}
@@ -224,8 +218,8 @@ export const DepartmentsView: React.FC = () => {
         {/* Right Department Profile + Member Roster */}
         <div className="lg:col-span-8 flex flex-col gap-4">
           {selectedDept ? (
-            <div className="bg-white rounded-[8px] border border-[#E3E0D8] p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EBE8E1]">
+            <div className="bg-white rounded-[10px] border border-[#E3E8F0] p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EBEFF5]">
                 <div>
                   <div className="flex items-center gap-2.5">
                     <h2 className="text-[16px] font-semibold text-[#141F33]">

@@ -46,11 +46,11 @@ export const AirportSchematicMap: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col rounded-[8px] border border-[#E3E0D8] bg-[#ECEFF2] overflow-hidden">
+    <div className="relative flex-1 min-h-0 flex flex-col rounded-[10px] border border-[#E3E8F0] bg-[#ECEFF2] overflow-hidden">
       {/* Explicit Schematic Disclosure Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-1.5 shrink-0 bg-white/90 border-b border-[#E3E0D8] text-[12px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-1.5 shrink-0 bg-white/90 border-b border-[#E3E8F0] text-[12px]">
         <div className="flex items-center gap-2 text-[#141F33] font-medium">
-          <AppIcon name="runwayRadar" size={14} className="text-[#2457B8]" />
+          <AppIcon name="runwayRadar" size={14} className="text-[#1A5FD0]" />
           <span>{SCHEMATIC_NOTICE_TEXT}</span>
         </div>
         <div className="flex items-center gap-3 text-[11px] text-[#5A6578]">
@@ -64,7 +64,7 @@ export const AirportSchematicMap: React.FC = () => {
             <span className="w-2.5 h-2.5 rounded-full bg-[#C13A3A] inline-block" /> 告警
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#2457B8] inline-block" /> 5G-A 基站
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#1A5FD0] inline-block" /> 5G-A 基站
           </span>
         </div>
       </div>
@@ -178,7 +178,7 @@ export const AirportSchematicMap: React.FC = () => {
                   height={h}
                   rx="6"
                   fill={fillColor}
-                  stroke={active ? '#2457B8' : strokeColor}
+                  stroke={active ? '#1A5FD0' : strokeColor}
                   strokeWidth={active ? 2.5 : 1.5}
                   strokeDasharray={sev === '正常' ? '5 4' : undefined}
                 />
@@ -234,7 +234,7 @@ export const AirportSchematicMap: React.FC = () => {
                 width="18"
                 height="18"
                 rx="4"
-                fill="#2457B8"
+                fill="#1A5FD0"
                 stroke="#FFFFFF"
                 strokeWidth="2"
               />
@@ -304,7 +304,7 @@ export const AirportSchematicMap: React.FC = () => {
             const hasWarn = state.alerts.some(
               (a) => a.ground?.deviceId === trm.id && !isAlertClosed(a.status)
             );
-            const color = hasWarn ? '#B97A16' : '#2457B8';
+            const color = hasWarn ? '#B97A16' : '#1A5FD0';
 
             return (
               <g
@@ -350,7 +350,7 @@ export const AirportSchematicMap: React.FC = () => {
 
         {/* Selected Entity Inspection Floating Card */}
         {selectedPin ? (
-          <div className="absolute bottom-3 left-3 z-10 w-[310px] max-w-[calc(100%-24px)] rounded-[8px] border border-[#E3E0D8] bg-white p-3 shadow-[0_8px_24px_-4px_rgba(16,24,40,0.14)]">
+          <div className="absolute bottom-3 left-3 z-10 w-[310px] max-w-[calc(100%-24px)] rounded-[10px] border border-[#E3E8F0] bg-white p-3 shadow-[0_8px_24px_-4px_rgba(16,24,40,0.14)]">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -368,12 +368,12 @@ export const AirportSchematicMap: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedPin(null)}
                 aria-label="关闭目标定位卡"
-                className="p-1 rounded text-[#828B9B] hover:bg-[#F3F2EE]"
+                className="p-1 rounded text-[#828B9B] hover:bg-[#F4F6FA]"
               >
                 <AppIcon name="close" size={14} />
               </button>
             </div>
-            <div className="mt-2.5 pt-2 border-t border-[#EBE8E1] flex justify-end">
+            <div className="mt-2.5 pt-2 border-t border-[#EBEFF5] flex justify-end">
               <button
                 type="button"
                 onClick={() => {
@@ -385,7 +385,7 @@ export const AirportSchematicMap: React.FC = () => {
                     setActiveRoute('runway-access');
                   }
                 }}
-                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#2457B8] hover:underline"
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#1A5FD0] hover:underline"
               >
                 <span>前往关联台账详情</span>
                 <AppIcon name="arrowRight" size={14} />

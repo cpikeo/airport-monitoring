@@ -2,9 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AppIcon } from '../../design-system/icons';
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -28,7 +27,7 @@ import {
 import type { AlertActionKey, AlertCategory, AlertEvent, AlertStatus, RiskLevel } from '../../types/domain';
 import { AlertDetailDrawer } from './AlertDetailDrawer';
 import { AlertActionDialog } from './AlertActionDialog';
-import { CategoryIcon, DemoNotice, DomainChip, RISK_COLOR, RiskBadge } from './alertUi';
+import { CategoryIcon, DomainChip, RISK_COLOR, RiskBadge } from './alertUi';
 
 type Tab = 'all' | 'ground' | 'airspace' | 'analytics';
 
@@ -207,7 +206,7 @@ export const AlertsView: React.FC = () => {
       a.assigneeId ? (
         <span className="whitespace-nowrap text-[13px] text-[#141F33]">{getPersonnelName(a.assigneeId)}</span>
       ) : (
-        <span className="text-[12px] text-[#B5B0A3]">{isAlertClosed(a.status) ? '—' : '未指派'}</span>
+        <span className="text-[12px] text-[#A9B4C6]">{isAlertClosed(a.status) ? '—' : '未指派'}</span>
       ),
   };
   const actionCol: TableColumn<AlertEvent> = {
@@ -326,9 +325,9 @@ export const AlertsView: React.FC = () => {
     <button
       type="button"
       onClick={() => setDrawerId(a.id)}
-      className="relative flex w-full flex-col gap-2 overflow-hidden rounded-[8px] border border-[#E3E0D8] bg-white p-4 pl-5 text-left transition-colors hover:border-[#B9CCF0] hover:bg-[#FAFBFE] focus-visible:outline-2 focus-visible:outline-[#2457B8]"
+      className="relative flex w-full flex-col gap-2 overflow-hidden rounded-[10px] border border-[#E3E8F0] bg-white p-4 pl-5 text-left transition-colors hover:border-[#B9CCF0] hover:bg-[#FAFBFE] focus-visible:outline-2 focus-visible:outline-[#1A5FD0]"
     >
-      <span aria-hidden className="absolute bottom-0 left-0 top-0 w-[3px]" style={{ background: isAlertClosed(a.status) ? '#D6D2C8' : RISK_COLOR[a.risk.level] }} />
+      <span aria-hidden className="absolute bottom-0 left-0 top-0 w-[3px]" style={{ background: isAlertClosed(a.status) ? '#D5DCE8' : RISK_COLOR[a.risk.level] }} />
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2">
           <CategoryIcon category={a.category} size="sm" />
@@ -351,20 +350,8 @@ export const AlertsView: React.FC = () => {
     </button>
   );
 
-  const openCount = state.alerts.filter((a) => !isAlertClosed(a.status)).length;
-
   return (
-    <div className="flex flex-1 flex-col gap-3.5">
-      <PageHeader
-        title="告警管理"
-        meta={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            共 {state.alerts.length} 条 · 未闭环 {openCount} 条
-            <DemoNotice />
-          </span>
-        }
-      />
-
+    <div className="flex flex-1 flex-col gap-3">
       <ListToolbar
         tabs={{
           value: tab,
@@ -381,18 +368,20 @@ export const AlertsView: React.FC = () => {
         filters={
           tab !== 'analytics' ? (
             <>
-              <Select multiple className="w-[168px]" aria-label="按事件类型筛选" placeholder="事件类型" leadingIcon="layers" options={typeOptions} value={types} onChange={setTypes} panelMinWidth={300} searchable={false} />
-              <Select multiple className="w-[132px]" aria-label="按风险等级筛选" placeholder="风险等级" options={riskOptions} value={risks} onChange={setRisks} searchable={false} />
-              <Select multiple className="w-[132px]" aria-label="按处置状态筛选" placeholder="处置状态" options={statusOptions} value={statuses} onChange={setStatuses} searchable={false} panelMinWidth={220} />
-              <Select multiple className="w-[148px]" aria-label="按区域筛选" placeholder="发生区域" options={zoneOptions} value={zoneIds} onChange={setZoneIds} searchable={false} />
-              <Select multiple className="w-[148px]" aria-label="按来源筛选" placeholder="告警来源" options={sourceOptions} value={sources} onChange={setSources} searchable={false} panelMinWidth={280} />
-              <div className="inline-flex items-center gap-2">
-                <DateInput aria-label="起始日期" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className="w-[150px]" />
-                <span className="text-[#828B9B]">至</span>
-                <DateInput aria-label="截止日期" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className="w-[150px]" />
-              </div>
-              <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[13px] text-[#5A6578]">
-                <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="h-4 w-4 rounded-[4px] accent-[#2457B8]" />
+              <FilterField label="事件类型"><Select multiple className="w-full" aria-label="按事件类型筛选" placeholder="全部" options={typeOptions} value={types} onChange={setTypes} panelMinWidth={300} searchable={false} /></FilterField>
+              <FilterField label="风险等级"><Select multiple className="w-full" aria-label="按风险等级筛选" placeholder="全部" options={riskOptions} value={risks} onChange={setRisks} searchable={false} /></FilterField>
+              <FilterField label="处置状态"><Select multiple className="w-full" aria-label="按处置状态筛选" placeholder="全部" options={statusOptions} value={statuses} onChange={setStatuses} searchable={false} panelMinWidth={220} /></FilterField>
+              <FilterField label="发生区域"><Select multiple className="w-full" aria-label="按区域筛选" placeholder="全部" options={zoneOptions} value={zoneIds} onChange={setZoneIds} searchable={false} /></FilterField>
+              <FilterField label="告警来源"><Select multiple className="w-full" aria-label="按来源筛选" placeholder="全部" options={sourceOptions} value={sources} onChange={setSources} searchable={false} panelMinWidth={280} /></FilterField>
+              <FilterField label="发生时间" width={316}>
+                <div className="flex items-center gap-2">
+                  <DateInput aria-label="起始日期" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className="w-full min-w-0 flex-1" />
+                  <span className="text-[#828B9B]">至</span>
+                  <DateInput aria-label="截止日期" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className="w-full min-w-0 flex-1" />
+                </div>
+              </FilterField>
+              <label className="inline-flex h-[34px] cursor-pointer select-none items-center gap-2 text-[13px] text-[#5A6578]">
+                <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="h-4 w-4 rounded-[4px] accent-[#1A5FD0]" />
                 仅看未闭环
               </label>
             </>
@@ -400,6 +389,7 @@ export const AlertsView: React.FC = () => {
         }
         activeFilterCount={filterCount}
         onResetFilters={resetFilters}
+        resultCount={filtered.length}
         viewMode={tab !== 'analytics' ? viewMode : undefined}
         onViewModeChange={setViewMode}
         actions={<ToolbarAction icon="sliders" label="风险研判规则" onClick={() => setRulesOpen(true)} />}
@@ -451,16 +441,16 @@ const RulesBody: React.FC = () => {
       </div>
       <div>
         <h4 className="mb-2 font-semibold text-[#141F33]">风险矩阵（行：后果等级；列：目标异常性）</h4>
-        <table className="w-full border-collapse overflow-hidden rounded-[6px] border border-[#E3E0D8] text-[12.5px]">
+        <table className="w-full border-collapse overflow-hidden rounded-[6px] border border-[#E3E8F0] text-[12.5px]">
           <thead>
-            <tr className="bg-[#F7F6F2] text-[#5A6578]">
+            <tr className="bg-[#F6F8FB] text-[#5A6578]">
               <th className="px-3 py-2 text-left font-medium">后果等级（区域 / 空域）</th>
               <th className="px-3 py-2 text-left font-medium">低异常 1</th>
               <th className="px-3 py-2 text-left font-medium">中异常 2</th>
               <th className="px-3 py-2 text-left font-medium">高异常 3</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EBE8E1]">
+          <tbody className="divide-y divide-[#EBEFF5]">
             {([3, 2, 1] as const).map((c) => (
               <tr key={c}>
                 <th scope="row" className="px-3 py-2 text-left font-medium text-[#141F33]">
@@ -483,8 +473,8 @@ const RulesBody: React.FC = () => {
       </div>
       <div>
         <h4 className="mb-2 font-semibold text-[#141F33]">升级阈值（需运行部门提供制度依据后配置）</h4>
-        <table className="w-full border-collapse overflow-hidden rounded-[6px] border border-[#E3E0D8] text-[12.5px]">
-          <tbody className="divide-y divide-[#EBE8E1]">
+        <table className="w-full border-collapse overflow-hidden rounded-[6px] border border-[#E3E8F0] text-[12.5px]">
+          <tbody className="divide-y divide-[#EBEFF5]">
             <tr><th className="w-[40%] px-3 py-2 text-left font-medium text-[#5A6578]">地面目标停留时长</th><td className="px-3 py-2">{RISK_CONFIG.groundDwellEscalateSec ?? unset}</td></tr>
             <tr><th className="px-3 py-2 text-left font-medium text-[#5A6578]">空中目标距跑道距离</th><td className="px-3 py-2">{RISK_CONFIG.airspaceDistanceEscalateM ?? unset}</td></tr>
             <tr><th className="px-3 py-2 text-left font-medium text-[#5A6578]">鸟群规模</th><td className="px-3 py-2">{RISK_CONFIG.birdFlockEscalateCount ?? unset}</td></tr>
@@ -500,17 +490,17 @@ const Analytics: React.FC<{ alerts: AlertEvent[]; zoneName: (id: string | null) 
   const cats = [...GROUND_TYPES, ...AIRSPACE_TYPES];
   const catOption = useMemo(
     () => ({
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#fff', borderColor: '#E3E0D8', borderWidth: 1, textStyle: { color: '#141F33' } },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#fff', borderColor: '#E3E8F0', borderWidth: 1, textStyle: { color: '#141F33' } },
       grid: { left: 110, right: 24, top: 8, bottom: 24 },
-      xAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#EBE8E1', type: 'dashed' } }, axisLabel: { color: '#828B9B' } },
-      yAxis: { type: 'category', inverse: true, data: cats, axisLabel: { color: '#5A6578', fontSize: 12 }, axisLine: { lineStyle: { color: '#D6D2C8' } }, axisTick: { show: false } },
+      xAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#EBEFF5', type: 'dashed' } }, axisLabel: { color: '#828B9B' } },
+      yAxis: { type: 'category', inverse: true, data: cats, axisLabel: { color: '#5A6578', fontSize: 12 }, axisLine: { lineStyle: { color: '#D5DCE8' } }, axisTick: { show: false } },
       series: [
         {
           type: 'bar',
           barWidth: 14,
           data: cats.map((c) => ({
             value: alerts.filter((a) => a.category === c).length,
-            itemStyle: { color: CATEGORY_META[c].domain === 'ground' ? '#2457B8' : '#4C77A3', borderRadius: [0, 3, 3, 0] },
+            itemStyle: { color: CATEGORY_META[c].domain === 'ground' ? '#1A5FD0' : '#4C77A3', borderRadius: [0, 3, 3, 0] },
           })),
         },
       ],
@@ -521,11 +511,11 @@ const Analytics: React.FC<{ alerts: AlertEvent[]; zoneName: (id: string | null) 
   const zones = Array.from(new Set(alerts.map((a) => a.zoneId)));
   const zoneOption = useMemo(
     () => ({
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#fff', borderColor: '#E3E0D8', borderWidth: 1, textStyle: { color: '#141F33' } },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#fff', borderColor: '#E3E8F0', borderWidth: 1, textStyle: { color: '#141F33' } },
       legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#5A6578' } },
       grid: { left: 40, right: 16, top: 12, bottom: 40 },
-      xAxis: { type: 'category', data: zones.map((z) => zoneName(z)), axisLabel: { color: '#5A6578', fontSize: 11, interval: 0 }, axisLine: { lineStyle: { color: '#D6D2C8' } } },
-      yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#EBE8E1', type: 'dashed' } }, axisLabel: { color: '#828B9B' } },
+      xAxis: { type: 'category', data: zones.map((z) => zoneName(z)), axisLabel: { color: '#5A6578', fontSize: 11, interval: 0 }, axisLine: { lineStyle: { color: '#D5DCE8' } } },
+      yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#EBEFF5', type: 'dashed' } }, axisLabel: { color: '#828B9B' } },
       series: (['高', '中', '低'] as RiskLevel[]).map((l) => ({
         name: `${l}风险`,
         type: 'bar',
@@ -550,7 +540,7 @@ const Analytics: React.FC<{ alerts: AlertEvent[]; zoneName: (id: string | null) 
         <div className="px-3 py-3"><EChart option={zoneOption} height={300} /></div>
       </Panel>
       <Panel title="处置质量" icon="checklist" className="xl:col-span-2">
-        <div className="grid grid-cols-2 divide-x divide-[#EBE8E1] md:grid-cols-4">
+        <div className="grid grid-cols-2 divide-x divide-[#EBEFF5] md:grid-cols-4">
           {[
             { l: '告警总量', v: total },
             { l: '已完成闭环', v: closed, s: total ? `${Math.round((closed / total) * 100)}%` : '—' },
@@ -564,7 +554,7 @@ const Analytics: React.FC<{ alerts: AlertEvent[]; zoneName: (id: string | null) 
             </div>
           ))}
         </div>
-        <p className="border-t border-[#EBE8E1] px-5 py-2.5 text-[11.5px] text-[#828B9B]">统计基于当前演示数据；平均响应/处置时长等指标需运行部门确认口径与时限后再展示。</p>
+        <p className="border-t border-[#EBEFF5] px-5 py-2.5 text-[11.5px] text-[#828B9B]">统计基于当前演示数据；平均响应/处置时长等指标需运行部门确认口径与时限后再展示。</p>
       </Panel>
     </div>
   );

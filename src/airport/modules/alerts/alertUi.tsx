@@ -14,7 +14,7 @@ export const RiskBadge: React.FC<{ level: RiskLevel; adjusted?: boolean }> = ({ 
 );
 
 export const DomainChip: React.FC<{ domain: AlertDomain }> = ({ domain }) => (
-  <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#E3E0D8] bg-[#F3F2EE] px-1.5 py-0.5 text-[11.5px] font-medium text-[#5A6578]">
+  <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#E3E8F0] bg-[#F4F6FA] px-1.5 py-0.5 text-[11.5px] font-medium text-[#5A6578]">
     <AppIcon name={DOMAIN_META[domain].icon} size={14} />
     {DOMAIN_META[domain].short}
   </span>
@@ -22,7 +22,7 @@ export const DomainChip: React.FC<{ domain: AlertDomain }> = ({ domain }) => (
 
 export const CategoryIcon: React.FC<{ category: AlertCategory; size?: 'sm' | 'md' }> = ({ category, size = 'md' }) => (
   <span
-    className={`grid shrink-0 place-items-center rounded-[6px] border border-[#E3E0D8] bg-white text-[#0F2A47] ${size === 'md' ? 'h-8 w-8' : 'h-6 w-6'}`}
+    className={`grid shrink-0 place-items-center rounded-[6px] border border-[#E3E8F0] bg-white text-[#0F2A47] ${size === 'md' ? 'h-8 w-8' : 'h-6 w-6'}`}
     title={category}
   >
     <AppIcon name={CATEGORY_META[category].icon} size={size === 'md' ? 18 : 14} />
@@ -45,21 +45,21 @@ export const StatusFlow: React.FC<{ status: AlertStatus }> = ({ status }) => {
               <span className="flex flex-col items-center gap-1">
                 <span
                   className={`grid h-[22px] w-[22px] place-items-center rounded-full border text-[11px] font-semibold tabular-nums transition-colors
-                  ${finished ? 'border-[#1D7A5C] bg-[#1D7A5C] text-white' : done ? 'border-[#2457B8] bg-[#2457B8] text-white' : current ? 'border-[#2457B8] bg-white text-[#2457B8] ring-4 ring-[#2457B8]/12' : branch && i === 0 ? 'border-[#C7C2B6] bg-[#F3F2EE] text-[#828B9B]' : 'border-[#D6D2C8] bg-white text-[#B5B0A3]'}`}
+                  ${finished ? 'border-[#1D7A5C] bg-[#1D7A5C] text-white' : done ? 'border-[#1A5FD0] bg-[#1A5FD0] text-white' : current ? 'border-[#1A5FD0] bg-white text-[#1A5FD0] ring-4 ring-[#1A5FD0]/12' : branch && i === 0 ? 'border-[#BEC7D6] bg-[#F4F6FA] text-[#828B9B]' : 'border-[#D5DCE8] bg-white text-[#A9B4C6]'}`}
                 >
                   {done || finished ? <AppIcon name="check" size={14} strokeWidth={2.5} /> : i + 1}
                 </span>
                 <span className={`whitespace-nowrap text-[11.5px] ${current ? 'font-semibold text-[#141F33]' : done || finished ? 'text-[#5A6578]' : 'text-[#828B9B]'}`}>{s}</span>
               </span>
               {i < ALERT_STATUS_FLOW.length - 1 ? (
-                <span aria-hidden className={`mx-1.5 mb-[18px] h-px flex-1 ${done ? 'bg-[#2457B8]' : 'bg-[#D6D2C8]'}`} />
+                <span aria-hidden className={`mx-1.5 mb-[18px] h-px flex-1 ${done ? 'bg-[#1A5FD0]' : 'bg-[#D5DCE8]'}`} />
               ) : null}
             </li>
           );
         })}
       </ol>
       {branch ? (
-        <div className="mt-2 flex items-center gap-2 rounded-[5px] border border-[#E3E0D8] bg-[#F3F2EE] px-2.5 py-1.5 text-[12px] text-[#5A6578]">
+        <div className="mt-2 flex items-center gap-2 rounded-[5px] border border-[#E3E8F0] bg-[#F4F6FA] px-2.5 py-1.5 text-[12px] text-[#5A6578]">
           <AppIcon name="circleSlash" size={14} />
           核实阶段已判定为「{status}」，流程提前结束。
         </div>
@@ -90,7 +90,7 @@ export const TrackMap: React.FC<{ zones: ControlledZone[]; alert: AlertEvent }> 
   const prev = track[track.length - 2];
   const angle = last && prev ? (Math.atan2(last.y - prev.y, last.x - prev.x) * 180) / Math.PI : 0;
   return (
-    <div className="overflow-hidden rounded-[8px] border border-[#E3E0D8] bg-[#ECEFF2]">
+    <div className="overflow-hidden rounded-[10px] border border-[#E3E8F0] bg-[#ECEFF2]">
       <svg viewBox="0 0 1000 520" role="img" aria-label={`${alert.alertNo} 位置示意图`} className="block h-auto w-full">
         <defs>
           <pattern id="trk-grid" width="50" height="50" patternUnits="userSpaceOnUse">
@@ -131,7 +131,7 @@ export const TrackMap: React.FC<{ zones: ControlledZone[]; alert: AlertEvent }> 
           </>
         ) : null}
       </svg>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E3E0D8] bg-white px-3 py-1.5 text-[11.5px] text-[#828B9B]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E3E8F0] bg-white px-3 py-1.5 text-[11.5px] text-[#828B9B]">
         <span>
           示意平面图（非 GIS 测绘）{zone ? ` · 高亮：${zone.name}` : ''}
         </span>

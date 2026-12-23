@@ -16,7 +16,7 @@ export interface BreadcrumbItem {
  */
 export const Breadcrumb: React.FC<{ items: BreadcrumbItem[] }> = ({ items }) => (
   <nav aria-label="面包屑" className="min-w-0">
-    <ol className="flex min-w-0 items-center gap-3 whitespace-nowrap text-[14px] leading-none">
+    <ol className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[14px] leading-none">
       {items.map((item, idx) => {
         const last = idx === items.length - 1;
         const content = (
@@ -26,16 +26,16 @@ export const Breadcrumb: React.FC<{ items: BreadcrumbItem[] }> = ({ items }) => 
           </>
         );
         return (
-          <li key={`${item.label}-${idx}`} className={`flex min-w-0 items-center gap-3 ${last ? '' : 'max-sm:hidden'}`}>
+          <li key={`${item.label}-${idx}`} className={`flex min-w-0 items-center gap-2 ${last ? '' : 'max-sm:hidden'}`}>
             {last ? (
-              <span aria-current="page" className="inline-flex min-w-0 items-center gap-2 font-medium text-[#141F33]">
+              <span aria-current="page" className="inline-flex min-w-0 items-center gap-2 font-semibold text-[#141F33]">
                 {content}
               </span>
             ) : item.onClick ? (
               <button
                 type="button"
                 onClick={item.onClick}
-                className="inline-flex items-center gap-2 rounded-[3px] text-[#5A6578] transition-colors hover:text-[#2457B8]"
+                className="inline-flex items-center gap-2 rounded-[4px] text-[#5A6578] transition-colors hover:text-[#1A5FD0]"
               >
                 {content}
               </button>
@@ -43,9 +43,7 @@ export const Breadcrumb: React.FC<{ items: BreadcrumbItem[] }> = ({ items }) => 
               <span className="inline-flex items-center gap-2 text-[#5A6578]">{content}</span>
             )}
             {last ? null : (
-              <span aria-hidden="true" className="select-none text-[#C7C2B6]">
-                /
-              </span>
+              <AppIcon name="chevronRight" size={14} className="shrink-0 text-[#BEC7D6]" />
             )}
           </li>
         );

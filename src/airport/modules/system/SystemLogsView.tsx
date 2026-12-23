@@ -7,8 +7,8 @@ import {
 } from '../../design-system/iconography';
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
-import { ListToolbar } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator } from '../../components/common/StatusTag';
@@ -58,6 +58,8 @@ export const SystemLogsView: React.FC = () => {
   const [viewMode, setViewMode] = useViewMode('sys-logs', 'list');
   const [categoryTab, setCategoryTab] = useState<'all' | SystemLogCategory>('all');
   const [search, setSearch] = useState('');
+  const [resultFilter, setResultFilter] = useState('all');
+  const [moduleFilter, setModuleFilter] = useState('all');
   const [selectedLog, setSelectedLog] = useState<SystemLogEntry | null>(null);
 
   useEffect(() => {
@@ -73,6 +75,8 @@ export const SystemLogsView: React.FC = () => {
   const filtered = useMemo(() => {
     return state.logs.filter((log) => {
       if (categoryTab !== 'all' && log.category !== categoryTab) return false;
+      if (resultFilter !== 'all' && log.result !== resultFilter) return false;
+      if (moduleFilter !== 'all' && log.module !== moduleFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${log.actor} ${log.module} ${log.action} ${log.target} ${log.detail}`.toLowerCase();
@@ -80,7 +84,7 @@ export const SystemLogsView: React.FC = () => {
       }
       return true;
     });
-  }, [state.logs, categoryTab, search]);
+  }, [state.logs, categoryTab, search, resultFilter, moduleFilter]);
 
   const getCategoryStatusMeta = (category: SystemLogCategory) => {
     const catMeta = getLogCategoryMeta(category);
@@ -135,7 +139,7 @@ export const SystemLogsView: React.FC = () => {
       title: '模块与动作',
       render: (l) => (
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-[6px] bg-[#F3F2EE] border border-[#E3E0D8] text-[#3F6590] flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-[6px] bg-[#F4F6FA] border border-[#E3E8F0] text-[#3F6590] flex items-center justify-center shrink-0">
             <AppIcon name={getBusinessModuleIcon(l.module)} size={14} />
           </span>
           <div>
@@ -170,7 +174,7 @@ export const SystemLogsView: React.FC = () => {
   ];
 
   const renderLogCard = (l: SystemLogEntry) => (
-    <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+    <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <StatusIndicator meta={getCategoryStatusMeta(l.category)} />
@@ -178,14 +182,14 @@ export const SystemLogsView: React.FC = () => {
         </div>
 
         <div className="flex items-start gap-2.5">
-          <span className="w-7 h-7 rounded-[6px] bg-[#F3F2EE] border border-[#E3E0D8] text-[#3F6590] flex items-center justify-center shrink-0 mt-0.5">
+          <span className="w-7 h-7 rounded-[6px] bg-[#F4F6FA] border border-[#E3E8F0] text-[#3F6590] flex items-center justify-center shrink-0 mt-0.5">
             <AppIcon name={getBusinessModuleIcon(l.module)} size={14} />
           </span>
           <div className="min-w-0">
             <button
               type="button"
               onClick={() => setSelectedLog(l)}
-              className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#2457B8] transition-colors line-clamp-1 focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px]"
+              className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#1A5FD0] transition-colors line-clamp-1 focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px]"
             >
               {l.action}
             </button>
@@ -198,7 +202,7 @@ export const SystemLogsView: React.FC = () => {
         <p className="text-[12px] text-[#5A6578] leading-relaxed line-clamp-2">{l.detail}</p>
       </div>
 
-      <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
+      <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2">
         <span className="text-[12px] text-[#5A6578] truncate">
           {l.actor} <span className="font-mono-data text-[11px] text-[#828B9B]">· {l.ip}</span>
         </span>
@@ -218,12 +222,7 @@ export const SystemLogsView: React.FC = () => {
   const selectedModuleRoute = selectedLog ? resolveModuleRoute(selectedLog.module) : null;
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="系统日志"
-        meta={`共 ${state.logs.length} 条记录 · 异常 ${state.logs.filter((l) => l.category === '异常日志').length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: categoryTab,
@@ -238,6 +237,19 @@ export const SystemLogsView: React.FC = () => {
           ],
         }}
         search={{ value: search, onChange: setSearch, placeholder: '搜索操作人、模块、目标编号或详情...' }}
+        activeFilterCount={(resultFilter !== 'all' ? 1 : 0) + (moduleFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => { setResultFilter('all'); setModuleFilter('all'); }}
+        resultCount={filtered.length}
+        filters={<>
+          <FilterField label="执行结果">
+            <Select className="w-full" aria-label="按执行结果筛选" placeholder="全部" value={resultFilter} onChange={setResultFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...['成功', '失败', '告警'].map((v) => ({ value: v, label: v }))]} />
+          </FilterField>
+          <FilterField label="所属模块">
+            <Select className="w-full" aria-label="按所属模块筛选" placeholder="全部" value={moduleFilter} onChange={setModuleFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...Array.from(new Set(state.logs.map((l) => l.module))).map((v) => ({ value: v, label: v }))]} />
+          </FilterField>
+        </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
       />
@@ -278,14 +290,14 @@ export const SystemLogsView: React.FC = () => {
                 <DetailField label="操作动作" value={selectedLog.action} />
                 <DetailField
                   label="关联对象"
-                  value={<span className="font-mono-data text-[#2457B8]">{selectedLog.target}</span>}
+                  value={<span className="font-mono-data text-[#1A5FD0]">{selectedLog.target}</span>}
                   spanFull
                 />
               </DetailFieldGrid>
             </DetailSection>
 
             <DetailSection title="审计记录详情" icon="info">
-              <div className="rounded-[8px] border border-[#E3E0D8] bg-[#FAF9F6] p-3.5 text-[13px] text-[#141F33] leading-relaxed">
+              <div className="rounded-[10px] border border-[#E3E8F0] bg-[#F8FAFC] p-3.5 text-[13px] text-[#141F33] leading-relaxed">
                 {selectedLog.detail}
               </div>
             </DetailSection>

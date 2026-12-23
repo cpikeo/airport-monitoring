@@ -37,9 +37,9 @@ export const Drawer: React.FC<DrawerProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 anim-fade" />
         <Dialog.Content
-          className={`fixed top-0 right-0 z-50 h-full ${resolvedWidth} bg-[#FCFBF9] border-l border-[#E3E0D8] shadow-[-12px_0_40px_rgba(10,22,38,0.16)] flex flex-col focus:outline-none anim-drawer`}
+          className={`fixed top-0 right-0 z-50 h-full ${resolvedWidth} bg-[#FBFCFE] border-l border-[#E3E8F0] shadow-[-12px_0_40px_rgba(10,22,38,0.16)] flex flex-col focus:outline-none anim-drawer`}
         >
-          <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-[#E3E0D8] bg-white shrink-0">
+          <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-[#E3E8F0] bg-white shrink-0">
             <div className="min-w-0 flex-1">
               {headerMeta ? (
                 <div className="flex flex-wrap items-center gap-2 mb-2">{headerMeta}</div>
@@ -59,7 +59,7 @@ export const Drawer: React.FC<DrawerProps> = ({
               <button
                 type="button"
                 aria-label="关闭详情抽屉"
-                className="rounded-[6px] p-1.5 -mr-1.5 -mt-0.5 text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors shrink-0"
+                className="rounded-[6px] p-1.5 -mr-1.5 -mt-0.5 text-[#5A6578] hover:bg-[#F4F6FA] hover:text-[#141F33] transition-colors shrink-0"
               >
                 <AppIcon name="close" size={18} />
               </button>
@@ -67,7 +67,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           </div>
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">{children}</div>
           {footer ? (
-            <div className="px-6 py-3.5 border-t border-[#E3E0D8] bg-white flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+            <div className="px-6 py-3.5 border-t border-[#E3E8F0] bg-white flex flex-wrap items-center justify-end gap-2.5 shrink-0">
               {footer}
             </div>
           ) : null}
@@ -88,7 +88,7 @@ export const DetailSection: React.FC<{
   <section className="space-y-3">
     <div className="flex items-center justify-between gap-2">
       <h4 className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#141F33]">
-        {icon ? <AppIcon name={icon} size={16} className="text-[#2457B8]" /> : null}
+        {icon ? <AppIcon name={icon} size={16} className="text-[#1A5FD0]" /> : null}
         <span>{title}</span>
       </h4>
       {rightAction}
@@ -103,7 +103,7 @@ export const DetailFieldGrid: React.FC<{
   children: React.ReactNode;
 }> = ({ columns = 2, children }) => (
   <div
-    className={`rounded-[8px] border border-[#E3E0D8] bg-white px-4 py-3.5 grid gap-x-8 gap-y-3.5 text-[13px] ${
+    className={`rounded-[10px] border border-[#E3E8F0] bg-white px-4 py-3.5 grid gap-x-8 gap-y-3.5 text-[13px] ${
       columns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
     }`}
   >
@@ -134,22 +134,22 @@ export const EntityLinkButton: React.FC<{
     onClick={onClick}
     className={`group w-full flex items-center justify-between gap-3 rounded-[6px] border px-3.5 py-2.5 text-left transition-colors ${
       tone === 'primary'
-        ? 'border-[#C9D9F1] bg-[#EAF0FA]/60 hover:bg-[#EAF0FA] hover:border-[#2457B8]'
-        : 'border-[#E3E0D8] bg-white hover:bg-[#F5F8FD] hover:border-[#B9CCF0]'
+        ? 'border-[#C6DAF8] bg-[#EAF2FE]/60 hover:bg-[#EAF2FE] hover:border-[#1A5FD0]'
+        : 'border-[#E3E8F0] bg-white hover:bg-[#F3F7FE] hover:border-[#B9CCF0]'
     }`}
   >
     <span className="flex items-center gap-3 min-w-0">
-      <span className="w-8 h-8 rounded-[6px] bg-white border border-[#E3E0D8] flex items-center justify-center shrink-0">
-        <AppIcon name={icon} size={16} className="text-[#2457B8]" />
+      <span className="w-8 h-8 rounded-[6px] bg-white border border-[#E3E8F0] flex items-center justify-center shrink-0">
+        <AppIcon name={icon} size={16} className="text-[#1A5FD0]" />
       </span>
       <span className="min-w-0">
-        <span className="block text-[13px] font-medium text-[#141F33] group-hover:text-[#2457B8] truncate">
+        <span className="block text-[13px] font-medium text-[#141F33] group-hover:text-[#1A5FD0] truncate">
           {label}
         </span>
         {sublabel ? <span className="block text-[11.5px] text-[#5A6578] truncate">{sublabel}</span> : null}
       </span>
     </span>
-    <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#2457B8] shrink-0">
+    <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#1A5FD0] shrink-0">
       <span>查看</span>
       <AppIcon name="chevronRight" size={14} className="transition-transform group-hover:translate-x-0.5" />
     </span>

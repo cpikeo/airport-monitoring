@@ -30,8 +30,8 @@ export function getPersonTypeMeta(personType: Personnel['personType']): Semantic
         icon: 'userCheck',
         label: '机场正式员工',
         description: '人员类型：保山机场在编正式作业人员',
-        toneClass: 'text-[#2457B8]',
-        surfaceClass: 'bg-[#EAF0FA] border-[#C9D9F1]',
+        toneClass: 'text-[#1A5FD0]',
+        surfaceClass: 'bg-[#EAF2FE] border-[#C6DAF8]',
       };
     case '外包保障人员':
       return {
@@ -67,8 +67,8 @@ export function getVehicleTypeMeta(vehicleType: Vehicle['vehicleType']): Semanti
         icon: 'runwayRadar',
         label: '场务巡道车',
         description: '车辆类型：场务巡道监测专用车',
-        toneClass: 'text-[#2457B8]',
-        surfaceClass: 'bg-[#EAF0FA] border-[#C9D9F1]',
+        toneClass: 'text-[#1A5FD0]',
+        surfaceClass: 'bg-[#EAF2FE] border-[#C6DAF8]',
       };
     case '消防救援车':
       return {
@@ -108,7 +108,7 @@ export function getVehicleTypeMeta(vehicleType: Vehicle['vehicleType']): Semanti
         label: '机务保障车',
         description: '车辆类型：航后机务维修保障工程车',
         toneClass: 'text-[#5A6578]',
-        surfaceClass: 'bg-[#F3F2EE] border-[#E3E0D8]',
+        surfaceClass: 'bg-[#F4F6FA] border-[#E3E8F0]',
       };
   }
 }
@@ -120,8 +120,8 @@ export function getEntityKindMeta(kind: 'personnel' | 'vehicle' | 'device'): Sem
         icon: 'user',
         label: '场内人员',
         description: '对象类型：持有 5G-A 工牌的作业人员',
-        toneClass: 'text-[#2457B8]',
-        surfaceClass: 'bg-[#EAF0FA] border-[#C9D9F1]',
+        toneClass: 'text-[#1A5FD0]',
+        surfaceClass: 'bg-[#EAF2FE] border-[#C6DAF8]',
       };
     case 'vehicle':
       return {
@@ -149,8 +149,8 @@ export function getAccessDirectionMeta(status: AccessStatus): SemanticIconMeta {
         icon: 'logIn',
         label: '进入在场',
         description: '通行方向：已进入管控区域（当前在场）',
-        toneClass: 'text-[#2457B8]',
-        surfaceClass: 'bg-[#EAF0FA] border-[#C9D9F1]',
+        toneClass: 'text-[#1A5FD0]',
+        surfaceClass: 'bg-[#EAF2FE] border-[#C6DAF8]',
       };
     case '已离场':
       return {
@@ -182,7 +182,7 @@ export function getAccessDirectionMeta(status: AccessStatus): SemanticIconMeta {
         label: '拒绝进入',
         description: '通行方向：进出申请已驳回',
         toneClass: 'text-[#5A6578]',
-        surfaceClass: 'bg-[#F3F2EE] border-[#E3E0D8]',
+        surfaceClass: 'bg-[#F4F6FA] border-[#E3E8F0]',
       };
   }
 }
@@ -194,8 +194,8 @@ export function getAuthTargetTypeMeta(targetType: '人员' | '车辆' | '混合'
         icon: 'user',
         label: '人员授权',
         description: '授权对象：仅限持证人员通行',
-        toneClass: 'text-[#2457B8]',
-        surfaceClass: 'bg-[#EAF0FA] border-[#C9D9F1]',
+        toneClass: 'text-[#1A5FD0]',
+        surfaceClass: 'bg-[#EAF2FE] border-[#C6DAF8]',
       };
     case '车辆':
       return {
@@ -232,8 +232,8 @@ export function getCommSignalMeta(qualityOrStatus: '在线' | '离线' | '异常
         icon: 'signalOn',
         label: '信号良好',
         description: '5G-A 通信正常，满足定位精度要求',
-        toneClass: 'text-[#2457B8]',
-        surfaceClass: 'bg-[#EAF0FA] border-[#C9D9F1]',
+        toneClass: 'text-[#1A5FD0]',
+        surfaceClass: 'bg-[#EAF2FE] border-[#C6DAF8]',
       };
     case '弱':
     case '异常':
@@ -250,7 +250,7 @@ export function getCommSignalMeta(qualityOrStatus: '在线' | '离线' | '异常
         label: '设备离线',
         description: '当前未接入 5G-A 基站网络',
         toneClass: 'text-[#828B9B]',
-        surfaceClass: 'bg-[#F3F2EE] border-[#E3E0D8]',
+        surfaceClass: 'bg-[#F4F6FA] border-[#E3E8F0]',
       };
   }
 }
@@ -262,8 +262,8 @@ export function getLogCategoryMeta(category: SystemLogCategory): SemanticIconMet
         icon: 'user',
         label: '用户操作',
         description: '业务台账及日常操作行为审计',
-        toneClass: 'text-[#2457B8]',
-        surfaceClass: 'bg-[#EAF0FA] border-[#C9D9F1]',
+        toneClass: 'text-[#1A5FD0]',
+        surfaceClass: 'bg-[#EAF2FE] border-[#C6DAF8]',
       };
     case '登录日志':
       return {

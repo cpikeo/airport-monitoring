@@ -212,9 +212,9 @@ export const Select: React.FC<SelectProps> = (props) => {
                 setOpen(true);
               }
             }}
-            className={`group flex w-full items-center gap-2 ${h} rounded-[5px] border bg-white pl-3 ${showClear ? 'pr-12' : 'pr-8'} text-left transition-[border-color,box-shadow,background-color] duration-150
-              ${invalid ? 'border-[#C13A3A] focus-visible:ring-[#C13A3A]/15' : open ? 'border-[#2457B8] ring-2 ring-[#2457B8]/12' : 'border-[#D6D2C8] hover:border-[#B8B3A5] focus-visible:border-[#2457B8] focus-visible:ring-2 focus-visible:ring-[#2457B8]/12'}
-              focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-[#F3F2EE] disabled:text-[#828B9B] active:bg-[#FAF9F6]`}
+            className={`group flex w-full items-center gap-2 ${h} rounded-[6px] border bg-white pl-3 ${showClear ? 'pr-12' : 'pr-8'} text-left transition-[border-color,box-shadow,background-color] duration-150
+              ${invalid ? 'border-[#C13A3A] focus-visible:ring-[#C13A3A]/15' : open ? 'border-[#1A5FD0] ring-2 ring-[#1A5FD0]/12' : 'border-[#D5DCE8] hover:border-[#A9B4C6] focus-visible:border-[#1A5FD0] focus-visible:ring-2 focus-visible:ring-[#1A5FD0]/12'}
+              focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-[#F4F6FA] disabled:text-[#828B9B] active:bg-[#F8FAFC]`}
           >
             {leadingIcon ? <AppIcon name={leadingIcon} size={16} className="text-[#828B9B]" /> : null}
             {single?.icon && triggerLabel ? <AppIcon name={single.icon} size={16} className="text-[#5A6578]" /> : null}
@@ -228,7 +228,7 @@ export const Select: React.FC<SelectProps> = (props) => {
             type="button"
             aria-label="清除选择"
             onClick={clear}
-            className="absolute right-7 top-1/2 -translate-y-1/2 rounded-[4px] p-0.5 text-[#828B9B] hover:bg-[#EBE8E1] hover:text-[#141F33] focus-visible:outline-2 focus-visible:outline-[#2457B8] transition-colors"
+            className="absolute right-7 top-1/2 -translate-y-1/2 rounded-[4px] p-0.5 text-[#828B9B] hover:bg-[#EBEFF5] hover:text-[#141F33] focus-visible:outline-2 focus-visible:outline-[#1A5FD0] transition-colors"
           >
             <AppIcon name="close" size={14} />
           </button>
@@ -255,10 +255,10 @@ export const Select: React.FC<SelectProps> = (props) => {
           }}
           onKeyDown={onPanelKeyDown}
           style={{ width: 'var(--radix-popover-trigger-width)', minWidth: panelMinWidth }}
-          className="z-[80] overflow-hidden rounded-[8px] border border-[#E3E0D8] bg-white shadow-[0_12px_32px_-8px_rgba(16,24,40,0.18),0_2px_6px_rgba(16,24,40,0.06)] anim-pop focus:outline-none"
+          className="z-[80] overflow-hidden rounded-[10px] border border-[#E3E8F0] bg-white shadow-[0_12px_32px_-8px_rgba(16,24,40,0.18),0_2px_6px_rgba(16,24,40,0.06)] anim-pop focus:outline-none"
         >
           {showSearch ? (
-            <div className="flex items-center gap-2 border-b border-[#EBE8E1] px-3">
+            <div className="flex items-center gap-2 border-b border-[#EBEFF5] px-3">
               <AppIcon name="search" size={14} className="text-[#828B9B]" />
               <input
                 value={query}
@@ -308,21 +308,21 @@ export const Select: React.FC<SelectProps> = (props) => {
                       aria-disabled={opt.disabled || undefined}
                       onMouseMove={() => !opt.disabled && active !== idx && setActive(idx)}
                       onClick={() => commit(opt)}
-                      className={`flex ${ROW} select-none items-center gap-2.5 rounded-[5px] px-2.5 py-1.5 text-[13px] transition-colors
-                        ${opt.disabled ? 'cursor-not-allowed text-[#B5B0A3]' : 'cursor-pointer text-[#141F33]'}
-                        ${active === idx && !opt.disabled ? 'bg-[#F3F2EE]' : ''}
-                        ${isSel && !multiple ? 'bg-[#EAF0FA] text-[#1B4698]' : ''}`}
+                      className={`flex ${ROW} select-none items-center gap-2.5 rounded-[6px] px-2.5 py-1.5 text-[13px] transition-colors
+                        ${opt.disabled ? 'cursor-not-allowed text-[#A9B4C6]' : 'cursor-pointer text-[#141F33]'}
+                        ${active === idx && !opt.disabled ? 'bg-[#F4F6FA]' : ''}
+                        ${isSel && !multiple ? 'bg-[#EAF2FE] text-[#144EB0]' : ''}`}
                     >
                       {multiple ? (
                         <span
                           aria-hidden
-                          className={`grid h-[16px] w-[16px] shrink-0 place-items-center rounded-[4px] border transition-colors ${isSel ? 'border-[#2457B8] bg-[#2457B8] text-white' : 'border-[#C7C2B6] bg-white'}`}
+                          className={`grid h-[16px] w-[16px] shrink-0 place-items-center rounded-[4px] border transition-colors ${isSel ? 'border-[#1A5FD0] bg-[#1A5FD0] text-white' : 'border-[#BEC7D6] bg-white'}`}
                         >
                           {isSel ? <AppIcon name="check" size={14} strokeWidth={2.5} /> : null}
                         </span>
                       ) : null}
                       {opt.icon ? (
-                        <span className={`grid h-5 w-5 shrink-0 place-items-center ${isSel && !multiple ? 'text-[#2457B8]' : 'text-[#5A6578]'}`}>
+                        <span className={`grid h-5 w-5 shrink-0 place-items-center ${isSel && !multiple ? 'text-[#1A5FD0]' : 'text-[#5A6578]'}`}>
                           <AppIcon name={opt.icon} size={16} />
                         </span>
                       ) : null}
@@ -333,7 +333,7 @@ export const Select: React.FC<SelectProps> = (props) => {
                         ) : null}
                       </span>
                       {opt.meta ? <span className="shrink-0 text-[12px] tabular-nums text-[#828B9B]">{opt.meta}</span> : null}
-                      {isSel && !multiple ? <AppIcon name="check" size={16} className="shrink-0 text-[#2457B8]" /> : null}
+                      {isSel && !multiple ? <AppIcon name="check" size={16} className="shrink-0 text-[#1A5FD0]" /> : null}
                     </div>
                   </React.Fragment>
                 );
@@ -341,18 +341,18 @@ export const Select: React.FC<SelectProps> = (props) => {
             )}
           </div>
           {multiple ? (
-            <div className="flex items-center justify-between border-t border-[#EBE8E1] bg-[#FAF9F6] px-3 py-1.5 text-[12px]">
+            <div className="flex items-center justify-between border-t border-[#EBEFF5] bg-[#F8FAFC] px-3 py-1.5 text-[12px]">
               <span className="text-[#828B9B]">已选 {selected.length} 项</span>
               <span className="flex items-center gap-1">
                 <button
                   type="button"
                   disabled={selected.length === 0}
                   onClick={() => props.multiple && props.onChange([])}
-                  className="rounded px-2 py-1 text-[#5A6578] hover:bg-[#EBE8E1] disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="rounded px-2 py-1 text-[#5A6578] hover:bg-[#EBEFF5] disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   清空
                 </button>
-                <button type="button" onClick={() => setOpen(false)} className="rounded px-2 py-1 font-medium text-[#2457B8] hover:bg-[#EAF0FA]">
+                <button type="button" onClick={() => setOpen(false)} className="rounded px-2 py-1 font-medium text-[#1A5FD0] hover:bg-[#EAF2FE]">
                   完成
                 </button>
               </span>

@@ -4,9 +4,9 @@ import { getCommSignalMeta, getOperationalStatusMeta } from '../../design-system
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -33,6 +33,8 @@ export const BadgesView: React.FC = () => {
 
   const [viewMode, setViewMode] = useViewMode('badges', 'list');
   const [search, setSearch] = useState('');
+  const [zoneFilter, setZoneFilter] = useState('all');
+  const [issueFilter, setIssueFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | OnlineStatus>('all');
   const [selectedBadge, setSelectedBadge] = useState<BadgeDevice | null>(null);
   const [bindTargetBadge, setBindTargetBadge] = useState<BadgeDevice | null>(null);
@@ -58,6 +60,8 @@ export const BadgesView: React.FC = () => {
   const filtered = useMemo(() => {
     return state.badges.filter((b) => {
       if (statusFilter !== 'all' && b.onlineStatus !== statusFilter) return false;
+      if (zoneFilter !== 'all' && b.zoneId !== zoneFilter) return false;
+      if (issueFilter !== 'all' && b.issueStatus !== issueFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const holder = getPersonnelName(b.holderId);
@@ -66,7 +70,7 @@ export const BadgesView: React.FC = () => {
       }
       return true;
     });
-  }, [state.badges, statusFilter, search, getPersonnelName, getZoneName]);
+  }, [state.badges, statusFilter, search, getPersonnelName, getZoneName, zoneFilter, issueFilter]);
 
   const liveBadge = selectedBadge
     ? state.badges.find((b) => b.id === selectedBadge.id) || selectedBadge
@@ -96,7 +100,7 @@ export const BadgesView: React.FC = () => {
       title: '工牌编号 / 型号',
       render: (b) => (
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-[6px] bg-[#EAF0FA] border border-[#C9D9F1] text-[#2457B8] flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-[6px] bg-[#EAF2FE] border border-[#C6DAF8] text-[#1A5FD0] flex items-center justify-center shrink-0">
             <AppIcon name="badgeContact" size={14} />
           </span>
           <div>
@@ -139,7 +143,7 @@ export const BadgesView: React.FC = () => {
                   : 'text-[#1D7A5C]'
             }
           />
-          <div className="flex-1 h-1.5 rounded-full bg-[#EBE8E1] overflow-hidden">
+          <div className="flex-1 h-1.5 rounded-full bg-[#EBEFF5] overflow-hidden">
             <div
               className={`h-full rounded-full ${
                 b.battery <= 20 ? 'bg-[#C13A3A]' : b.battery <= 50 ? 'bg-[#B97A16]' : 'bg-[#1D7A5C]'
@@ -224,11 +228,11 @@ export const BadgesView: React.FC = () => {
   const renderBadgeCard = (b: BadgeDevice) => {
     const stationCode = state.baseStations.find((s) => s.id === b.baseStationId)?.code || '5G-A';
     return (
-      <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-7 h-7 rounded-[6px] bg-[#EAF0FA] border border-[#C9D9F1] text-[#2457B8] flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-[6px] bg-[#EAF2FE] border border-[#C6DAF8] text-[#1A5FD0] flex items-center justify-center shrink-0">
                 <AppIcon name="badgeContact" size={14} />
               </span>
               <div className="min-w-0">
@@ -245,7 +249,7 @@ export const BadgesView: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedBadge(b)}
-              className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#2457B8] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px]"
+              className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#1A5FD0] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px]"
             >
               {getPersonnelName(b.holderId)}
             </button>
@@ -275,7 +279,7 @@ export const BadgesView: React.FC = () => {
                       : 'text-[#1D7A5C]'
                 }
               />
-              <div className="flex-1 h-1.5 rounded-full bg-[#EBE8E1] overflow-hidden">
+              <div className="flex-1 h-1.5 rounded-full bg-[#EBEFF5] overflow-hidden">
                 <div
                   className={`h-full rounded-full ${
                     b.battery <= 20 ? 'bg-[#C13A3A]' : b.battery <= 50 ? 'bg-[#B97A16]' : 'bg-[#1D7A5C]'
@@ -290,7 +294,7 @@ export const BadgesView: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2">
           <span className="font-mono-data text-[11px] text-[#828B9B] truncate">
             心跳 {b.lastReportAt}
           </span>
@@ -330,12 +334,7 @@ export const BadgesView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="工牌管理"
-        meta={`在线 ${state.badges.filter((b) => b.onlineStatus === '在线').length} / ${state.badges.length} · 异常 ${state.badges.filter((b) => b.onlineStatus !== '在线').length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: statusFilter,
@@ -350,6 +349,19 @@ export const BadgesView: React.FC = () => {
           ],
         }}
         search={{ value: search, onChange: setSearch, placeholder: '搜索工牌编号、持有人或所在区域...' }}
+        activeFilterCount={(zoneFilter !== 'all' ? 1 : 0) + (issueFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => { setZoneFilter('all'); setIssueFilter('all'); }}
+        resultCount={filtered.length}
+        filters={<>
+          <FilterField label="所在区域">
+            <Select className="w-full" aria-label="按所在区域筛选" placeholder="全部" value={zoneFilter} onChange={setZoneFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...state.zones.map((z) => ({ value: z.id, label: z.name }))]} />
+          </FilterField>
+          <FilterField label="发放状态">
+            <Select className="w-full" aria-label="按发放状态筛选" placeholder="全部" value={issueFilter} onChange={setIssueFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...['已发放', '库存待发', '维修停用'].map((v) => ({ value: v, label: v }))]} />
+          </FilterField>
+        </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         actions={
@@ -469,7 +481,7 @@ export const BadgesView: React.FC = () => {
                   }}
                 />
               ) : (
-                <div className="rounded-[7px] border border-[#E3E0D8] bg-[#FAF9F6] px-3 py-2.5 text-[12px] text-[#5A6578]">
+                <div className="rounded-[7px] border border-[#E3E8F0] bg-[#F8FAFC] px-3 py-2.5 text-[12px] text-[#5A6578]">
                   当前处于「{liveBadge.issueStatus}」状态，尚未绑定领用人员。
                 </div>
               )}
@@ -477,7 +489,7 @@ export const BadgesView: React.FC = () => {
 
             <DetailSection title={`工牌异常记录 (${liveBadge.anomalies.length})`} icon="alerts">
               {liveBadge.anomalies.length === 0 ? (
-                <div className="rounded-[8px] border border-[#EBE8E1] bg-[#FAF9F6] p-4 text-center text-[#5A6578]">
+                <div className="rounded-[8px] border border-[#EBEFF5] bg-[#F8FAFC] p-4 text-center text-[#5A6578]">
                   近期无低电量或离线异常记录
                 </div>
               ) : (

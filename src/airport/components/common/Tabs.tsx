@@ -15,15 +15,15 @@ interface TabsProps {
 }
 
 /**
- * 全站唯一的列表选项卡（下划线式）。
- * - 高度由所在容器（ListToolbar 56px）决定，指示器贴合容器底边，与操作区共用同一视觉基线；
- * - 字重恒定（避免切换时宽度跳动），仅颜色与 2px 指示条表达选中态；
- * - 数量使用等宽数字；选项过多时在自身区域横向滚动，不挤压右侧操作区。
+ * 全站唯一的列表选项卡（胶囊 + 底部指示器）。
+ * - 触发器占满所在行高（ListToolbar 的 56px），内部胶囊固定 34px 高，项间距固定 8px；
+ * - 选中态：浅蓝底 + 蓝字 + 蓝色数量徽标，并在行底边出现 2px 短指示条（与分隔线重合）；
+ * - 字重恒定 500，避免切换时宽度跳动；数量使用等宽数字；
+ * - 选项过多时在自身区域内横向滚动，右缘渐隐提示，不挤压右侧操作区。
  */
 export const Tabs: React.FC<TabsProps> = ({ value, onValueChange, options, ...rest }) => {
   const listRef = useRef<HTMLDivElement>(null);
   const [fadeEnd, setFadeEnd] = useState(false);
-  // 选项卡在自身区域内横向滚动时，右缘渐隐提示仍有更多选项
   const measure = useCallback(() => {
     const el = listRef.current;
     if (el) setFadeEnd(el.scrollWidth - el.clientWidth - el.scrollLeft > 2);
@@ -36,27 +36,30 @@ export const Tabs: React.FC<TabsProps> = ({ value, onValueChange, options, ...re
     ro.observe(el);
     return () => ro.disconnect();
   }, [measure, options]);
+
   return (
-    <RadixTabs.Root value={value} onValueChange={onValueChange} className="h-full min-w-0">
+    <RadixTabs.Root value={value} onValueChange={onValueChange} className="h-[calc(100%+1px)] min-w-0">
       <RadixTabs.List
         ref={listRef}
         onScroll={measure}
         style={fadeEnd ? { maskImage: 'linear-gradient(to right, #000 calc(100% - 28px), transparent)' } : undefined}
         aria-label={rest['aria-label'] ?? '列表分类'}
-        className="flex h-full items-stretch gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full items-stretch gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {options.map((opt) => (
           <RadixTabs.Trigger
             key={opt.value}
             value={opt.value}
-            className="group relative inline-flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-medium text-[#5A6578] transition-colors hover:text-[#141F33] active:text-[#141F33] data-[state=active]:text-[#141F33] focus-visible:outline-offset-[-2px] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-t-full after:bg-transparent after:transition-colors data-[state=active]:after:bg-[#2457B8]"
+            className="group relative inline-flex h-full shrink-0 items-center whitespace-nowrap rounded-[8px] px-0.5 text-[14px] font-medium text-[#5A6578] outline-none transition-colors hover:text-[#141F33] data-[state=active]:text-[#1A5FD0] focus-visible:[&>span:first-child]:ring-2 focus-visible:[&>span:first-child]:ring-[#1A5FD0]/40 after:pointer-events-none after:absolute after:bottom-0 after:left-1/2 after:h-[2px] after:w-0 after:-translate-x-1/2 after:rounded-full after:bg-[#1A5FD0] after:transition-[width] after:duration-200 data-[state=active]:after:w-[calc(100%-28px)]"
           >
-            <span>{opt.label}</span>
-            {opt.count !== undefined ? (
-              <span className="inline-flex h-[18px] min-w-[22px] items-center justify-center rounded-full bg-[#F1EFEA] px-1.5 text-[11.5px] font-medium leading-none tabular-nums text-[#5A6578] transition-colors group-hover:bg-[#EBE8E1] group-data-[state=active]:bg-[#EAF0FA] group-data-[state=active]:text-[#2457B8]">
-                {opt.count}
-              </span>
-            ) : null}
+            <span className="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-3.5 transition-colors group-hover:bg-[#F4F6FA] group-data-[state=active]:bg-[#EAF2FE]">
+              <span>{opt.label}</span>
+              {opt.count !== undefined ? (
+                <span className="inline-flex h-[20px] min-w-[24px] items-center justify-center rounded-full bg-[#EEF2F7] px-1.5 text-[12px] font-medium leading-none tabular-nums text-[#5A6578] transition-colors group-hover:bg-[#E3E8F0] group-data-[state=active]:bg-[#D8E7FC] group-data-[state=active]:text-[#1A5FD0]">
+                  {opt.count}
+                </span>
+              ) : null}
+            </span>
           </RadixTabs.Trigger>
         ))}
       </RadixTabs.List>

@@ -30,7 +30,7 @@ const SECTION_LABEL_BY_KEY: Partial<Record<PageRouteKey, string>> = {};
 NAV_SECTIONS.forEach((s) => s.keys.forEach((k) => (SECTION_LABEL_BY_KEY[k] = s.label)));
 
 const BrandMark: React.FC = () => (
-  <div className="w-9 h-9 rounded-[6px] bg-[#F3F2EE] flex items-center justify-center shrink-0">
+  <div className="w-9 h-9 rounded-[6px] bg-[#F4F6FA] flex items-center justify-center shrink-0">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       {/* 跑道入口标志（threshold bars）+ 中线：机场运行安全的最小化图形 */}
       <path
@@ -40,7 +40,7 @@ const BrandMark: React.FC = () => (
         strokeLinecap="round"
         transform="translate(-1.5 0)"
       />
-      <path d="M12 14v2.5M12 19v2" stroke="#2457B8" strokeWidth="2" strokeLinecap="round" />
+      <path d="M12 14v2.5M12 19v2" stroke="#1A5FD0" strokeWidth="2" strokeLinecap="round" />
     </svg>
   </div>
 );
@@ -93,7 +93,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   const breadcrumbItems: BreadcrumbItem[] =
     currentNav.key === 'dashboard'
-      ? [{ label: '首页', home: true }]
+      ? [{ label: '首页', home: true, onClick: () => setActiveRoute('dashboard') }, { label: '安全运行总览' }]
       : [
           { label: '首页', home: true, onClick: () => setActiveRoute('dashboard') },
           ...(isSystemPage ? [{ label: sectionLabel }] : []),
@@ -279,7 +279,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   };
 
   return (
-    <div className="h-screen flex overflow-hidden bg-[#F3F2EE] text-[#141F33]">
+    <div className="h-screen flex overflow-hidden bg-[#F4F6FA] text-[#141F33]">
       {/* Desktop sidebar */}
       <aside
         className={`hidden lg:block shrink-0 h-full transition-[width] duration-200 ${
@@ -299,14 +299,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Workspace */}
       <div className="flex-1 min-w-0 h-full flex flex-col">
-        <header className="relative z-30 h-[50px] bg-white border-b border-[#E3E0D8] shrink-0">
+        <header className="relative z-30 h-[50px] bg-white border-b border-[#E3E8F0] shrink-0">
           <div className="page-gutter mx-auto flex h-full w-full max-w-[2400px] items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="打开导航菜单"
-                className="lg:hidden flex h-8 w-8 items-center justify-center rounded-[6px] text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors"
+                className="lg:hidden flex h-8 w-8 items-center justify-center rounded-[6px] text-[#5A6578] hover:bg-[#F4F6FA] hover:text-[#141F33] transition-colors"
               >
                 <AppIcon name="menu" size={18} />
               </button>
@@ -323,7 +323,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     <span className="xl:hidden">演示数据</span>
                   </span>
                 </AppTooltip>
-                <span className="h-4 w-px bg-[#E3E0D8] max-xl:hidden" aria-hidden="true" />
+                <span className="h-4 w-px bg-[#E3E8F0] max-xl:hidden" aria-hidden="true" />
                 <AppTooltip content={syncStatus === 'offline' ? '网络不可用：本地变更将在恢复后自动补发' : `数据来源：平台数据库 · 最近同步 ${lastSyncedAt}`}>
                   <span
                     tabIndex={0}
@@ -334,7 +334,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   >
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
-                        syncStatus === 'saving' ? 'bg-[#2457B8]' : syncStatus === 'idle' ? 'bg-[#1D7A5C]' : 'bg-[#C13A3A]'
+                        syncStatus === 'saving' ? 'bg-[#1A5FD0]' : syncStatus === 'idle' ? 'bg-[#1D7A5C]' : 'bg-[#C13A3A]'
                       }`}
                     />
                     <span className="hidden xl:inline">
@@ -343,11 +343,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     <span className="xl:hidden">{syncStatus === 'idle' ? '已同步' : syncStatus === 'saving' ? '保存中' : '异常'}</span>
                   </span>
                 </AppTooltip>
-                <span className="h-4 w-px bg-[#E3E0D8] max-xl:hidden" aria-hidden="true" />
+                <span className="h-4 w-px bg-[#E3E8F0] max-xl:hidden" aria-hidden="true" />
                 <span className="px-3 flex items-center max-xl:hidden">
                   <StatusTag label={metrics.safetyPosture} tone={mapStatusToTone(metrics.safetyPosture)} />
                 </span>
-                <span className="h-4 w-px bg-[#E3E0D8] hidden xl:block" aria-hidden="true" />
+                <span className="h-4 w-px bg-[#E3E8F0] hidden xl:block" aria-hidden="true" />
                 <span className="hidden xl:inline pl-3 font-mono-data text-[12px] text-[#5A6578] tabular-nums" title="浏览器本地时间">
                   {clockText}
                 </span>
@@ -359,7 +359,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <button
                     type="button"
                     aria-label={`全局告警入口，当前 ${activeAlerts.length} 条未闭环告警`}
-                    className="relative h-8 px-2.5 rounded-[6px] border border-[#E3E0D8] bg-white hover:bg-[#FAF9F6] text-[#141F33] flex items-center gap-1.5 transition-colors"
+                    className="relative h-8 px-2.5 rounded-[6px] border border-[#E3E8F0] bg-white hover:bg-[#F8FAFC] text-[#141F33] flex items-center gap-1.5 transition-colors"
                   >
                     <AppIcon name="bell" size={16} className="text-[#0F2A47]" />
                     <span className="hidden sm:inline text-[12.5px] font-medium">待处置告警</span>
@@ -374,21 +374,21 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <Popover.Content
                     align="end"
                     sideOffset={8}
-                    className="z-50 w-[380px] max-w-[92vw] rounded-[8px] border border-[#E3E0D8] bg-white shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] overflow-hidden anim-pop"
+                    className="z-50 w-[380px] max-w-[92vw] rounded-[10px] border border-[#E3E8F0] bg-white shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] overflow-hidden anim-pop"
                   >
-                    <div className="px-4 py-3 border-b border-[#EBE8E1] flex items-center justify-between">
+                    <div className="px-4 py-3 border-b border-[#EBEFF5] flex items-center justify-between">
                       <span className="text-[13px] font-semibold text-[#141F33]">
                         待处置告警 <span className="font-mono-data text-[#C13A3A]">{activeAlerts.length}</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveRoute('alerts')}
-                        className="text-[12px] font-medium text-[#2457B8] hover:underline"
+                        className="text-[12px] font-medium text-[#1A5FD0] hover:underline"
                       >
                         进入告警管理
                       </button>
                     </div>
-                    <div className="max-h-[320px] overflow-y-auto divide-y divide-[#EBE8E1]">
+                    <div className="max-h-[320px] overflow-y-auto divide-y divide-[#EBEFF5]">
                       {activeAlerts.length === 0 ? (
                         <div className="p-8 text-center text-[13px] text-[#5A6578]">当前无待处置告警</div>
                       ) : (
@@ -397,7 +397,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                             key={alert.id}
                             type="button"
                             onClick={() => jumpToAlert(alert.id)}
-                            className="w-full text-left px-4 py-3 hover:bg-[#FAF9F6] transition-colors flex items-start justify-between gap-3"
+                            className="w-full text-left px-4 py-3 hover:bg-[#F8FAFC] transition-colors flex items-start justify-between gap-3"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
@@ -423,7 +423,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <button
                     type="button"
                     aria-label="当前操作账号与角色切换"
-                    className="h-8 pl-1.5 pr-2.5 rounded-[6px] border border-[#E3E0D8] bg-white hover:bg-[#FAF9F6] flex items-center gap-2 transition-colors"
+                    className="h-8 pl-1.5 pr-2.5 rounded-[6px] border border-[#E3E8F0] bg-white hover:bg-[#F8FAFC] flex items-center gap-2 transition-colors"
                   >
                     <span
                       aria-hidden="true"
@@ -441,9 +441,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <DropdownMenu.Content
                     align="end"
                     sideOffset={8}
-                    className="z-50 w-[272px] rounded-[8px] border border-[#E3E0D8] bg-white p-1.5 shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] anim-pop"
+                    className="z-50 w-[272px] rounded-[10px] border border-[#E3E8F0] bg-white p-1.5 shadow-[0_12px_32px_-6px_rgba(15,42,71,0.18)] anim-pop"
                   >
-                    <div className="px-2.5 py-2 border-b border-[#EBE8E1] mb-1">
+                    <div className="px-2.5 py-2 border-b border-[#EBEFF5] mb-1">
                       <div className="text-[13px] font-semibold text-[#141F33]">{currentUser.displayName}</div>
                       <div className="text-[11.5px] text-[#5A6578] mt-0.5 truncate">
                         {currentRoleNames || '未分配角色'}
@@ -466,16 +466,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                             }}
                             className={`flex items-center justify-between px-2.5 py-2 rounded-[5px] text-[13px] cursor-pointer outline-none transition-colors ${
                               isSelected
-                                ? 'bg-[#EAF0FA] text-[#2457B8] font-semibold'
-                                : 'text-[#141F33] data-[highlighted]:bg-[#F3F2EE]'
+                                ? 'bg-[#EAF2FE] text-[#1A5FD0] font-semibold'
+                                : 'text-[#141F33] data-[highlighted]:bg-[#F4F6FA]'
                             }`}
                           >
                             <span className="truncate">{u.displayName}</span>
-                            {isSelected ? <AppIcon name="check" size={14} className="text-[#2457B8]" /> : null}
+                            {isSelected ? <AppIcon name="check" size={14} className="text-[#1A5FD0]" /> : null}
                           </DropdownMenu.Item>
                         );
                       })}
-                    <DropdownMenu.Separator className="h-px bg-[#EBE8E1] my-1" />
+                    <DropdownMenu.Separator className="h-px bg-[#EBEFF5] my-1" />
                     <DropdownMenu.Item
                       onSelect={() => {
                         void resetDemoState().then((ok) => {
@@ -498,7 +498,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
           <div
             key={activeRoute}
-            className="page-viewport page-gutter anim-route h-full min-h-[560px] flex flex-col w-full mx-auto max-w-[2400px] pt-0 pb-5"
+            className="page-viewport page-gutter anim-route h-full min-h-[560px] flex flex-col w-full mx-auto max-w-[2400px] pt-4 pb-4"
           >
             {children}
           </div>

@@ -5,9 +5,9 @@ import { getOperationalStatusMeta } from '../../design-system/iconography';
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -31,6 +31,8 @@ export const UsersView: React.FC = () => {
 
   const [viewMode, setViewMode] = useViewMode('sys-users', 'list');
   const [search, setSearch] = useState('');
+  const [deptFilter, setDeptFilter] = useState('all');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | '启用' | '禁用'>('all');
   const [selectedUser, setSelectedUser] = useState<SystemUser | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -56,6 +58,8 @@ export const UsersView: React.FC = () => {
   const filtered = useMemo(() => {
     return state.users.filter((u) => {
       if (statusFilter !== 'all' && u.status !== statusFilter) return false;
+      if (deptFilter !== 'all' && u.departmentId !== deptFilter) return false;
+      if (roleFilter !== 'all' && !u.roleIds.includes(roleFilter)) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${u.username} ${u.displayName} ${getDepartmentName(u.departmentId)} ${u.phone}`.toLowerCase();
@@ -63,7 +67,7 @@ export const UsersView: React.FC = () => {
       }
       return true;
     });
-  }, [state.users, statusFilter, search, getDepartmentName]);
+  }, [state.users, statusFilter, search, getDepartmentName, deptFilter, roleFilter]);
 
   const openCreate = () => {
     setEditingId(undefined);
@@ -132,7 +136,7 @@ export const UsersView: React.FC = () => {
     {
       key: 'roles',
       title: '已分配角色',
-      render: (u) => <span className="text-[12px] text-[#2457B8] font-medium">{getRoleNames(u.roleIds) || '未分配'}</span>,
+      render: (u) => <span className="text-[12px] text-[#1A5FD0] font-medium">{getRoleNames(u.roleIds) || '未分配'}</span>,
     },
     {
       key: 'login',
@@ -191,18 +195,18 @@ export const UsersView: React.FC = () => {
     : null;
 
   const renderUserCard = (u: SystemUser) => (
-    <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+    <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 rounded-[6px] bg-[#EAF0FA] border border-[#C9D9F1] text-[#2457B8] flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-[6px] bg-[#EAF2FE] border border-[#C6DAF8] text-[#1A5FD0] flex items-center justify-center shrink-0">
               <AppIcon name="user" size={14} />
             </span>
             <div className="min-w-0">
               <button
                 type="button"
                 onClick={() => setSelectedUser(u)}
-                className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#2457B8] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px]"
+                className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#1A5FD0] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px]"
               >
                 {u.displayName}
               </button>
@@ -217,8 +221,8 @@ export const UsersView: React.FC = () => {
             <AppIcon name="department" size={14} className="text-[#828B9B]" />
             <span className="truncate">{getDepartmentName(u.departmentId)}</span>
           </div>
-          <div className="flex items-center gap-1.5 truncate text-[#2457B8] font-medium">
-            <AppIcon name="role" size={14} className="text-[#2457B8]" />
+          <div className="flex items-center gap-1.5 truncate text-[#1A5FD0] font-medium">
+            <AppIcon name="role" size={14} className="text-[#1A5FD0]" />
             <span className="truncate">{getRoleNames(u.roleIds) || '未分配'}</span>
           </div>
           <div className="flex items-center gap-1.5 font-mono-data text-[11px] text-[#828B9B] truncate">
@@ -230,7 +234,7 @@ export const UsersView: React.FC = () => {
         </div>
       </div>
 
-      <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
+      <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2">
         <span className="font-mono-data text-[11px] text-[#828B9B]">{u.phone}</span>
         <div className="flex items-center gap-1 shrink-0">
           <IconActionButton
@@ -265,12 +269,7 @@ export const UsersView: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="用户管理"
-        meta={`账号 ${state.users.length} · 启用 ${state.users.filter((u) => u.status === '启用').length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: statusFilter,
@@ -285,6 +284,19 @@ export const UsersView: React.FC = () => {
           ],
         }}
         search={{ value: search, onChange: setSearch, placeholder: '搜索账号、姓名、部门或手机号...' }}
+        activeFilterCount={(deptFilter !== 'all' ? 1 : 0) + (roleFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => { setDeptFilter('all'); setRoleFilter('all'); }}
+        resultCount={filtered.length}
+        filters={<>
+          <FilterField label="所属部门">
+            <Select className="w-full" aria-label="按所属部门筛选" placeholder="全部" value={deptFilter} onChange={setDeptFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...state.departments.map((d) => ({ value: d.id, label: d.name }))]} />
+          </FilterField>
+          <FilterField label="角色">
+            <Select className="w-full" aria-label="按角色筛选" placeholder="全部" value={roleFilter} onChange={setRoleFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...state.roles.map((r) => ({ value: r.id, label: r.name }))]} />
+          </FilterField>
+        </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         actions={
@@ -444,7 +456,7 @@ export const UsersView: React.FC = () => {
           </FormField>
         </div>
         <FormField label="分配角色" required>
-          <div className="space-y-1.5 rounded-[6px] border border-[#E3E0D8] p-2.5">
+          <div className="space-y-1.5 rounded-[6px] border border-[#E3E8F0] p-2.5">
             {state.roles.map((r) => {
               const checked = roleIds.includes(r.id);
               return (
@@ -457,7 +469,7 @@ export const UsersView: React.FC = () => {
                       );
                       if (formError) setFormError('');
                     }}
-                    className="w-4 h-4 rounded-[4px] border border-[#C7C2B6] bg-white flex items-center justify-center data-[state=checked]:bg-[#2457B8] data-[state=checked]:border-[#2457B8] text-white"
+                    className="w-4 h-4 rounded-[4px] border border-[#BEC7D6] bg-white flex items-center justify-center data-[state=checked]:bg-[#1A5FD0] data-[state=checked]:border-[#1A5FD0] text-white"
                   >
                     <Checkbox.Indicator>
                       <AppIcon name="check" size={14} />

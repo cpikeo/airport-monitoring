@@ -3,7 +3,7 @@ import { AppIcon, AppIconName } from '../../design-system/icons';
 import { Button } from './Button';
 
 export const BootSplash: React.FC = () => (
-  <div className="min-h-screen flex items-center justify-center bg-[#F3F2EE]">
+  <div className="min-h-screen flex items-center justify-center bg-[#F4F6FA]">
     <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
       <div className="w-10 h-10 rounded-[6px] bg-[#0F2A47] flex items-center justify-center">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -30,7 +30,7 @@ export const EmptyState: React.FC<{
   icon = 'search',
 }) => (
   <div className="flex flex-col items-center justify-center py-14 px-6 text-center">
-    <div className="w-10 h-10 rounded-full bg-[#F3F2EE] border border-[#E3E0D8] flex items-center justify-center text-[#828B9B] mb-3.5">
+    <div className="w-10 h-10 rounded-full bg-[#F4F6FA] border border-[#E3E8F0] flex items-center justify-center text-[#828B9B] mb-3.5">
       <AppIcon name={icon} size={18} />
     </div>
     <p className="text-[14px] font-semibold text-[#141F33]">{title}</p>
@@ -46,13 +46,13 @@ export const EmptyState: React.FC<{
 );
 
 export const LoadingTableSkeleton: React.FC<{ rows?: number; cols?: number }> = ({ rows = 5, cols = 5 }) => (
-  <div className="w-full divide-y divide-[#EBE8E1]" role="status" aria-label="数据加载中">
+  <div className="w-full divide-y divide-[#EBEFF5]" role="status" aria-label="数据加载中">
     {Array.from({ length: rows }).map((_, rIdx) => (
       <div key={rIdx} className="flex items-center gap-4 px-4 py-3.5">
         {Array.from({ length: cols }).map((__, cIdx) => (
           <div
             key={cIdx}
-            className="h-3.5 rounded bg-[#EBE8E1] animate-pulse flex-1"
+            className="h-3.5 rounded bg-[#EBEFF5] animate-pulse flex-1"
             style={{ maxWidth: cIdx === 0 ? '140px' : undefined, animationDelay: `${rIdx * 60}ms` }}
           />
         ))}
@@ -85,7 +85,7 @@ export const NoPermissionView: React.FC<{
   moduleName: string;
   requiredCode?: string;
 }> = ({ moduleName, requiredCode }) => (
-  <div className="bg-white rounded-[8px] border border-[#E3E0D8] px-6 py-16 flex flex-col items-center justify-center text-center">
+  <div className="bg-white rounded-[10px] border border-[#E3E8F0] px-6 py-16 flex flex-col items-center justify-center text-center">
     <div className="w-12 h-12 rounded-full bg-[#FBEBE8] text-[#C13A3A] flex items-center justify-center mb-4">
       <AppIcon name="permissionLock" size={24} />
     </div>

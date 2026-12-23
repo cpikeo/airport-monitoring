@@ -4,7 +4,6 @@ import { AppIcon } from '../../design-system/icons';
 import { getBusinessModuleIcon } from '../../design-system/iconography';
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
 import { PanelToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { IconActionButton } from '../../components/common/Tooltip';
@@ -99,15 +98,10 @@ export const RolesView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="角色管理"
-        meta={`角色 ${state.roles.length} · 权限项 ${state.permissions.length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Role List */}
-        <div className="lg:col-span-4 bg-white rounded-[8px] border border-[#E3E0D8] divide-y divide-[#EBE8E1] overflow-hidden">
+        <div className="lg:col-span-4 bg-white rounded-[10px] border border-[#E3E8F0] divide-y divide-[#EBEFF5] overflow-hidden">
           <PanelToolbar
             title="业务角色"
             count={state.roles.length}
@@ -122,11 +116,11 @@ export const RolesView: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedRoleId(r.id)}
                 className={`w-full text-left p-4 transition-colors ${
-                  active ? 'bg-[#EAF0FA]' : 'bg-white hover:bg-[#FAF9F6]'
+                  active ? 'bg-[#EAF2FE]' : 'bg-white hover:bg-[#F8FAFC]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`font-semibold text-[14px] ${active ? 'text-[#2457B8]' : 'text-[#141F33]'}`}>
+                  <span className={`font-semibold text-[14px] ${active ? 'text-[#1A5FD0]' : 'text-[#141F33]'}`}>
                     {r.name}
                   </span>
                   <span className="font-mono-data text-[11px] text-[#5A6578]">
@@ -146,12 +140,12 @@ export const RolesView: React.FC = () => {
         {/* Role Permission & Bound Users */}
         {selectedRole ? (
           <div className="lg:col-span-8 space-y-4">
-            <div className="bg-white rounded-[8px] border border-[#E3E0D8] p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EBE8E1]">
+            <div className="bg-white rounded-[10px] border border-[#E3E8F0] p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EBEFF5]">
                 <div>
                   <div className="flex items-center gap-3">
                     <h2 className="text-[16px] font-semibold text-[#141F33]">{selectedRole.name}</h2>
-                    <span className="text-[12px] font-medium text-[#2457B8]">
+                    <span className="text-[12px] font-medium text-[#1A5FD0]">
                       数据范围：{selectedRole.dataScope}
                     </span>
                   </div>
@@ -187,14 +181,14 @@ export const RolesView: React.FC = () => {
                         key={perm.id}
                         className={`flex items-start gap-2.5 rounded-[7px] border p-2.5 cursor-pointer transition-colors ${
                           checked
-                            ? 'border-[#2457B8]/45 bg-[#F6F9FE]'
-                            : 'border-[#E3E0D8] bg-white hover:bg-[#FAF9F6]'
+                            ? 'border-[#1A5FD0]/45 bg-[#F6F9FE]'
+                            : 'border-[#E3E8F0] bg-white hover:bg-[#F8FAFC]'
                         }`}
                       >
                         <Checkbox.Root
                           checked={checked}
                           onCheckedChange={() => toggleRolePermissionLive(perm.code)}
-                          className="mt-0.5 w-4 h-4 rounded-[4px] border border-[#C7C2B6] bg-white flex items-center justify-center data-[state=checked]:bg-[#2457B8] data-[state=checked]:border-[#2457B8] text-white shrink-0"
+                          className="mt-0.5 w-4 h-4 rounded-[4px] border border-[#BEC7D6] bg-white flex items-center justify-center data-[state=checked]:bg-[#1A5FD0] data-[state=checked]:border-[#1A5FD0] text-white shrink-0"
                         >
                           <Checkbox.Indicator>
                             <AppIcon name="check" size={14} />
@@ -220,7 +214,7 @@ export const RolesView: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white rounded-[8px] border border-[#E3E0D8] p-4">
+            <div className="bg-white rounded-[10px] border border-[#E3E8F0] p-4">
               <div className="text-[13px] font-semibold text-[#141F33] mb-2.5">
                 关联账号 ({boundUsers.length}) · 点击可跳转查看账号详情
               </div>
@@ -233,9 +227,9 @@ export const RolesView: React.FC = () => {
                       key={u.id}
                       type="button"
                       onClick={() => jumpToEntity('sys-users', u.id)}
-                      className="rounded-[6px] border border-[#E3E0D8] bg-[#FAF9F6] hover:border-[#2457B8] hover:bg-[#EAF0FA] px-3 py-1.5 text-[12px] text-[#141F33] transition-colors inline-flex items-center gap-1.5"
+                      className="rounded-[6px] border border-[#E3E8F0] bg-[#F8FAFC] hover:border-[#1A5FD0] hover:bg-[#EAF2FE] px-3 py-1.5 text-[12px] text-[#141F33] transition-colors inline-flex items-center gap-1.5"
                     >
-                      <AppIcon name="user" size={14} className="text-[#2457B8]" />
+                      <AppIcon name="user" size={14} className="text-[#1A5FD0]" />
                       <span className="font-medium">{u.displayName}</span>
                       <span className="font-mono-data text-[#828B9B]">({u.username})</span>
                     </button>

@@ -39,7 +39,7 @@ export const TextInput: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = 
 }) => (
   <input
     {...props}
-    className={`h-[34px] w-full rounded-[5px] border border-[#D6D2C8] bg-white px-3 text-[13px] text-[#141F33] placeholder:text-[#828B9B] hover:border-[#C7C2B6] focus:border-[#2457B8] focus:ring-2 focus:ring-[#2457B8]/12 focus:outline-none disabled:bg-[#F3F2EE] disabled:text-[#828B9B] transition-all ${className}`}
+    className={`h-[34px] w-full rounded-[6px] border border-[#D5DCE8] bg-white px-3 text-[13px] text-[#141F33] placeholder:text-[#828B9B] hover:border-[#BEC7D6] focus:border-[#1A5FD0] focus:ring-2 focus:ring-[#1A5FD0]/12 focus:outline-none disabled:bg-[#F4F6FA] disabled:text-[#828B9B] transition-all ${className}`}
   />
 );
 
@@ -126,7 +126,7 @@ export const DateInput: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = 
   <input
     {...props}
     type={props.type ?? 'date'}
-    className={`h-[34px] rounded-[5px] border border-[#D6D2C8] bg-white px-3 text-[13px] text-[#141F33] tabular-nums hover:border-[#B8B3A5] focus:border-[#2457B8] focus:ring-2 focus:ring-[#2457B8]/12 focus:outline-none disabled:bg-[#F3F2EE] disabled:text-[#828B9B] transition-all ${className}`}
+    className={`h-[34px] rounded-[6px] border border-[#D5DCE8] bg-white px-3 text-[13px] text-[#141F33] tabular-nums hover:border-[#A9B4C6] focus:border-[#1A5FD0] focus:ring-2 focus:ring-[#1A5FD0]/12 focus:outline-none disabled:bg-[#F4F6FA] disabled:text-[#828B9B] transition-all ${className}`}
   />
 );
 
@@ -163,7 +163,7 @@ export const FilePicker: React.FC<{
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[5px] border border-dashed border-[#C7C2B6] bg-[#FAF9F6] text-[13px] text-[#5A6578] transition-colors hover:border-[#2457B8] hover:bg-[#EAF0FA] hover:text-[#1B4698] focus-visible:outline-2 focus-visible:outline-[#2457B8]"
+        className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[6px] border border-dashed border-[#BEC7D6] bg-[#F8FAFC] text-[13px] text-[#5A6578] transition-colors hover:border-[#1A5FD0] hover:bg-[#EAF2FE] hover:text-[#144EB0] focus-visible:outline-2 focus-visible:outline-[#1A5FD0]"
       >
         <AppIcon name="upload" size={16} />
         选择现场照片 / 视频 / 文档（最多 {maxFiles} 个，单个 ≤ {maxSizeMB}MB）
@@ -172,7 +172,7 @@ export const FilePicker: React.FC<{
       {files.length > 0 ? (
         <ul className="space-y-1">
           {files.map((f) => (
-            <li key={`${f.name}-${f.size}`} className="flex items-center gap-2 rounded-[5px] border border-[#E3E0D8] bg-white px-2.5 py-1.5 text-[12.5px]">
+            <li key={`${f.name}-${f.size}`} className="flex items-center gap-2 rounded-[6px] border border-[#E3E8F0] bg-white px-2.5 py-1.5 text-[12.5px]">
               <AppIcon name="paperclip" size={14} className="text-[#828B9B]" />
               <span className="min-w-0 flex-1 truncate text-[#141F33]">{f.name}</span>
               <span className="tabular-nums text-[#828B9B]">{f.size >= 1048576 ? `${(f.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1024))} KB`}</span>
@@ -180,7 +180,7 @@ export const FilePicker: React.FC<{
                 type="button"
                 aria-label={`移除 ${f.name}`}
                 onClick={() => onChange(files.filter((x) => x !== f))}
-                className="rounded p-0.5 text-[#828B9B] hover:bg-[#F3F2EE] hover:text-[#C13A3A]"
+                className="rounded p-0.5 text-[#828B9B] hover:bg-[#F4F6FA] hover:text-[#C13A3A]"
               >
                 <AppIcon name="close" size={14} />
               </button>
@@ -199,6 +199,6 @@ export const TextArea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement
 }) => (
   <textarea
     {...props}
-    className={`w-full rounded-[5px] border border-[#D6D2C8] bg-white px-3 py-2 text-[13px] text-[#141F33] placeholder:text-[#828B9B] hover:border-[#C7C2B6] focus:border-[#2457B8] focus:ring-2 focus:ring-[#2457B8]/12 focus:outline-none disabled:bg-[#F3F2EE] transition-all ${className}`}
+    className={`w-full rounded-[6px] border border-[#D5DCE8] bg-white px-3 py-2 text-[13px] text-[#141F33] placeholder:text-[#828B9B] hover:border-[#BEC7D6] focus:border-[#1A5FD0] focus:ring-2 focus:ring-[#1A5FD0]/12 focus:outline-none disabled:bg-[#F4F6FA] transition-all ${className}`}
   />
 );

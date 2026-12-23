@@ -4,9 +4,9 @@ import { getOperationalStatusMeta, getPersonTypeMeta } from '../../design-system
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
-import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { FilterField, ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
+import { Select } from '../../components/common/Select';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -35,6 +35,7 @@ export const PersonnelView: React.FC = () => {
 
   const [viewMode, setViewMode] = useViewMode('personnel', 'list');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [deptFilter, setDeptFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState<'all' | Personnel['personType']>('all');
   const [selectedPerson, setSelectedPerson] = useState<Personnel | null>(null);
@@ -67,6 +68,7 @@ export const PersonnelView: React.FC = () => {
     return state.personnel.filter((p) => {
       if (deptFilter !== 'all' && p.departmentId !== deptFilter) return false;
       if (typeFilter !== 'all' && p.personType !== typeFilter) return false;
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${p.name} ${p.empNo} ${p.post} ${getDepartmentName(p.departmentId)}`.toLowerCase();
@@ -74,7 +76,7 @@ export const PersonnelView: React.FC = () => {
       }
       return true;
     });
-  }, [state.personnel, deptFilter, typeFilter, search, getDepartmentName]);
+  }, [state.personnel, deptFilter, typeFilter, search, getDepartmentName, statusFilter]);
 
   const openCreate = () => {
     setEditingId(undefined);
@@ -170,7 +172,7 @@ export const PersonnelView: React.FC = () => {
       render: (p) => (
         <span
           className={`inline-flex items-center gap-1.5 font-mono-data text-[12px] ${
-            p.badgeId ? 'text-[#2457B8]' : 'text-[#828B9B]'
+            p.badgeId ? 'text-[#1A5FD0]' : 'text-[#828B9B]'
           }`}
         >
           <AppIcon name="badgeContact" size={14} />
@@ -246,7 +248,7 @@ export const PersonnelView: React.FC = () => {
     const boundBadge = p.badgeId ? state.badges.find((b) => b.id === p.badgeId) : null;
 
     return (
-      <article className="bg-white rounded-[8px] border border-[#E3E0D8] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
+      <article className="bg-white rounded-[10px] border border-[#E3E8F0] hover:border-[#C5D1E4] hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.06)] transition-all p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -262,7 +264,7 @@ export const PersonnelView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedPerson(p)}
-                  className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#2457B8] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#2457B8] rounded-[3px]"
+                  className="text-left text-[14px] font-semibold text-[#141F33] hover:text-[#1A5FD0] transition-colors truncate max-w-full focus-visible:outline-2 focus-visible:outline-[#1A5FD0] rounded-[3px]"
                 >
                   {p.name}
                 </button>
@@ -283,7 +285,7 @@ export const PersonnelView: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 font-mono-data text-[12px] ${
-                  p.badgeId ? 'text-[#2457B8]' : 'text-[#828B9B]'
+                  p.badgeId ? 'text-[#1A5FD0]' : 'text-[#828B9B]'
                 }`}
               >
                 <AppIcon name="badgeContact" size={14} />
@@ -313,7 +315,7 @@ export const PersonnelView: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2.5 border-t border-[#EBE8E1] flex items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-[#EBEFF5] flex items-center justify-between gap-2">
           <span
             className={`font-mono-data text-[11px] truncate ${
               getCredentialValidity(p.safetyTrainingValidUntil) === 'expired' ? 'text-[#C13A3A] font-medium' : 'text-[#828B9B]'
@@ -349,12 +351,7 @@ export const PersonnelView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3.5">
-      <PageHeader
-        title="人员管理"
-        meta={`在册 ${state.personnel.length} 人 · 已发工牌 ${state.personnel.filter((p) => p.badgeId).length}`}
-      />
-
+    <div className="flex-1 flex flex-col gap-3">
       <ListToolbar
         tabs={{
           value: typeFilter,
@@ -369,21 +366,18 @@ export const PersonnelView: React.FC = () => {
           ],
         }}
         search={{ value: search, onChange: setSearch, placeholder: '搜索姓名、工号、岗位或部门...' }}
-        activeFilterCount={deptFilter !== 'all' ? 1 : 0}
-        onResetFilters={() => setDeptFilter('all')}
+        activeFilterCount={(deptFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => { setDeptFilter('all'); setStatusFilter('all'); }}
+        resultCount={filtered.length}
         filters={<>
-          <SelectInput
-            aria-label="按所属部门筛选"
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-          >
-            <option value="all">全部部门</option>
-            {state.departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </SelectInput>
+          <FilterField label="所属部门">
+            <Select className="w-full" aria-label="按所属部门筛选" placeholder="全部" value={deptFilter} onChange={setDeptFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...state.departments.map((d) => ({ value: d.id, label: d.name }))]} />
+          </FilterField>
+          <FilterField label="在岗状态">
+            <Select className="w-full" aria-label="按在岗状态筛选" placeholder="全部" value={statusFilter} onChange={setStatusFilter} searchable={false}
+              options={[{ value: 'all', label: '全部' }, ...['在岗', '休假', '停用'].map((v) => ({ value: v, label: v }))]} />
+          </FilterField>
         </>}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
@@ -493,7 +487,7 @@ export const PersonnelView: React.FC = () => {
                     }}
                   />
                 ) : (
-                  <div className="rounded-[7px] border border-[#E3E0D8] bg-[#FAF9F6] px-3 py-2 text-[12px] text-[#5A6578]">
+                  <div className="rounded-[7px] border border-[#E3E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] text-[#5A6578]">
                     暂未绑定发放 5G-A 智能定位工牌
                   </div>
                 )}
@@ -505,7 +499,7 @@ export const PersonnelView: React.FC = () => {
               icon="authShield"
             >
               {getActiveAuthSchemes(livePerson.id).length === 0 ? (
-                <div className="rounded-[8px] border border-[#EBE8E1] bg-[#FAF9F6] p-3 text-[#5A6578]">
+                <div className="rounded-[8px] border border-[#EBEFF5] bg-[#F8FAFC] p-3 text-[#5A6578]">
                   当前无已授权方案
                 </div>
               ) : (
@@ -528,7 +522,7 @@ export const PersonnelView: React.FC = () => {
 
             <DetailSection title={`跑道进出历史 (${personAccessLogs.length})`} icon="runwayPlane">
               {personAccessLogs.length === 0 ? (
-                <div className="rounded-[8px] border border-[#EBE8E1] bg-[#FAF9F6] p-3 text-[#5A6578]">
+                <div className="rounded-[8px] border border-[#EBEFF5] bg-[#F8FAFC] p-3 text-[#5A6578]">
                   暂无跑道进出记录
                 </div>
               ) : (
@@ -541,7 +535,7 @@ export const PersonnelView: React.FC = () => {
                         setSelectedPerson(null);
                         jumpToEntity('runway-access', acc.id);
                       }}
-                      className="w-full text-left rounded-[8px] border border-[#E3E0D8] hover:border-[#B9CCF0] hover:bg-[#F5F8FD] p-3 flex items-center justify-between gap-2 transition-colors"
+                      className="w-full text-left rounded-[10px] border border-[#E3E8F0] hover:border-[#B9CCF0] hover:bg-[#F3F7FE] p-3 flex items-center justify-between gap-2 transition-colors"
                     >
                       <div className="min-w-0">
                         <div className="font-medium text-[#141F33]">

@@ -38,14 +38,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     success: { icon: 'checkCircle', cls: 'border-[#1D7A5C]/30 bg-white text-[#141F33]' },
     warning: { icon: 'alertCircle', cls: 'border-[#B97A16]/40 bg-white text-[#141F33]' },
     error: { icon: 'xCircle', cls: 'border-[#C13A3A]/40 bg-white text-[#141F33]' },
-    info: { icon: 'info', cls: 'border-[#2457B8]/30 bg-white text-[#141F33]' },
+    info: { icon: 'info', cls: 'border-[#1A5FD0]/30 bg-white text-[#141F33]' },
   };
 
   const iconColor: Record<ToastVariant, string> = {
     success: 'text-[#1D7A5C]',
     warning: 'text-[#B97A16]',
     error: 'text-[#C13A3A]',
-    info: 'text-[#2457B8]',
+    info: 'text-[#1A5FD0]',
   };
 
   return (
@@ -74,7 +74,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="关闭通知"
-                className="rounded p-0.5 text-[#828B9B] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors"
+                className="rounded p-0.5 text-[#828B9B] hover:bg-[#F4F6FA] hover:text-[#141F33] transition-colors"
               >
                 <AppIcon name="close" size={14} />
               </button>

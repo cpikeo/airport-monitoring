@@ -1397,14 +1397,14 @@ export const AirportStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   if (error) {
     return (
-      <div className="flex h-full items-center justify-center bg-[#F3F2EE] p-6">
+      <div className="flex h-full items-center justify-center bg-[#F4F6FA] p-6">
         <div className="max-w-sm text-center">
           <div className="text-[15px] font-semibold text-[#141F33]">无法连接平台数据服务</div>
           <p className="mt-1.5 text-[13px] text-[#5A6578]">{error}</p>
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-4 h-8 rounded-[5px] bg-[#2457B8] px-4 text-[13px] font-medium text-white hover:bg-[#1B4698]"
+            className="mt-4 h-8 rounded-[5px] bg-[#1A5FD0] px-4 text-[13px] font-medium text-white hover:bg-[#144EB0]"
           >
             重新加载
           </button>

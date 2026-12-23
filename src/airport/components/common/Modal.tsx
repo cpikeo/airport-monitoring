@@ -32,9 +32,9 @@ export const Modal: React.FC<ModalProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 backdrop-blur-[1px]" />
         <Dialog.Content
-          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[8px] border border-[#E3E0D8] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
+          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[10px] border border-[#E3E8F0] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
         >
-          <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EBE8E1] bg-white rounded-t-[8px] shrink-0">
+          <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EBEFF5] bg-white rounded-t-[8px] shrink-0">
             <div className="min-w-0">
               <Dialog.Title className="text-[16px] font-semibold text-[#141F33]">
                 {title}
@@ -51,7 +51,7 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 aria-label="关闭弹窗"
-                className="rounded-[6px] p-1 text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors shrink-0"
+                className="rounded-[6px] p-1 text-[#5A6578] hover:bg-[#F4F6FA] hover:text-[#141F33] transition-colors shrink-0"
               >
                 <AppIcon name="close" size={18} />
               </button>
@@ -59,7 +59,7 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
           <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {footer ? (
-            <div className="px-5 py-3.5 border-t border-[#EBE8E1] bg-[#FAF9F6] rounded-b-[8px] flex items-center justify-end gap-2.5 shrink-0">
+            <div className="px-5 py-3.5 border-t border-[#EBEFF5] bg-[#F8FAFC] rounded-b-[8px] flex items-center justify-end gap-2.5 shrink-0">
               {footer}
             </div>
           ) : null}
@@ -105,9 +105,9 @@ export const FormModal: React.FC<FormModalProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0A1626]/40 backdrop-blur-[1px]" />
         <Dialog.Content
-          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[8px] border border-[#E3E0D8] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
+          className={`fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 ${resolvedWidth} max-h-[88vh] bg-white rounded-[10px] border border-[#E3E8F0] shadow-[0_20px_44px_-8px_rgba(16,24,40,0.18)] flex flex-col focus:outline-none`}
         >
-          <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EBE8E1] bg-white rounded-t-[8px] shrink-0">
+          <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#EBEFF5] bg-white rounded-t-[8px] shrink-0">
             <div className="min-w-0">
               <Dialog.Title className="text-[16px] font-semibold text-[#141F33]">
                 {title}
@@ -124,7 +124,7 @@ export const FormModal: React.FC<FormModalProps> = ({
               <button
                 type="button"
                 aria-label="关闭弹窗"
-                className="rounded-[6px] p-1 text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors shrink-0"
+                className="rounded-[6px] p-1 text-[#5A6578] hover:bg-[#F4F6FA] hover:text-[#141F33] transition-colors shrink-0"
               >
                 <AppIcon name="close" size={18} />
               </button>
@@ -143,7 +143,7 @@ export const FormModal: React.FC<FormModalProps> = ({
               ) : null}
               {children}
             </div>
-            <div className="px-5 py-3.5 border-t border-[#EBE8E1] bg-[#FAF9F6] rounded-b-[8px] flex items-center justify-end gap-2.5 shrink-0">
+            <div className="px-5 py-3.5 border-t border-[#EBEFF5] bg-[#F8FAFC] rounded-b-[8px] flex items-center justify-end gap-2.5 shrink-0">
               <Button variant="outline" onClick={() => onOpenChange(false)}>
                 {cancelLabel}
               </Button>
