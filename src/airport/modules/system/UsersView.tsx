@@ -7,8 +7,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { FilterToolbar } from '../../components/common/FilterBar';
-import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -270,33 +269,28 @@ export const UsersView: React.FC = () => {
       <PageHeader
         title="用户管理"
         meta={`账号 ${state.users.length} · 启用 ${state.users.filter((u) => u.status === '启用').length}`}
-        actions={
-          <Button variant="primary" icon="plus" onClick={openCreate}>
-            新增用户账号
-          </Button>
-        }
       />
 
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索账号、姓名、部门或手机号..."
-        onReset={() => {
-          setSearch('');
-          setStatusFilter('all');
+      <ListToolbar
+        tabs={{
+          value: statusFilter,
+          onChange: (v) => setStatusFilter(v as 'all' | '启用' | '禁用'),
+          options: [
+            { value: 'all', label: '全部', count: state.users.length },
+            ...(['启用', '禁用'] as const).map((st) => ({
+              value: st,
+              label: st,
+              count: state.users.filter((x) => x.status === st).length,
+            })),
+          ],
         }}
-        rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
-      >
-        <SelectInput
-          aria-label="按账号状态筛选"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | '启用' | '禁用')}
-        >
-          <option value="all">全部账号状态</option>
-          <option value="启用">启用</option>
-          <option value="禁用">禁用</option>
-        </SelectInput>
-      </FilterToolbar>
+        search={{ value: search, onChange: setSearch, placeholder: '搜索账号、姓名、部门或手机号...' }}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        actions={
+          <ToolbarAction variant="primary" icon="plus" label="新增用户账号" onClick={openCreate} />
+        }
+      />
 
       <DataView
         viewMode={viewMode}

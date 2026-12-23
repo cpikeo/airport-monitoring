@@ -8,11 +8,9 @@ import {
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
-import { FilterToolbar } from '../../components/common/FilterBar';
-import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
-import { SegmentedTabs } from '../../components/common/Tabs';
 import { StatusIndicator } from '../../components/common/StatusTag';
 import { IconActionButton } from '../../components/common/Tooltip';
 import {
@@ -226,46 +224,22 @@ export const SystemLogsView: React.FC = () => {
         meta={`共 ${state.logs.length} 条记录 · 异常 ${state.logs.filter((l) => l.category === '异常日志').length}`}
       />
 
-      <FilterToolbar
-        topTabs={
-          <SegmentedTabs
-            value={categoryTab}
-            onValueChange={(v) => setCategoryTab(v as 'all' | SystemLogCategory)}
-            options={[
-              { value: 'all', label: '全部日志', count: state.logs.length },
-              {
-                value: '用户操作',
-                label: '用户操作',
-                count: state.logs.filter((l) => l.category === '用户操作').length,
-              },
-              {
-                value: '登录日志',
-                label: '登录日志',
-                count: state.logs.filter((l) => l.category === '登录日志').length,
-              },
-              {
-                value: '权限变更',
-                label: '权限变更',
-                count: state.logs.filter((l) => l.category === '权限变更').length,
-              },
-              {
-                value: '设备操作',
-                label: '设备操作',
-                count: state.logs.filter((l) => l.category === '设备操作').length,
-              },
-              {
-                value: '异常日志',
-                label: '异常日志',
-                count: state.logs.filter((l) => l.category === '异常日志').length,
-              },
-            ]}
-          />
-        }
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索操作人、模块、目标编号或详情..."
-        onReset={() => setSearch('')}
-        rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
+      <ListToolbar
+        tabs={{
+          value: categoryTab,
+          onChange: (v) => setCategoryTab(v as 'all' | SystemLogCategory),
+          options: [
+            { value: 'all', label: '全部日志', count: state.logs.length },
+            ...(['用户操作', '登录日志', '权限变更', '设备操作', '异常日志'] as const).map((st) => ({
+              value: st,
+              label: st,
+              count: state.logs.filter((x) => x.category === st).length,
+            })),
+          ],
+        }}
+        search={{ value: search, onChange: setSearch, placeholder: '搜索操作人、模块、目标编号或详情...' }}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
 
       <DataView

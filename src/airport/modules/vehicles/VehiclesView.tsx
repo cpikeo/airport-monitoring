@@ -6,8 +6,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { FilterToolbar } from '../../components/common/FilterBar';
-import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -37,6 +36,7 @@ export const VehiclesView: React.FC = () => {
   const [viewMode, setViewMode] = useViewMode('vehicles', 'list');
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('all');
+  const [runTab, setRunTab] = useState<'all' | Vehicle['runStatus']>('all');
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
@@ -68,6 +68,7 @@ export const VehiclesView: React.FC = () => {
   const filtered = useMemo(() => {
     return state.vehicles.filter((v) => {
       if (deptFilter !== 'all' && v.departmentId !== deptFilter) return false;
+      if (runTab !== 'all' && v.runStatus !== runTab) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const hay = `${v.plateNumber} ${v.vehicleCode} ${v.vehicleType} ${v.driverName}`.toLowerCase();
@@ -75,7 +76,7 @@ export const VehiclesView: React.FC = () => {
       }
       return true;
     });
-  }, [state.vehicles, deptFilter, search]);
+  }, [state.vehicles, deptFilter, runTab, search]);
 
   const openCreate = () => {
     setEditingId(undefined);
@@ -338,36 +339,51 @@ export const VehiclesView: React.FC = () => {
       <PageHeader
         title="车辆管理"
         meta={`在编 ${state.vehicles.length} 辆 · 绑定终端 ${state.vehicles.filter((v) => v.terminalId).length}`}
-        actions={
-          <Button variant="primary" icon="plus" disabled={!canEdit} onClick={openCreate}>
-            新增车辆档案
-          </Button>
-        }
       />
 
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索车牌号、编号、车型或驾驶员..."
-        onReset={() => {
-          setSearch('');
-          setDeptFilter('all');
+      <ListToolbar
+        tabs={{
+          value: runTab,
+          onChange: (v) => setRunTab(v as 'all' | Vehicle['runStatus']),
+          options: [
+            { value: 'all', label: '全部车辆', count: state.vehicles.length },
+            ...(['运行中', '待命', '维保中'] as const).map((st) => ({
+              value: st,
+              label: st,
+              count: state.vehicles.filter((x) => x.runStatus === st).length,
+            })),
+          ],
         }}
-        rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
-      >
-        <SelectInput
-          aria-label="按所属部门筛选"
-          value={deptFilter}
-          onChange={(e) => setDeptFilter(e.target.value)}
-        >
-          <option value="all">全部所属部门</option>
-          {state.departments.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </SelectInput>
-      </FilterToolbar>
+        search={{ value: search, onChange: setSearch, placeholder: '搜索车牌号、编号、车型或驾驶员...' }}
+        activeFilterCount={deptFilter !== 'all' ? 1 : 0}
+        onResetFilters={() => setDeptFilter('all')}
+        filters={<>
+          <SelectInput
+            aria-label="按所属部门筛选"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+          >
+            <option value="all">全部所属部门</option>
+            {state.departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </SelectInput>
+        </>}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        actions={
+          <ToolbarAction
+            variant="primary"
+            icon="plus"
+            label="新增车辆档案"
+            disabled={!canEdit}
+            disabledReason="当前账号无档案维护权限"
+            onClick={openCreate}
+          />
+        }
+      />
 
       <DataView
         viewMode={viewMode}

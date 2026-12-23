@@ -6,8 +6,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { FilterToolbar } from '../../components/common/FilterBar';
-import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -354,48 +353,51 @@ export const PersonnelView: React.FC = () => {
       <PageHeader
         title="人员管理"
         meta={`在册 ${state.personnel.length} 人 · 已发工牌 ${state.personnel.filter((p) => p.badgeId).length}`}
-        actions={
-          <Button variant="primary" icon="plus" disabled={!canEdit} onClick={openCreate}>
-            新增人员档案
-          </Button>
-        }
       />
 
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索姓名、工号、岗位或部门..."
-        onReset={() => {
-          setSearch('');
-          setDeptFilter('all');
-          setTypeFilter('all');
+      <ListToolbar
+        tabs={{
+          value: typeFilter,
+          onChange: (v) => setTypeFilter(v as 'all' | Personnel['personType']),
+          options: [
+            { value: 'all', label: '全部人员', count: state.personnel.length },
+            ...(['机场正式员工', '外包保障人员', '监管检查人员', '航司协作人员'] as const).map((st) => ({
+              value: st,
+              label: st,
+              count: state.personnel.filter((x) => x.personType === st).length,
+            })),
+          ],
         }}
-        rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
-      >
-        <SelectInput
-          aria-label="按所属部门筛选"
-          value={deptFilter}
-          onChange={(e) => setDeptFilter(e.target.value)}
-        >
-          <option value="all">全部部门</option>
-          {state.departments.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </SelectInput>
-        <SelectInput
-          aria-label="按人员类型筛选"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as 'all' | Personnel['personType'])}
-        >
-          <option value="all">全部人员类型</option>
-          <option value="机场正式员工">机场正式员工</option>
-          <option value="外包保障人员">外包保障人员</option>
-          <option value="监管检查人员">监管检查人员</option>
-          <option value="航司协作人员">航司协作人员</option>
-        </SelectInput>
-      </FilterToolbar>
+        search={{ value: search, onChange: setSearch, placeholder: '搜索姓名、工号、岗位或部门...' }}
+        activeFilterCount={deptFilter !== 'all' ? 1 : 0}
+        onResetFilters={() => setDeptFilter('all')}
+        filters={<>
+          <SelectInput
+            aria-label="按所属部门筛选"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+          >
+            <option value="all">全部部门</option>
+            {state.departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </SelectInput>
+        </>}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        actions={
+          <ToolbarAction
+            variant="primary"
+            icon="plus"
+            label="新增人员档案"
+            disabled={!canEdit}
+            disabledReason="当前账号无档案维护权限"
+            onClick={openCreate}
+          />
+        }
+      />
 
       <DataView
         viewMode={viewMode}

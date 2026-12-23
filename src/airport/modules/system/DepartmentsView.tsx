@@ -5,6 +5,7 @@ import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
+import { PanelToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { DataTable, TableColumn } from '../../components/common/DataTable';
 import { StatusIndicator } from '../../components/common/StatusTag';
 import { IconActionButton, SemanticIcon } from '../../components/common/Tooltip';
@@ -198,22 +199,26 @@ export const DepartmentsView: React.FC = () => {
       <PageHeader
         title="部门管理"
         meta={`部门 ${state.departments.length} 个 · 在册人员 ${state.personnel.length} 人`}
-        actions={
-          selectedDept ? (
-            <Button variant="primary" icon="plus" onClick={() => openCreateChild(selectedDept.id)}>
-              新增下级部门
-            </Button>
-          ) : null
-        }
       />
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Left Org Tree */}
-        <div className="lg:col-span-4 bg-white rounded-[8px] border border-[#E3E0D8] p-4 self-start">
-          <div className="text-[13px] font-semibold text-[#141F33] pb-2.5 mb-2.5 border-b border-[#EBE8E1]">
-            组织架构树
-          </div>
-          {renderTreeNodes(null)}
+        <div className="lg:col-span-4 bg-white rounded-[8px] border border-[#E3E0D8] self-start overflow-hidden">
+          <PanelToolbar
+            title="组织架构"
+            count={state.departments.length}
+            actions={
+              <ToolbarAction
+                variant="primary"
+                icon="plus"
+                label="新增下级部门"
+                disabled={!selectedDept}
+                disabledReason="请先在组织架构树中选择上级部门"
+                onClick={() => selectedDept && openCreateChild(selectedDept.id)}
+              />
+            }
+          />
+          <div className="p-4">{renderTreeNodes(null)}</div>
         </div>
 
         {/* Right Department Profile + Member Roster */}

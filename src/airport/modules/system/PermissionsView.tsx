@@ -3,7 +3,7 @@ import { AppIcon } from '../../design-system/icons';
 import { getBusinessModuleIcon } from '../../design-system/iconography';
 import { useAirportStore } from '../../stores/AirportStoreContext';
 import { PageHeader } from '../../components/common/PageHeader';
-import { FilterBar } from '../../components/common/FilterBar';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { DataTable, TableColumn } from '../../components/common/DataTable';
 import { SelectInput } from '../../components/common/FormControls';
 import { StatusTag, SemanticTone } from '../../components/common/StatusTag';
@@ -188,27 +188,21 @@ export const PermissionsView: React.FC = () => {
         </div>
       </div>
 
-      <FilterBar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索权限名称、标识码或所属模块..."
-        onReset={() => {
-          setSearch('');
-          setTypeFilter('all');
+      <ListToolbar
+        tabs={{
+          value: typeFilter,
+          onChange: (v) => setTypeFilter(v as 'all' | PermissionItem['type']),
+          options: [
+            { value: 'all', label: '全部权限', count: state.permissions.length },
+            ...(['菜单权限', '页面权限', '操作权限', '数据权限'] as const).map((st) => ({
+              value: st,
+              label: st,
+              count: state.permissions.filter((x) => x.type === st).length,
+            })),
+          ],
         }}
-      >
-        <SelectInput
-          aria-label="按权限类型筛选"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as 'all' | PermissionItem['type'])}
-        >
-          <option value="all">全部权限层级</option>
-          <option value="菜单权限">菜单权限</option>
-          <option value="页面权限">页面权限</option>
-          <option value="操作权限">操作权限</option>
-          <option value="数据权限">数据权限</option>
-        </SelectInput>
-      </FilterBar>
+        search={{ value: search, onChange: setSearch, placeholder: '搜索权限名称、标识码或所属模块...' }}
+      />
 
       <DataTable
         columns={columns}

@@ -6,6 +6,7 @@ import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../../components/common/ToastProvider';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
+import { PanelToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { IconActionButton } from '../../components/common/Tooltip';
 import { ConfirmModal, FormModal } from '../../components/common/Modal';
 import { FormField, SelectInput, TextArea, TextInput } from '../../components/common/FormControls';
@@ -102,16 +103,16 @@ export const RolesView: React.FC = () => {
       <PageHeader
         title="角色管理"
         meta={`角色 ${state.roles.length} · 权限项 ${state.permissions.length}`}
-        actions={
-          <Button variant="primary" icon="plus" onClick={openCreate}>
-            新建业务角色
-          </Button>
-        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Role List */}
         <div className="lg:col-span-4 bg-white rounded-[8px] border border-[#E3E0D8] divide-y divide-[#EBE8E1] overflow-hidden">
+          <PanelToolbar
+            title="业务角色"
+            count={state.roles.length}
+            actions={<ToolbarAction variant="primary" icon="plus" label="新建角色" onClick={openCreate} />}
+          />
           {state.roles.map((r) => {
             const active = selectedRole?.id === r.id;
             const userCount = state.users.filter((u) => u.roleIds.includes(r.id)).length;

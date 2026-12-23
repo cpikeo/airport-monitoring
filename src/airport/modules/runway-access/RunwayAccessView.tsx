@@ -12,11 +12,9 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { FilterToolbar } from '../../components/common/FilterBar';
-import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
-import { SegmentedTabs } from '../../components/common/Tabs';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
 import { DetailDrawer, DetailField, DetailFieldGrid, DetailSection, EntityLinkButton } from '../../components/common/Drawer';
 import { ConfirmModal, FormModal } from '../../components/common/Modal';
@@ -474,14 +472,57 @@ export const RunwayAccessView: React.FC = () => {
       <PageHeader
         title="跑道进出管理"
         meta={`在场 ${counts.active} · 待审批 ${counts.pending} · 异常 ${counts.anomaly}`}
+      />
+
+      <ListToolbar
+        tabs={{
+          value: tab,
+          onChange: setTab,
+          options: [
+            { value: 'all', label: '全部进出记录', count: counts.all },
+            { value: 'active', label: '实时在场', count: counts.active },
+            { value: 'pending', label: '待审批申请', count: counts.pending },
+            { value: 'anomaly', label: '越界与异常', count: counts.anomaly },
+          ],
+        }}
+        search={{ value: search, onChange: setSearch, placeholder: '搜索编号、人员、车牌或作业事由...' }}
+        activeFilterCount={(zoneFilter !== 'all' ? 1 : 0) + (typeFilter !== 'all' ? 1 : 0)}
+        onResetFilters={() => {
+          setZoneFilter('all');
+          setTypeFilter('all');
+        }}
+        filters={<>
+          <SelectInput
+            aria-label="按管控区域筛选"
+            value={zoneFilter}
+            onChange={(e) => setZoneFilter(e.target.value)}
+          >
+            <option value="all">全部管控区域</option>
+            {state.zones.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.name}
+              </option>
+            ))}
+          </SelectInput>
+          <SelectInput
+            aria-label="按对象类型筛选"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | 'personnel' | 'vehicle')}
+          >
+            <option value="all">人员与车辆</option>
+            <option value="personnel">仅人员</option>
+            <option value="vehicle">仅车辆</option>
+          </SelectInput>
+        </>}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
         actions={
           <>
-            <Button variant="outline" icon="exportSheet" onClick={handleExportCsv}>
-              导出记录
-            </Button>
-            <Button
+            <ToolbarAction icon="exportSheet" label="导出记录" onClick={handleExportCsv} />
+            <ToolbarAction
               variant="primary"
               icon="plus"
+              label="新建进出申请"
               onClick={() => {
                 setFormType('personnel');
                 setFormTargetId(state.personnel[0]?.id || '');
@@ -489,58 +530,10 @@ export const RunwayAccessView: React.FC = () => {
                 setFormError('');
                 setCreateOpen(true);
               }}
-            >
-              新建进出申请
-            </Button>
+            />
           </>
         }
       />
-
-      <FilterToolbar
-        topTabs={
-          <SegmentedTabs
-            value={tab}
-            onValueChange={setTab}
-            options={[
-              { value: 'all', label: '全部进出记录', count: counts.all },
-              { value: 'active', label: '实时在场', count: counts.active },
-              { value: 'pending', label: '待审批申请', count: counts.pending },
-              { value: 'anomaly', label: '越界与异常', count: counts.anomaly },
-            ]}
-          />
-        }
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索编号、人员、车牌或作业事由..."
-        onReset={() => {
-          setSearch('');
-          setZoneFilter('all');
-          setTypeFilter('all');
-        }}
-        rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
-      >
-        <SelectInput
-          aria-label="按管控区域筛选"
-          value={zoneFilter}
-          onChange={(e) => setZoneFilter(e.target.value)}
-        >
-          <option value="all">全部管控区域</option>
-          {state.zones.map((z) => (
-            <option key={z.id} value={z.id}>
-              {z.name}
-            </option>
-          ))}
-        </SelectInput>
-        <SelectInput
-          aria-label="按对象类型筛选"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as 'all' | 'personnel' | 'vehicle')}
-        >
-          <option value="all">人员与车辆</option>
-          <option value="personnel">仅人员</option>
-          <option value="vehicle">仅车辆</option>
-        </SelectInput>
-      </FilterToolbar>
 
       <DataView
         viewMode={viewMode}

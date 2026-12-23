@@ -6,8 +6,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { FilterToolbar } from '../../components/common/FilterBar';
-import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -335,36 +334,30 @@ export const BadgesView: React.FC = () => {
       <PageHeader
         title="工牌管理"
         meta={`在线 ${state.badges.filter((b) => b.onlineStatus === '在线').length} / ${state.badges.length} · 异常 ${state.badges.filter((b) => b.onlineStatus !== '在线').length}`}
+      />
+
+      <ListToolbar
+        tabs={{
+          value: statusFilter,
+          onChange: (v) => setStatusFilter(v as 'all' | OnlineStatus),
+          options: [
+            { value: 'all', label: '全部', count: state.badges.length },
+            ...(['在线', '异常', '离线'] as const).map((st) => ({
+              value: st,
+              label: st,
+              count: state.badges.filter((x) => x.onlineStatus === st).length,
+            })),
+          ],
+        }}
+        search={{ value: search, onChange: setSearch, placeholder: '搜索工牌编号、持有人或所在区域...' }}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
         actions={
           canBind ? (
-            <Button variant="primary" icon="plus" onClick={() => setCreateOpen(true)}>
-              新增工牌建档
-            </Button>
+            <ToolbarAction variant="primary" icon="plus" label="新增工牌建档" onClick={() => setCreateOpen(true)} />
           ) : null
         }
       />
-
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索工牌编号、持有人或所在区域..."
-        onReset={() => {
-          setSearch('');
-          setStatusFilter('all');
-        }}
-        rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
-      >
-        <SelectInput
-          aria-label="按在线状态筛选"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | OnlineStatus)}
-        >
-          <option value="all">全部在线状态</option>
-          <option value="在线">在线</option>
-          <option value="异常">异常</option>
-          <option value="离线">离线</option>
-        </SelectInput>
-      </FilterToolbar>
 
       <DataView
         viewMode={viewMode}

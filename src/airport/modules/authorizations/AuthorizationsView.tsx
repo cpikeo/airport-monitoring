@@ -7,8 +7,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { FilterToolbar } from '../../components/common/FilterBar';
-import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -286,80 +285,36 @@ export const AuthorizationsView: React.FC = () => {
       <PageHeader
         title="授权方案管理"
         meta={`已授权 ${state.authorizations.filter((a) => a.status === '已授权').length} · 待审批 ${state.authorizations.filter((a) => a.status === '待审批').length}`}
+      />
+
+      <ListToolbar
+        tabs={{
+          value: statusFilter,
+          onChange: (v) => setStatusFilter(v as 'all' | AuthStatus),
+          options: [
+            { value: 'all', label: '全部', count: state.authorizations.length },
+            ...(['待审批', '已授权', '草稿', '已驳回', '已撤销', '已过期'] as const).map((st) => ({
+              value: st,
+              label: st,
+              count: state.authorizations.filter((x) => x.status === st).length,
+            })),
+          ],
+        }}
+        search={{ value: search, onChange: setSearch, placeholder: '搜索方案编号、名称、申请人...' }}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
         actions={
-          <Button
+          <ToolbarAction
             variant="primary"
             icon="plus"
+            label="新建授权方案"
             onClick={() => {
               setFormError('');
               setCreateOpen(true);
             }}
-          >
-            新建授权方案
-          </Button>
+          />
         }
       />
-
-      <section
-        aria-label="授权方案状态概览"
-        className="bg-white rounded-[8px] border border-[#E3E0D8] grid grid-cols-2 lg:grid-cols-4 divide-x divide-[#EBE8E1] overflow-hidden"
-      >
-        {(
-          [
-            { st: '已授权', hint: '当前生效，可通行', color: '#1D7A5C' },
-            { st: '待审批', hint: '需安全总监审批', color: '#B97A16' },
-            { st: '已过期', hint: '不再具备通行权限', color: '#828B9B' },
-            { st: '已驳回', hint: '未获准，不生效', color: '#C13A3A' },
-          ] as const
-        ).map(({ st, hint, color }) => {
-          const count = state.authorizations.filter((a) => a.status === st).length;
-          const active = statusFilter === st;
-          return (
-            <button
-              key={st}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setStatusFilter(active ? 'all' : st)}
-              className={`relative text-left px-5 py-3 transition-colors hover:bg-[#FAF9F6] ${active ? 'bg-[#EAF0FA]/60' : ''}`}
-            >
-              {active ? <span aria-hidden="true" className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#2457B8]" /> : null}
-              <div className="flex items-center gap-2 text-[12.5px] text-[#5A6578]">
-                <span className="w-2 h-2 rounded-full" style={{ background: color }} />
-                {st}
-              </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="numeral text-[24px] font-semibold leading-none text-[#141F33]">{count}</span>
-                <span className="text-[12px] text-[#828B9B] truncate">{hint}</span>
-              </div>
-            </button>
-          );
-        })}
-      </section>
-
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索方案编号、名称、申请人..."
-        onReset={() => {
-          setSearch('');
-          setStatusFilter('all');
-        }}
-        rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
-      >
-        <SelectInput
-          aria-label="按方案状态筛选"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | AuthStatus)}
-        >
-          <option value="all">全部状态</option>
-          <option value="草稿">草稿</option>
-          <option value="待审批">待审批</option>
-          <option value="已授权">已授权</option>
-          <option value="已驳回">已驳回</option>
-          <option value="已撤销">已撤销</option>
-          <option value="已过期">已过期</option>
-        </SelectInput>
-      </FilterToolbar>
 
       <DataView
         viewMode={viewMode}

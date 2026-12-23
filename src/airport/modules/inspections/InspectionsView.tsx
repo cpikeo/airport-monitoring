@@ -6,8 +6,7 @@ import { useToast } from '../../components/common/ToastProvider';
 import { useViewMode } from '../../hooks/useViewMode';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Button } from '../../components/common/Button';
-import { FilterToolbar } from '../../components/common/FilterBar';
-import { ViewModeSwitch } from '../../components/common/ViewModeSwitch';
+import { ListToolbar, ToolbarAction } from '../../components/common/ListToolbar';
 import { TableColumn } from '../../components/common/DataTable';
 import { DataView } from '../../components/common/DataView';
 import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/common/StatusTag';
@@ -356,18 +355,6 @@ export const InspectionsView: React.FC = () => {
       <PageHeader
         title="场务巡检管理"
         meta={`计划 ${metrics.totalInspectionCount} · 完成率 ${metrics.inspectionCompletionRate}% · 待整改 ${metrics.pendingRectificationCount}`}
-        actions={
-          <Button
-            variant="primary"
-            icon="plus"
-            onClick={() => {
-              setFormError('');
-              setCreateOpen(true);
-            }}
-          >
-            下发巡检任务
-          </Button>
-        }
       />
 
       {/* Single-Surface 4-Column Inspection Summary Strip */}
@@ -408,29 +395,34 @@ export const InspectionsView: React.FC = () => {
         </div>
       </div>
 
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索任务编号、名称、路线或执行人..."
-        onReset={() => {
-          setSearch('');
-          setStatusFilter('all');
+      <ListToolbar
+        tabs={{
+          value: statusFilter,
+          onChange: (v) => setStatusFilter(v as 'all' | InspectionStatus),
+          options: [
+            { value: 'all', label: '全部', count: state.inspections.length },
+            ...(['待执行', '执行中', '待整改', '待复核', '已完成'] as const).map((st) => ({
+              value: st,
+              label: st,
+              count: state.inspections.filter((x) => x.status === st).length,
+            })),
+          ],
         }}
-        rightActions={<ViewModeSwitch value={viewMode} onChange={setViewMode} />}
-      >
-        <SelectInput
-          aria-label="按巡检状态筛选"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | InspectionStatus)}
-        >
-          <option value="all">全部状态</option>
-          <option value="待执行">待执行</option>
-          <option value="执行中">执行中</option>
-          <option value="待整改">待整改</option>
-          <option value="待复核">待复核</option>
-          <option value="已完成">已完成</option>
-        </SelectInput>
-      </FilterToolbar>
+        search={{ value: search, onChange: setSearch, placeholder: '搜索任务编号、名称、路线或执行人...' }}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        actions={
+          <ToolbarAction
+            variant="primary"
+            icon="plus"
+            label="下发巡检任务"
+            onClick={() => {
+              setFormError('');
+              setCreateOpen(true);
+            }}
+          />
+        }
+      />
 
       <DataView
         viewMode={viewMode}

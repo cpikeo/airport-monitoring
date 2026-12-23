@@ -53,6 +53,15 @@ export const DESIGN_TOKENS = {
     md: 6,
     lg: 8,
   },
+  /** 列表页统一规格（ListToolbar / PanelToolbar / PaginationBar 共用） */
+  listTemplate: {
+    toolbarHeight: 48,
+    controlHeight: 34,
+    tabGap: 20,
+    tabIndicator: 2,
+    paginationControlHeight: 28,
+    sectionGap: 14,
+  },
   overlays: {
     drawerWidths: {
       sm: 'w-[480px] max-w-[96vw]',
