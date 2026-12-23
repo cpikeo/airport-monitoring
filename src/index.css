@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Design Tokens — Premium Enterprise Minimalism × Aviation
+   ------------------------------------------------------------
+   navy   : navigation & brand identity
+   brand  : precise interactive accent (blue)
+   ink    : warm neutral scale for information hierarchy
+   risk   : reserved strictly for business semantics
+   ============================================================ */
+@theme {
+  --font-sans: "Inter", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* Navy — navigation */
+  --color-navy-950: #061221;
+  --color-navy-900: #0b1f3a;
+  --color-navy-800: #112b4d;
+  --color-navy-700: #1a3a63;
+  --color-navy-600: #2a4d7b;
+  --color-navy-300: #8ea3bf;
+  --color-navy-200: #b6c4d8;
+
+  /* Brand — interaction accent */
+  --color-brand-50: #eef3fb;
+  --color-brand-100: #dde8f7;
+  --color-brand-200: #bed2ee;
+  --color-brand-500: #2f6bc4;
+  --color-brand-600: #1f5bb5;
+  --color-brand-700: #184a94;
+
+  /* Ink — warm neutrals */
+  --color-ink-900: #1a1f29;
+  --color-ink-800: #272e3a;
+  --color-ink-700: #3b4452;
+  --color-ink-600: #535d6c;
+  --color-ink-500: #6b7585;
+  --color-ink-400: #8b94a3;
+  --color-ink-300: #b4bac5;
+  --color-ink-200: #d6d9df;
+
+  /* Surfaces & lines */
+  --color-paper: #f6f5f2;
+  --color-paper-2: #faf9f7;
+  --color-line: #e8e6e1;
+  --color-line-strong: #d8d5ce;
+  --color-wash: #f3f2ee;
+
+  /* Risk semantics (desaturated) */
+  --color-danger: #a8382d;
+  --color-danger-bg: #fbeeec;
+  --color-danger-line: #f0cfcb;
+  --color-warn: #8a5a12;
+  --color-warn-bg: #faf1dd;
+  --color-warn-line: #ecd9ae;
+  --color-ok: #2c6a4e;
+  --color-ok-bg: #e7f2ec;
+  --color-ok-line: #c4dfd0;
+  --color-info: #1d4f9c;
+  --color-info-bg: #e9f0fa;
+  --color-info-line: #c6d7ef;
+  --color-mute: #596271;
+  --color-mute-bg: #efeeea;
+  --color-mute-line: #dcdad4;
+
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-pop: 0 6px 20px -6px rgba(11, 31, 58, 0.18), 0 0 0 1px rgba(11, 31, 58, 0.06);
+  --shadow-drawer: -12px 0 32px -12px rgba(11, 31, 58, 0.22);
+}
+
+@layer base {
+  html {
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--color-paper);
+    color: var(--color-ink-900);
+    line-height: 1.5;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+  }
+  button { font: inherit; cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 1px; }
+  ::selection { background: var(--color-brand-100); }
+}
+
+/* Refined scrollbars */
+.scroll-thin { scrollbar-width: thin; scrollbar-color: #cfccc4 transparent; }
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #d3d0c8; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+.scroll-thin::-webkit-scrollbar-thumb:hover { background: #b9b5ab; background-clip: content-box; border: 2px solid transparent; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }
+.scroll-dark { scrollbar-width: thin; scrollbar-color: #27456d transparent; }
+
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* Motion */
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes slide-in-right { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes pop-in { from { transform: translateY(-4px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: .5 } 100% { transform: scale(2.6); opacity: 0 } }
+@keyframes toast-in { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
+.anim-fade { animation: fade-in .16s ease-out; }
+.anim-drawer { animation: slide-in-right .22s cubic-bezier(.2,.8,.2,1); }
+.anim-pop { animation: pop-in .12s ease-out; }
+.anim-toast { animation: toast-in .2s ease-out; }
+.pulse-ring { transform-box: fill-box; transform-origin: center; animation: pulse-ring 2.2s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade, .anim-drawer, .anim-pop, .anim-toast, .pulse-ring { animation: none; }
+}
+
+/* Date input polish */
+input[type="date"]::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
+input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
