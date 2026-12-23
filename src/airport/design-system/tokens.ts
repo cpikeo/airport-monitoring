@@ -1,0 +1,71 @@
+export const DESIGN_TOKENS = {
+  colors: {
+    appBg: '#F3F2EE',
+    surface: '#FFFFFF',
+    subtle: '#FAF9F6',
+    footerSurface: '#FAF9F6',
+    navy: '#0F2A47',
+    navyDeep: '#0A1F37',
+    primary: '#2457B8',
+    primaryHover: '#1B4698',
+    primarySoft: '#EAF0FA',
+    textPrimary: '#141F33',
+    textSecondary: '#5A6578',
+    textMuted: '#828B9B',
+    border: '#E3E0D8',
+    divider: '#EBE8E1',
+    success: '#1D7A5C',
+    successSoft: '#E7F2ED',
+    warning: '#B97A16',
+    warningSoft: '#FAF1DF',
+    danger: '#C13A3A',
+    dangerSoft: '#FBEBE8',
+    info: '#4C77A3',
+    infoSoft: '#EBF0F6',
+  },
+  chartPalette: {
+    personnel: '#2457B8',
+    vehicle: '#1D7A5C',
+    alert: '#B97A16',
+    danger: '#C13A3A',
+    slate: '#4C77A3',
+    muted: '#828B9B',
+  },
+  iconSizes: {
+    xs: 14,
+    sm: 16,
+    md: 18,
+    lg: 20,
+    xl: 24,
+  } as const,
+  iconStrokeWidth: 1.75,
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    xxl: 24,
+    xxxl: 32,
+  },
+  radii: {
+    sm: 5,
+    md: 6,
+    lg: 8,
+  },
+  overlays: {
+    drawerWidths: {
+      sm: 'w-[480px] max-w-[96vw]',
+      md: 'w-[600px] max-w-[96vw]',
+      lg: 'w-[760px] max-w-[96vw]',
+    },
+    modalWidths: {
+      sm: 'w-[440px] max-w-[94vw]',
+      md: 'w-[540px] max-w-[94vw]',
+      lg: 'w-[680px] max-w-[95vw]',
+    },
+  },
+} as const;
+
+export const DEMO_DATA_BADGE_TEXT = '演示数据 · 模拟适配器';
+export const SCHEMATIC_NOTICE_TEXT = '示意平面图（演示数据，非真实 GIS 测绘边界）';
