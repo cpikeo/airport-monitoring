@@ -130,7 +130,7 @@ export const InspectionsView: React.FC = () => {
       key: 'title',
       title: '巡检任务与路线',
       render: (t) => (
-        <div>
+        <div className="min-w-[220px]">
           <div className="font-medium text-[#141F33]">{t.title}</div>
           <div className="text-[12px] text-[#5A6578]">{t.routeName}</div>
         </div>
@@ -356,44 +356,6 @@ export const InspectionsView: React.FC = () => {
         title="场务巡检管理"
         meta={`计划 ${metrics.totalInspectionCount} · 完成率 ${metrics.inspectionCompletionRate}% · 待整改 ${metrics.pendingRectificationCount}`}
       />
-
-      {/* Single-Surface 4-Column Inspection Summary Strip */}
-      <div className="bg-white rounded-[8px] border border-[#E3E0D8] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#EBE8E1]">
-        <div className="px-4 py-2.5 flex items-center justify-between gap-3">
-          <div>
-            <div className="text-[12px] text-[#5A6578]">巡检计划总数</div>
-            <div className="mt-0.5 text-[20px] font-semibold text-[#141F33] tabular-nums">
-              {metrics.totalInspectionCount} <span className="text-[12px] font-normal text-[#828B9B]">项</span>
-            </div>
-          </div>
-        </div>
-        <div className="px-4 py-2.5 flex items-center justify-between gap-3">
-          <div>
-            <div className="text-[12px] text-[#5A6578]">任务完成率</div>
-            <div className="mt-0.5 text-[20px] font-semibold text-[#1D7A5C] tabular-nums">
-              {metrics.inspectionCompletionRate}%
-            </div>
-          </div>
-        </div>
-        <div className="px-4 py-2.5 flex items-center justify-between gap-3">
-          <div>
-            <div className="text-[12px] text-[#5A6578]">执行中任务</div>
-            <div className="mt-0.5 text-[20px] font-semibold text-[#2457B8] tabular-nums">
-              {state.inspections.filter((i) => i.status === '执行中').length}{' '}
-              <span className="text-[12px] font-normal text-[#828B9B]">项</span>
-            </div>
-          </div>
-        </div>
-        <div className="px-4 py-2.5 flex items-center justify-between gap-3">
-          <div>
-            <div className="text-[12px] text-[#5A6578]">待整改 / 待复核</div>
-            <div className="mt-0.5 text-[20px] font-semibold text-[#B97A16] tabular-nums">
-              {metrics.pendingRectificationCount}{' '}
-              <span className="text-[12px] font-normal text-[#828B9B]">项</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
       <ListToolbar
         tabs={{

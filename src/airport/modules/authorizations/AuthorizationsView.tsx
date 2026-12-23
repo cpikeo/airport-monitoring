@@ -14,7 +14,7 @@ import { StatusIndicator, StatusTag, mapStatusToTone } from '../../components/co
 import { IconActionButton, SemanticIcon } from '../../components/common/Tooltip';
 import { DetailDrawer, DetailField, DetailFieldGrid, DetailSection, EntityLinkButton } from '../../components/common/Drawer';
 import { ConfirmModal, Modal } from '../../components/common/Modal';
-import { FormField, SelectInput, TextArea, TextInput } from '../../components/common/FormControls';
+import { FormField, TextArea, TextInput } from '../../components/common/FormControls';
 import { AuthStatus, AuthorizationScheme } from '../../types/domain';
 
 export const AuthorizationsView: React.FC = () => {

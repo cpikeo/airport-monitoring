@@ -8,6 +8,7 @@ import { useAirportStore } from '../../stores/AirportStoreContext';
 import { useToast } from '../common/ToastProvider';
 import { StatusTag, mapStatusToTone } from '../common/StatusTag';
 import { AppTooltip } from '../common/Tooltip';
+import { Breadcrumb, BreadcrumbItem } from '../common/Breadcrumb';
 import { PageRouteKey } from '../../types/domain';
 import { isAlertClosed } from '../../services/alertRules';
 
@@ -89,6 +90,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const currentNav = getNavItemByKey(activeRoute);
   const isSystemPage = currentNav.group === 'system';
   const sectionLabel = isSystemPage ? '系统管理' : SECTION_LABEL_BY_KEY[currentNav.key] ?? '运行监测';
+
+  const breadcrumbItems: BreadcrumbItem[] =
+    currentNav.key === 'dashboard'
+      ? [{ label: '首页', home: true }]
+      : [
+          { label: '首页', home: true, onClick: () => setActiveRoute('dashboard') },
+          ...(isSystemPage ? [{ label: sectionLabel }] : []),
+          { label: currentNav.label },
+        ];
 
   const activeAlerts = state.alerts.filter((a) => !isAlertClosed(a.status));
 
@@ -233,18 +243,34 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         {/* Footer: honest environment disclosure + collapse control */}
         <div className="shrink-0 border-t border-white/[0.08] px-3 py-2.5">
           {isNarrow ? (
-            <AppTooltip content="演示环境：数据由模拟适配器生成" side="right" wrapperClassName="flex w-full">
-              <span className="mx-auto flex h-6 w-6 items-center justify-center" tabIndex={0}>
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E8C37A]" />
-              </span>
-            </AppTooltip>
+            <div className="flex flex-col items-center gap-2">
+              <AppTooltip content="演示环境：数据由模拟适配器生成" side="right" wrapperClassName="flex">
+                <span className="flex h-5 w-5 items-center justify-center" tabIndex={0}>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E8C37A]" />
+                </span>
+              </AppTooltip>
+              <AppTooltip content="展开侧边栏" side="right" wrapperClassName="flex">
+                <button type="button" onClick={() => setCollapsed(false)} aria-label="展开侧边栏" className="flex h-7 w-7 items-center justify-center rounded-[6px] text-white/60 hover:bg-white/10 hover:text-white">
+                  <AppIcon name="chevronRight" size={16} />
+                </button>
+              </AppTooltip>
+            </div>
           ) : (
-            <div className="px-1 text-[11px] leading-[1.5]">
-              <div className="flex items-center gap-1.5 font-medium text-[#E8C37A]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E8C37A]" />
-                演示环境
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 px-1 text-[11px] leading-[1.5]">
+                <div className="flex items-center gap-1.5 font-medium text-[#E8C37A]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E8C37A]" />
+                  演示环境
+                </div>
+                <div className="mt-0.5 text-white/45">数据由模拟适配器生成，未接入真实设备与 GIS。</div>
               </div>
-              <div className="mt-0.5 text-white/45">数据由模拟适配器生成，未接入真实设备与 GIS。</div>
+              {!isMobile ? (
+                <AppTooltip content="收起侧边栏" side="right" wrapperClassName="flex shrink-0">
+                  <button type="button" onClick={() => setCollapsed(true)} aria-label="收起侧边栏" className="flex h-7 w-7 items-center justify-center rounded-[6px] text-white/60 hover:bg-white/10 hover:text-white">
+                    <AppIcon name="chevronLeft" size={16} />
+                  </button>
+                </AppTooltip>
+              ) : null}
             </div>
           )}
         </div>
@@ -273,45 +299,18 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Workspace */}
       <div className="flex-1 min-w-0 h-full flex flex-col">
-        <header className="relative z-30 h-[48px] bg-white border-b border-[#E3E0D8] shrink-0">
-          <div className="h-full px-4 sm:px-5 2xl:px-7 flex items-center justify-between gap-4">
+        <header className="relative z-30 h-[50px] bg-white border-b border-[#E3E0D8] shrink-0">
+          <div className="page-gutter mx-auto flex h-full w-full max-w-[2400px] items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="打开导航菜单"
-                className="lg:hidden p-1.5 rounded-[6px] border border-[#E3E0D8] bg-white text-[#141F33] hover:bg-[#FAF9F6] transition-colors"
+                className="lg:hidden flex h-8 w-8 items-center justify-center rounded-[6px] text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors"
               >
                 <AppIcon name="menu" size={18} />
               </button>
-              {collapsed ? (
-                <AppTooltip content="展开侧边栏">
-                  <button
-                    type="button"
-                    onClick={() => setCollapsed(false)}
-                    aria-label="展开侧边栏"
-                    className="hidden lg:flex h-7 w-7 items-center justify-center rounded-[6px] text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors"
-                  >
-                    <AppIcon name="menu" size={16} />
-                  </button>
-                </AppTooltip>
-              ) : (
-                <AppTooltip content="收起侧边栏">
-                  <button
-                    type="button"
-                    onClick={() => setCollapsed(true)}
-                    aria-label="收起侧边栏"
-                    className="hidden lg:flex h-7 w-7 items-center justify-center rounded-[6px] text-[#5A6578] hover:bg-[#F3F2EE] hover:text-[#141F33] transition-colors"
-                  >
-                    <AppIcon name="menu" size={16} />
-                  </button>
-                </AppTooltip>
-              )}
-              <nav aria-label="面包屑" className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap min-w-0">
-                <span className="hidden sm:inline text-[#828B9B]">{sectionLabel}</span>
-                <AppIcon name="chevronRight" size={14} className="hidden sm:block text-[#C7C2B6]" />
-                <span className="font-semibold text-[#141F33] truncate">{currentNav.label}</span>
-              </nav>
+              <Breadcrumb items={breadcrumbItems} />
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -324,12 +323,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     <span className="xl:hidden">演示数据</span>
                   </span>
                 </AppTooltip>
-                <span className="h-4 w-px bg-[#E3E0D8]" aria-hidden="true" />
+                <span className="h-4 w-px bg-[#E3E0D8] max-xl:hidden" aria-hidden="true" />
                 <AppTooltip content={syncStatus === 'offline' ? '网络不可用：本地变更将在恢复后自动补发' : `数据来源：平台数据库 · 最近同步 ${lastSyncedAt}`}>
                   <span
                     tabIndex={0}
                     role="status"
-                    className={`inline-flex items-center gap-1.5 px-3 h-7 rounded-[5px] font-medium ${
+                    className={`inline-flex items-center gap-1.5 px-3 h-7 rounded-[5px] font-medium max-xl:hidden ${
                       syncStatus === 'offline' || syncStatus === 'error' ? 'text-[#C13A3A]' : 'text-[#5A6578]'
                     }`}
                   >
@@ -344,8 +343,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     <span className="xl:hidden">{syncStatus === 'idle' ? '已同步' : syncStatus === 'saving' ? '保存中' : '异常'}</span>
                   </span>
                 </AppTooltip>
-                <span className="h-4 w-px bg-[#E3E0D8]" aria-hidden="true" />
-                <span className="px-3 flex items-center">
+                <span className="h-4 w-px bg-[#E3E0D8] max-xl:hidden" aria-hidden="true" />
+                <span className="px-3 flex items-center max-xl:hidden">
                   <StatusTag label={metrics.safetyPosture} tone={mapStatusToTone(metrics.safetyPosture)} />
                 </span>
                 <span className="h-4 w-px bg-[#E3E0D8] hidden xl:block" aria-hidden="true" />
@@ -499,7 +498,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
           <div
             key={activeRoute}
-            className="page-viewport anim-route h-full min-h-[560px] flex flex-col w-full mx-auto max-w-[2400px] px-4 sm:px-5 2xl:px-7 pt-4 pb-5"
+            className="page-viewport page-gutter anim-route h-full min-h-[560px] flex flex-col w-full mx-auto max-w-[2400px] pt-0 pb-5"
           >
             {children}
           </div>

@@ -15,7 +15,7 @@ import { ViewModeSwitch } from './ViewModeSwitch';
  *   └──────────────────────────────────────────────────────────────────────────┘
  *
  * 规则：
- * 1. 选项卡固定在左，操作区固定在右，二者同处一行、同一基线（行高 48px，控件 34px）；
+ * 1. 选项卡固定在左，操作区固定在右，二者同处一行、同一基线（行高 56px，控件 34px）；
  * 2. 操作区顺序固定：搜索 → 筛选 → 视图切换 → 业务操作（次要在前、主操作最右）；
  * 3. 宽度不足时：搜索框收窄、次要操作收纳为图标；<768px 才整体折为两行（选项卡在上、操作在下）；
  * 4. 筛选条件收纳在同一卡片的筛选面板中，存在生效条件时自动展开并显示数量。
@@ -68,7 +68,7 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
     <div className={`shrink-0 rounded-[8px] border border-[#E3E0D8] bg-white ${className}`}>
       <div className="flex flex-col md:flex-row md:items-stretch md:justify-between">
         {/* 左：选项卡 */}
-        <div className="flex h-[48px] min-w-0 items-stretch px-4 max-md:border-b max-md:border-[#EBE8E1] md:flex-1">
+        <div className="flex h-[56px] min-w-0 items-stretch px-5 max-md:border-b max-md:border-[#EBE8E1] md:flex-1">
           {tabs ? (
             <Tabs value={tabs.value} onValueChange={tabs.onChange} options={tabs.options} aria-label={tabs.ariaLabel} />
           ) : (
@@ -77,9 +77,9 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
         </div>
 
         {/* 右：搜索 · 筛选 · 视图 · 业务操作 */}
-        <div className="flex shrink-0 items-center gap-2 px-3 py-[7px] max-md:flex-wrap md:h-[48px] md:py-0">
+        <div className="flex shrink-0 items-center gap-2 px-4 py-[10px] max-md:flex-wrap md:h-[56px] md:py-0">
           {search ? (
-            <div className="relative min-w-[140px] flex-1 md:w-[200px] md:flex-none xl:w-[260px]">
+            <div className="relative min-w-[140px] flex-1 md:w-[156px] md:flex-none lg:w-[200px] xl:w-[260px]">
               <AppIcon
                 name="search"
                 size={16}
@@ -135,7 +135,7 @@ export const ListToolbar: React.FC<ListToolbarProps> = ({
       </div>
 
       {showPanel ? (
-        <div className="anim-fade flex flex-wrap items-center gap-2.5 rounded-b-[8px] border-t border-[#EBE8E1] bg-[#FAF9F6] px-4 py-2.5">
+        <div className="anim-fade flex flex-wrap items-center gap-2.5 rounded-b-[8px] border-t border-[#EBE8E1] bg-[#FAF9F6] px-5 py-3">
           {filters}
           {onResetFilters && activeFilterCount > 0 ? (
             <Button variant="ghost" size="sm" icon="reset" onClick={onResetFilters}>
@@ -189,7 +189,7 @@ export const ToolbarAction: React.FC<ToolbarActionProps> = ({
 };
 
 /**
- * 主从布局（角色、部门等）的列表面板标题栏：与 ListToolbar 同为 48px 行高，
+ * 主从布局（角色、部门等）的列表面板标题栏：与 ListToolbar 同为 56px 行高，
  * 左侧为列表名称与数量，右侧为该列表的业务操作，保证新建入口位置全站一致。
  */
 export const PanelToolbar: React.FC<{ title: string; count?: number; actions?: React.ReactNode }> = ({
@@ -197,7 +197,7 @@ export const PanelToolbar: React.FC<{ title: string; count?: number; actions?: R
   count,
   actions,
 }) => (
-  <div className="flex h-[48px] shrink-0 items-center justify-between gap-3 border-b border-[#EBE8E1] px-4">
+  <div className="flex h-[56px] shrink-0 items-center justify-between gap-3 border-b border-[#EBE8E1] px-5">
     <div className="flex items-baseline gap-1.5 text-[13px] font-medium text-[#141F33]">
       <span>{title}</span>
       {count !== undefined ? <span className="tabular-nums text-[12px] font-normal text-[#828B9B]">{count}</span> : null}

@@ -31,9 +31,7 @@ import { AlertActionDialog } from './AlertActionDialog';
 import { CategoryIcon, DemoNotice, DomainChip, RISK_COLOR, RiskBadge } from './alertUi';
 
 type Tab = 'all' | 'ground' | 'airspace' | 'analytics';
-type KpiKey = 'total' | 'pending' | 'handling' | 'review' | 'done' | 'highrisk';
 
-const same = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((x) => b.includes(x));
 const QUICK_LABEL: Record<AlertStatus, string> = { 待核实: '核实', 已确认: '派发', 处置中: '处置', 待复核: '复核', 已完成: '查看', 误报: '查看', 已排除: '查看' };
 
 export const AlertsView: React.FC = () => {
@@ -103,48 +101,6 @@ export const AlertsView: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scoped, types, risks, statuses, zoneIds, sources, onlyOpen, dateFrom, dateTo, search, state.personnel, state.vehicles]);
 
-  /* ───────── KPI ───────── */
-  const count = (fn: (a: AlertEvent) => boolean) => scoped.filter(fn).length;
-  const kpis: Array<{ key: KpiKey; label: string; value: number; sub?: React.ReactNode; accent?: boolean }> = [
-    { key: 'total', label: '告警总量', value: scoped.length, sub: `未闭环 ${count((a) => !isAlertClosed(a.status))}` },
-    { key: 'pending', label: '待处理', value: count((a) => a.status === '待核实' || a.status === '已确认'), sub: `待核实 ${count((a) => a.status === '待核实')} · 待派发 ${count((a) => a.status === '已确认')}` },
-    { key: 'handling', label: '处置中', value: count((a) => a.status === '处置中') },
-    { key: 'review', label: '待复核', value: count((a) => a.status === '待复核') },
-    { key: 'done', label: '已完成', value: count((a) => a.status === '已完成'), sub: `误报 ${count((a) => a.status === '误报')} · 排除 ${count((a) => a.status === '已排除')}` },
-    { key: 'highrisk', label: '高风险未闭环', value: count((a) => a.risk.level === '高' && !isAlertClosed(a.status)), accent: true, sub: '需优先处理' },
-  ];
-  const kpiActive = (k: KpiKey) => {
-    switch (k) {
-      case 'total':
-        return statuses.length === 0 && risks.length === 0 && !onlyOpen;
-      case 'pending':
-        return same(statuses, ['待核实', '已确认']) && risks.length === 0;
-      case 'handling':
-        return same(statuses, ['处置中']) && risks.length === 0;
-      case 'review':
-        return same(statuses, ['待复核']) && risks.length === 0;
-      case 'done':
-        return same(statuses, ['已完成']) && risks.length === 0;
-      case 'highrisk':
-        return same(risks, ['高']) && onlyOpen;
-    }
-  };
-  const applyKpi = (k: KpiKey) => {
-    const on = kpiActive(k) && k !== 'total';
-    setRisks([]);
-    setOnlyOpen(false);
-    setStatuses([]);
-    if (on) return;
-    if (k === 'pending') setStatuses(['待核实', '已确认']);
-    if (k === 'handling') setStatuses(['处置中']);
-    if (k === 'review') setStatuses(['待复核']);
-    if (k === 'done') setStatuses(['已完成']);
-    if (k === 'highrisk') {
-      setRisks(['高']);
-      setOnlyOpen(true);
-    }
-  };
-
   /* ───────── 筛选选项 ───────── */
   const typeOptions = useMemo<SelectOption[]>(() => {
     const list: AlertCategory[] = domainFilter === 'ground' ? GROUND_TYPES : domainFilter === 'airspace' ? AIRSPACE_TYPES : [...GROUND_TYPES, ...AIRSPACE_TYPES];
@@ -209,7 +165,7 @@ export const AlertsView: React.FC = () => {
     key: 'event',
     title: '事件',
     render: (a) => (
-      <div className="flex min-w-[230px] max-w-[360px] items-center gap-2.5">
+      <div className="flex min-w-[210px] max-w-[300px] items-center gap-2.5">
         <CategoryIcon category={a.category} />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
@@ -351,7 +307,7 @@ export const AlertsView: React.FC = () => {
       key: 'target',
       title: '目标 / 区域',
       render: (a) => (
-        <div className="max-w-[240px]">
+        <div className="max-w-[190px]">
           <div className="truncate text-[13px] font-medium text-[#141F33]">{targetLabel(a)}</div>
           <div className="truncate text-[11.5px] text-[#828B9B]">{a.domain === 'ground' ? `${getZoneName(a.zoneId)} · ${a.ground?.surface}` : `${a.airspace?.protectionArea} · 高 ${a.airspace?.altitudeM} m`}</div>
         </div>
@@ -408,31 +364,6 @@ export const AlertsView: React.FC = () => {
           </span>
         }
       />
-
-      {tab !== 'analytics' ? (
-            <section aria-label="告警概览" className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[8px] border border-[#E3E0D8] bg-white md:grid-cols-3 xl:grid-cols-6 [&>*]:border-[#EBE8E1] xl:[&>*:not(:first-child)]:border-l">
-            {kpis.map((k, i) => {
-              const active = kpiActive(k.key) && k.key !== 'total';
-              return (
-                <button
-                  key={k.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => applyKpi(k.key)}
-                  className={`relative px-4 py-3 text-left transition-colors hover:bg-[#FAF9F6] focus-visible:outline-2 focus-visible:outline-[#2457B8] ${i > 0 ? 'max-xl:border-l' : ''} ${i >= 2 ? 'max-md:border-t' : ''} ${active ? 'bg-[#EAF0FA]/60' : ''}`}
-                >
-                  {active ? <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-[#2457B8]" /> : null}
-                  <div className="flex items-center gap-1.5 text-[12.5px] text-[#5A6578]">
-                    {k.accent ? <span aria-hidden className="h-2 w-2 rounded-full bg-[#C13A3A]" /> : null}
-                    {k.label}
-                  </div>
-                  <div className={`numeral mt-1 text-[26px] font-semibold leading-none ${k.accent && k.value > 0 ? 'text-[#C13A3A]' : 'text-[#141F33]'}`}>{k.value}</div>
-                  <div className="mt-1.5 h-[16px] truncate text-[11.5px] text-[#828B9B]">{k.sub}</div>
-                </button>
-              );
-            })}
-          </section>
-      ) : null}
 
       <ListToolbar
         tabs={{

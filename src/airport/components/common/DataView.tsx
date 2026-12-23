@@ -359,7 +359,7 @@ export function DataView<T>({
           <thead>
             <tr className="text-[12px] font-semibold text-[#5A6578]">
               {selectable ? (
-                <th className="w-10 pl-4 pr-0 py-2.5">
+                <th className="w-10 pl-4 pr-0 py-0 h-[44px]">
                   <Checkbox.Root
                     checked={allPageSelected}
                     onCheckedChange={toggleAllPage}
@@ -383,7 +383,7 @@ export function DataView<T>({
                   <th
                     key={col.key}
                     style={{ width: col.width }}
-                    className={`px-4 h-[38px] whitespace-nowrap tracking-[0.01em] ${alignCls}`}
+                    className={`px-3 h-[44px] whitespace-nowrap tracking-[0.01em] ${alignCls}`}
                   >
                     {col.sortable && col.sortValue ? (
                       <button
@@ -418,12 +418,12 @@ export function DataView<T>({
                 <tr
                   key={id}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`transition-colors duration-100 ${
+                  className={`h-[52px] transition-colors duration-100 ${
                     onRowClick ? 'cursor-pointer hover:bg-[#F5F8FD]' : 'hover:bg-[#FAF9F6]'
                   } ${isChecked ? 'bg-[#EAF0FA]/60' : ''}`}
                 >
                   {selectable ? (
-                    <td className="w-10 pl-4 pr-0 py-[11px]" onClick={(e) => e.stopPropagation()}>
+                    <td className="w-10 pl-4 pr-0 py-[10px]" onClick={(e) => e.stopPropagation()}>
                       <Checkbox.Root
                         checked={isChecked}
                         onCheckedChange={() => toggleRow(id)}
@@ -447,7 +447,7 @@ export function DataView<T>({
                       <td
                         key={col.key}
                         style={{ width: col.width }}
-                        className={`px-4 py-[11px] align-middle ${alignCls}`}
+                        className={`px-3 py-[10px] align-middle ${alignCls}`}
                       >
                         {col.render(row)}
                       </td>

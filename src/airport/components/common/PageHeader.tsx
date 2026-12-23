@@ -9,23 +9,19 @@ interface PageHeaderProps {
 }
 
 /**
- * 页面标题区：标题与上下文信息处于同一行（标题为唯一视觉锚点，meta 作为次级信息），
- * 操作区靠右，窄屏自然折行。单行高度 36px，把纵向空间让给数据。
+ * 页面标题区（全站唯一）：无背景、无图片、无渐变，直接落在页面底色上。
+ * 高度 ≥76px：标题 26px / 600，副标题 13px，二者间距 6px，上下各 12px 留白；
+ * 操作区（如有）靠右并与标题块垂直居中，窄屏自然折行。
  */
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, meta, actions }) => {
   const sub = meta ?? description;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 min-h-[36px] shrink-0">
-      <div className="flex items-center gap-x-3 gap-y-0.5 min-w-0 flex-wrap">
-        <h1 className="text-[20px] font-semibold text-[#141F33] tracking-[-0.015em] leading-[1.2]">{title}</h1>
-        {sub ? (
-          <>
-            <span aria-hidden="true" className="hidden sm:block h-3.5 w-px bg-[#D6D2C8]" />
-            <div className="text-[12.5px] text-[#5A6578] tabular-nums leading-snug">{sub}</div>
-          </>
-        ) : null}
+    <div className="flex min-h-[76px] shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+      <div className="min-w-0">
+        <h1 className="text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#141F33] max-sm:text-[22px]">{title}</h1>
+        {sub ? <div className="mt-1.5 text-[13px] leading-[1.4] text-[#5A6578] tabular-nums">{sub}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 };
