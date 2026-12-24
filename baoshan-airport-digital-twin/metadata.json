@@ -1,0 +1,6 @@
+{
+  "name": "Baoshan Airport Digital Twin",
+  "description": "Titanium Aerospace Command Center powered by CesiumJS 3D globe for Baoshan Yunrui Airport (ZPBS) air-ground situational awareness and bird intrusion monitoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
