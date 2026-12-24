@@ -1,3 +1,5 @@
+"use client";
+
 import { useCallback, useMemo, useState } from "react";
 import {
   Building2,
@@ -15,13 +17,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  DEPT_TREE, LOG_SEED, PERM_GROUPS, PERM_SEED, ROLES, USER_SEED,
+  DEPT_TREE, PERM_GROUPS, PERM_SEED, ROLES, USER_SEED,
   type LogRec, type PermRec, type UserRec,
 } from "../data/mock";
-import { ListPage, type Column, type FilterDef, type FormFieldDef, type RowAction, type TabDef } from "../components/ListPage";
+import { ListPage, phoneRule, uniqueRule, type Column, type FilterDef, type FormFieldDef, type RowAction, type TabDef } from "../components/ListPage";
 import { DateTime, Mono, StatusTag, TwoLine } from "../components/cells";
 import { Avatar, Button, Checkbox, Chip, Desc, Icon, Panel, Tag, TypeTile } from "../components/ui";
-import { useApp } from "../store";
+import { useApp, useCollection } from "../store";
 import { cn } from "../utils/cn";
 
 const DEPT_OPTS = DEPT_TREE[0].children;
@@ -59,20 +61,41 @@ function userColumns(withDept: boolean): Column<UserRec>[] {
 }
 
 function useUsers() {
-  const [rows, setRows] = useState(USER_SEED);
+  const { rows, create, update, remove } = useCollection("users");
   const { toast } = useApp();
-  const onCreate = (v: Record<string, string>) =>
-    setRows((xs) => [{ account: v.account, name: v.name, dept: v.dept, role: v.role, phone: v.phone || "—", lastLogin: "—", status: "启用" }, ...xs]);
-  const set = (u: UserRec, status: UserRec["status"]) => setRows((xs) => xs.map((x) => (x.account === u.account ? { ...x, status } : x)));
+  const fields = useMemo(
+    () =>
+      US_FIELDS.map((f) =>
+        f.key === "account"
+          ? { ...f, lockOnEdit: true, validate: (v: string, all: Record<string, string>) => /^[a-z][a-z0-9_]{2,19}$/.test(v) ? uniqueRule(rows.map((r) => r.account), "账号")(v, all) : "3–20 位小写字母、数字或下划线，字母开头" }
+          : f.key === "phone"
+            ? { ...f, validate: phoneRule }
+            : f,
+      ),
+    [rows],
+  );
+  const set = (u: UserRec, status: UserRec["status"], action: string) =>
+    update({ ...u, status }, { action, object: u.account, type: status === "启用" ? "操作" : "安全" });
+  const crud = {
+    addFields: fields,
+    onCreate: (v: Record<string, string>) =>
+      void create({ account: v.account, name: v.name, dept: v.dept, role: v.role, phone: v.phone || "—", lastLogin: "—", status: "启用" }, { action: "新增用户", object: v.account }),
+    editValues: (u: UserRec) => ({ name: u.name, account: u.account, dept: u.dept, role: u.role, phone: u.phone.includes("*") || u.phone === "—" ? "" : u.phone }),
+    onUpdate: (u: UserRec, v: Record<string, string>) =>
+      void update({ ...u, name: v.name, dept: v.dept, role: v.role, phone: v.phone || u.phone }, { action: "修改用户", object: u.account }),
+    onDelete: (u: UserRec) => void remove(u, { action: "删除用户", object: u.account, type: "安全" }),
+    deleteName: (u: UserRec) => `${u.name}（${u.account}）`,
+    deleteGuard: (u: UserRec) => (u.account === "chenwei" ? "不能删除当前登录账号" : undefined),
+  };
   // one stable slot: 解锁 (locked) · 停用 (enabled) · 启用 (disabled)
   const actions = (u: UserRec): RowAction[] => [
     u.status === "锁定"
-      ? { key: "unlock", icon: LockOpen, label: "解锁", onClick: () => { set(u, "启用"); toast(`已解锁 ${u.name}`); } }
+      ? { key: "unlock", icon: LockOpen, label: "解锁", onClick: () => { void set(u, "启用", "解锁用户"); toast(`已解锁 ${u.name}`); } }
       : u.status === "启用"
-        ? { key: "toggle", icon: Power, label: "停用账号", tone: "danger", onClick: () => { set(u, "停用"); toast(`已停用 ${u.name}`); } }
-        : { key: "toggle", icon: Power, label: "启用账号", onClick: () => { set(u, "启用"); toast(`已启用 ${u.name}`); } },
+        ? { key: "toggle", icon: Power, label: "停用账号", tone: "danger", disabled: u.account === "chenwei", reason: "不能停用当前登录账号", onClick: () => { void set(u, "停用", "停用用户"); toast(`已停用 ${u.name}`); } }
+        : { key: "toggle", icon: Power, label: "启用账号", onClick: () => { void set(u, "启用", "启用用户"); toast(`已启用 ${u.name}`); } },
   ];
-  return { rows, onCreate, actions };
+  return { rows, crud, actions };
 }
 
 const userDetail = (u: UserRec) => ({
@@ -85,13 +108,13 @@ const userDetail = (u: UserRec) => ({
 });
 
 export function UsersPage() {
-  const { rows, onCreate, actions } = useUsers();
+  const { rows, crud, actions } = useUsers();
   const columns = useMemo(() => userColumns(true), []);
   return (
     <ListPage<UserRec>
       data={rows} rowKey={(u) => u.account} columns={columns} tabs={US_TABS}
       searchPlaceholder="搜索姓名、账号、部门…" searchText={(u) => `${u.name} ${u.account} ${u.dept} ${u.role}`}
-      filters={US_FILTERS} addLabel="新增用户" addFields={US_FIELDS} onCreate={onCreate}
+      filters={US_FILTERS} addLabel="新增用户" {...crud}
       rowActions={actions} renderDetail={userDetail}
     />
   );
@@ -99,10 +122,18 @@ export function UsersPage() {
 
 /* ============================== Departments ============================== */
 export function Departments() {
-  const { rows, onCreate, actions } = useUsers();
+  const { rows, crud: baseCrud, actions } = useUsers();
   const [dept, setDept] = useState<string | null>(null);
   const columns = useMemo(() => userColumns(false), []);
   const ext = useCallback((u: UserRec) => !dept || u.dept === dept, [dept]);
+  // 选中部门后，新增成员默认归属该部门
+  const crud = useMemo(
+    () => ({
+      ...baseCrud,
+      addFields: baseCrud.addFields.map((f) => (f.key === "dept" && dept ? { ...f, options: [dept, ...DEPT_OPTS.filter((d) => d !== dept)] } : f)),
+    }),
+    [baseCrud, dept],
+  );
   const count = (d: string) => rows.filter((u) => u.dept === d).length;
 
   const side = (
@@ -140,7 +171,7 @@ export function Departments() {
       tabs={[{ key: "all", label: dept ? `${dept} · 全部成员` : "全部成员", match: () => true }, { key: "on", label: "启用", match: (u) => u.status === "启用" }, { key: "off", label: "停用 / 锁定", match: (u) => u.status !== "启用" }]}
       side={side} sidePosition="left" externalFilter={ext} unit="名成员"
       searchPlaceholder="搜索成员姓名、账号…" searchText={(u) => `${u.name} ${u.account} ${u.role}`}
-      addLabel="新增成员" addFields={US_FIELDS} onCreate={onCreate}
+      addLabel="新增成员" {...crud}
       rowActions={actions} renderDetail={userDetail}
     />
   );
@@ -160,12 +191,18 @@ const granted = (r: number, mi: number, pi: number) =>
 export function Roles() {
   const { toast } = useApp();
   const [cur, setCur] = useState(0);
-  const [grants, setGrants] = useState<Record<string, boolean>>(() => {
+  const { rows: users } = useCollection("users");
+  const { rows: stored, create: createGrant, update: updateGrant } = useCollection("grants");
+  const saved = stored.find((g) => g.id === "matrix")?.value;
+  const defaults = useMemo(() => {
     const g: Record<string, boolean> = {};
     ROLES.forEach((_, r) => PERM_GROUPS.forEach(([, ps], mi) => ps.forEach((_p, pi) => (g[`${r}:${mi}:${pi}`] = granted(r, mi, pi)))));
     return g;
-  });
-  const members = USER_SEED.filter((u) => u.role === ROLES[cur]);
+  }, []);
+  const [grants, setGrants] = useState<Record<string, boolean>>(() => ({ ...defaults, ...(saved ?? {}) }));
+  const base = useMemo(() => ({ ...defaults, ...(saved ?? {}) }), [defaults, saved]);
+  const dirty = Object.keys(grants).some((k) => k.startsWith(`${cur}:`) && grants[k] !== base[k]);
+  const members = users.filter((u) => u.role === ROLES[cur]);
   const total = PERM_GROUPS.reduce((s, [, ps]) => s + ps.length, 0);
   const have = Object.entries(grants).filter(([k, v]) => v && k.startsWith(`${cur}:`)).length;
   const locked = cur === 0;
@@ -183,7 +220,7 @@ export function Roles() {
                 <TypeTile icon={i === 0 ? ShieldCheck : UserRoundCog} tone={cur === i ? "brand" : "mute"} />
                 <div className="min-w-0 flex-1 leading-[18px]">
                   <div className={cn("font-medium", cur === i && "text-brand-700")}>{r}</div>
-                  <div className="num text-xs text-ink-500">{USER_SEED.filter((u) => u.role === r).length} 名成员</div>
+                  <div className="num text-xs text-ink-500">{users.filter((u) => u.role === r).length} 名成员</div>
                 </div>
               </button>
             </li>
@@ -194,11 +231,24 @@ export function Roles() {
       <Panel
         title={<span className="flex items-center gap-2">{ROLES[cur]}<Tag tone="mute">{locked ? "内置角色" : "自定义"}</Tag></span>}
         bodyClass="flex flex-col"
-        extra={<Button variant="primary" icon={Save} disabled={locked} onClick={() => toast(`已保存「${ROLES[cur]}」权限配置`)}>保存配置</Button>}
+        extra={<Button
+          variant="primary"
+          icon={Save}
+          disabled={locked || !dirty}
+          onClick={() => {
+            const value = { ...base, ...Object.fromEntries(Object.entries(grants).filter(([k]) => k.startsWith(`${cur}:`))) };
+            const audit = { action: "保存角色权限", object: ROLES[cur], type: "安全" as const };
+            void (saved ? updateGrant({ id: "matrix", value }, audit) : createGrant({ id: "matrix", value }, audit));
+            toast(`已保存「${ROLES[cur]}」权限配置`);
+          }}
+        >
+          保存配置
+        </Button>}
       >
         <div className="shrink-0 border-b border-line px-4 py-2.5 text-[13px] text-ink-600">
           {ROLE_DESC[ROLES[cur]]} · 已授权 <b className="num text-ink-900">{have}</b> / {total} 项
           {locked && <span className="ml-2 text-ink-400">（内置全权限角色不可编辑）</span>}
+          {dirty && <span className="ml-2 text-warn">· 有未保存的修改</span>}
         </div>
         <div className="scroll-thin min-h-0 flex-1 divide-y divide-line overflow-auto">
           {PERM_GROUPS.map(([mod, ps], mi) => {
@@ -283,6 +333,7 @@ const LG_FILTERS: FilterDef<LogRec>[] = [
 ];
 
 export function Logs() {
+  const { rows } = useCollection("logs");
   const columns: Column<LogRec>[] = useMemo(
     () => [
       { key: "time", title: "时间", width: 164, locked: true, sort: (a, b) => a.time.localeCompare(b.time), render: (l) => <DateTime v={l.time} /> },
@@ -297,7 +348,7 @@ export function Logs() {
   );
   return (
     <ListPage<LogRec>
-      data={LOG_SEED} rowKey={(l) => String(l.id)} columns={columns} tabs={LG_TABS}
+      data={rows} rowKey={(l) => String(l.id)} columns={columns} tabs={LG_TABS}
       searchPlaceholder="搜索用户、动作、对象、IP…" searchText={(l) => `${l.user} ${l.action} ${l.object} ${l.ip}`}
       filters={LG_FILTERS} unit="条日志"
     />

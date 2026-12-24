@@ -1,3 +1,5 @@
+"use client";
+
 import { useMemo, useState } from "react";
 import {
   Activity,
@@ -9,8 +11,8 @@ import {
   ListChecks,
   PlaneTakeoff,
 } from "lucide-react";
-import { useApp, PENDING_STATUS } from "../store";
-import { ALERT_TYPE_LABEL, BASE_STATIONS, HOURLY, PATROL_SEED, RUNWAY_SEED, TERMINAL_SEED } from "../data/mock";
+import { useApp, useCollection, PENDING_STATUS } from "../store";
+import { ALERT_TYPE_LABEL, BASE_STATIONS, buildHourly } from "../data/mock";
 import { AirfieldMap } from "../components/AirfieldMap";
 import { AlertTile, KindChip, RISK_META, RiskTag, StatusTag } from "../components/cells";
 import { Donut, Legend, PALETTE, StackedBars } from "../components/charts";
@@ -19,6 +21,10 @@ import { cn } from "../utils/cn";
 
 export default function Home() {
   const { alerts, navigate, openAlert, now } = useApp();
+  const { rows: TERMINALS } = useCollection("terminals");
+  const { rows: PATROLS } = useCollection("patrol");
+  const { rows: RUNWAYS } = useCollection("runway");
+  const hourly = useMemo(() => buildHourly(alerts), [alerts]);
   const pending = useMemo(
     () =>
       alerts
@@ -32,10 +38,17 @@ export default function Home() {
 
   const highPending = pending.filter((a) => a.risk === "high").length;
   const closedToday = alerts.filter((a) => a.closed).length;
-  const termOnline = TERMINAL_SEED.filter((t) => t.status === "在线").length;
-  const doneTasks = PATROL_SEED.filter((t) => t.status === "已完成" || t.status === "有异常").length;
-  const devTotal = TERMINAL_SEED.length + BASE_STATIONS.length;
+  const termOnline = TERMINALS.filter((t) => t.status === "在线").length;
+  const doneTasks = PATROLS.filter((t) => t.status === "已完成" || t.status === "有异常").length;
+  const devTotal = TERMINALS.length + BASE_STATIONS.length;
   const devOnline = termOnline + BASE_STATIONS.length;
+
+  const oldest = pending.filter((a) => a.status !== "处置中").reduce<number | null>((m, a) => {
+    const t = new Date(a.time.replace(" ", "T")).getTime();
+    return m === null ? t : Math.min(m, t);
+  }, null);
+  // 仅统计尚未有人接手的告警（待核实 / 待复核 / 已确认）
+  const waitMin = oldest === null ? 0 : Math.max(0, Math.floor((now.getTime() - oldest) / 60000));
 
   const open = (id: string) => {
     openAlert(id);
@@ -50,13 +63,13 @@ export default function Home() {
 
   const kpis: { icon: IconType; label: string; value: string; unit?: string; sub: string; tone?: "danger"; go: string }[] = [
     { icon: TriangleAlert, label: "待处置告警", value: String(pending.length), sub: `其中高风险 ${highPending} 条`, tone: "danger", go: "/alerts" },
-    { icon: ListChecks, label: "告警总数 / 已闭环", value: `${alerts.length}`, unit: `/ ${closedToday}`, sub: `闭环率 ${Math.round((closedToday / alerts.length) * 100)}%`, go: "/alerts" },
-    { icon: Timer, label: "平均响应时长", value: "03:42", unit: "min", sub: "目标 ≤ 05:00 · 达标", go: "/alerts" },
-    { icon: RadioTower, label: "设备在线率", value: ((devOnline / devTotal) * 100).toFixed(1), unit: "%", sub: `基站 3/3 · 车载终端 ${termOnline}/${TERMINAL_SEED.length}`, go: "/terminals" },
-    { icon: ClipboardCheck, label: "巡检任务完成", value: `${doneTasks}`, unit: `/ ${PATROL_SEED.length}`, sub: `${Math.round((doneTasks / PATROL_SEED.length) * 100)}% · 1 项执行中`, go: "/patrol" },
+    { icon: ListChecks, label: "告警总数 / 已闭环", value: `${alerts.length}`, unit: `/ ${closedToday}`, sub: `闭环率 ${alerts.length ? Math.round((closedToday / alerts.length) * 100) : 0}%`, go: "/alerts" },
+    { icon: Timer, label: "最长待处置时长", value: String(waitMin), unit: "min", sub: waitMin > 5 ? "超出 5 min 响应目标" : "目标 ≤ 5 min · 达标", tone: waitMin > 5 ? "danger" : undefined, go: "/alerts" },
+    { icon: RadioTower, label: "设备在线率", value: ((devOnline / devTotal) * 100).toFixed(1), unit: "%", sub: `基站 3/3 · 车载终端 ${termOnline}/${TERMINALS.length}`, go: "/terminals" },
+    { icon: ClipboardCheck, label: "巡检任务完成", value: `${doneTasks}`, unit: `/ ${PATROLS.length}`, sub: `${PATROLS.length ? Math.round((doneTasks / PATROLS.length) * 100) : 0}% · ${PATROLS.filter((t) => t.status === "执行中").length} 项执行中`, go: "/patrol" },
   ];
 
-  const runwayLive = RUNWAY_SEED.filter((r) => r.status === "进行中" || r.status === "超时滞留" || r.status === "未授权");
+  const runwayLive = RUNWAYS.filter((r) => r.status === "进行中" || r.status === "超时滞留" || r.status === "未授权");
 
   return (
     <div className="mx-auto flex max-w-[1760px] flex-col gap-4 lg:h-full lg:min-h-[630px]">
@@ -155,7 +168,7 @@ export default function Home() {
       {/* Analysis */}
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel className="lg:col-span-5" title="24 小时告警趋势" extra={<span className="num">截至 {now.toTimeString().slice(0, 5)}</span>} bodyClass="p-4">
-          <StackedBars data={HOURLY} height={132} highlightFrom={16} />
+          <StackedBars data={hourly} height={132} highlightFrom={16} />
           <div className="mt-3 flex items-center gap-4 text-xs text-ink-500">
             {[["高风险", "#a8382d"], ["中风险", "#c9a05a"], ["低风险", "#8fa9c8"]].map(([l, c]) => (
               <span key={l} className="flex items-center gap-1.5"><span className="size-2 rounded-[2px]" style={{ background: c }} />{l}</span>

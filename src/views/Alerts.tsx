@@ -1,3 +1,5 @@
+"use client";
+
 import { useMemo } from "react";
 import { CircleCheck, Clock, Send, ShieldCheck, UserRoundCheck, RotateCcw, XCircle } from "lucide-react";
 import { useApp } from "../store";
@@ -6,7 +8,7 @@ import { ListPage, type Column, type FilterDef, type FormFieldDef, type RowActio
 import { AlertTile, DateTime, KindChip, Mono, Muted, RISK_META, RiskTag, StatusTag, Timeline, TwoLine } from "../components/cells";
 import { Button, Desc, Panel, SectionTitle, Tag } from "../components/ui";
 import { Donut, HBars, Legend, PALETTE, StackedBars } from "../components/charts";
-import { HOURLY } from "../data/mock";
+import { buildHourly } from "../data/mock";
 
 const TYPE_OPTIONS = Object.values(ALERT_TYPE_LABEL);
 const labelOf = (a: AlertItem) => ALERT_TYPE_LABEL[a.type];
@@ -80,22 +82,22 @@ export default function Alerts() {
     [],
   );
 
-  const step = (a: AlertItem, patch: Partial<AlertItem>, msg: string) => {
-    updateAlert(a.id, patch);
+  const step = (a: AlertItem, patch: Partial<AlertItem>, msg: string, action: string) => {
+    updateAlert(a.id, patch, { action, object: a.id });
     toast(msg);
   };
 
   /** exactly one contextual next-step per status → one stable action slot */
   const quick = (a: AlertItem): RowAction =>
     a.status === "待核实"
-      ? { key: "q", icon: ShieldCheck, label: "确认告警", onClick: () => step(a, { status: "已确认" }, `已确认 ${a.id}`) }
+      ? { key: "q", icon: ShieldCheck, label: "确认告警", onClick: () => step(a, { status: "已确认" }, `已确认 ${a.id}`, "确认告警") }
       : a.status === "待复核"
-        ? { key: "q", icon: ShieldCheck, label: "复核通过", onClick: () => step(a, { status: "已确认" }, `已确认 ${a.id}`) }
+        ? { key: "q", icon: ShieldCheck, label: "复核通过", onClick: () => step(a, { status: "已确认" }, `已确认 ${a.id}`, "复核通过") }
         : a.status === "已确认"
-          ? { key: "q", icon: Send, label: "派单处置", onClick: () => step(a, { status: "处置中", owner: "张超" }, "已派单给 张超") }
+          ? { key: "q", icon: Send, label: "派单处置", onClick: () => step(a, { status: "处置中", owner: "张超" }, "已派单给 张超", "指派告警") }
           : a.status === "处置中"
-            ? { key: "q", icon: CircleCheck, label: "完成处置并关闭", onClick: () => step(a, { status: "已关闭", closed: true }, "处置完成，告警已闭环") }
-            : { key: "q", icon: RotateCcw, label: "重新打开", onClick: () => step(a, { status: "待复核", closed: false }, "已重新打开，转待复核") };
+            ? { key: "q", icon: CircleCheck, label: "完成处置并关闭", onClick: () => step(a, { status: "已关闭", closed: true }, "处置完成，告警已闭环", "关闭告警") }
+            : { key: "q", icon: RotateCcw, label: "重新打开", onClick: () => step(a, { status: "待复核", closed: false }, "已重新打开，转待复核", "重新打开告警") };
 
   return (
     <ListPage<AlertItem>
@@ -151,25 +153,25 @@ export default function Alerts() {
           <>
             {a.status === "待核实" && (
               <>
-                <Button icon={XCircle} onClick={() => { step(a, { status: "已关闭", closed: true }, "已标记误报并关闭"); close(); }}>误报关闭</Button>
-                <Button icon={Clock} onClick={() => step(a, { status: "待复核", owner: "王磊" }, "已转待复核")}>转复核</Button>
-                <Button variant="primary" icon={ShieldCheck} onClick={() => step(a, { status: "已确认" }, `已确认 ${a.id}`)}>确认告警</Button>
+                <Button icon={XCircle} onClick={() => { step(a, { status: "已关闭", closed: true }, "已标记误报并关闭", "误报关闭"); close(); }}>误报关闭</Button>
+                <Button icon={Clock} onClick={() => step(a, { status: "待复核", owner: "王磊" }, "已转待复核", "转复核")}>转复核</Button>
+                <Button variant="primary" icon={ShieldCheck} onClick={() => step(a, { status: "已确认" }, `已确认 ${a.id}`, "确认告警")}>确认告警</Button>
               </>
             )}
             {a.status === "待复核" && (
               <>
-                <Button icon={XCircle} onClick={() => { step(a, { status: "已关闭", closed: true }, "已关闭"); close(); }}>关闭</Button>
-                <Button variant="primary" icon={ShieldCheck} onClick={() => step(a, { status: "已确认" }, `已确认 ${a.id}`)}>复核通过</Button>
+                <Button icon={XCircle} onClick={() => { step(a, { status: "已关闭", closed: true }, "已关闭", "关闭告警"); close(); }}>关闭</Button>
+                <Button variant="primary" icon={ShieldCheck} onClick={() => step(a, { status: "已确认" }, `已确认 ${a.id}`, "复核通过")}>复核通过</Button>
               </>
             )}
             {a.status === "已确认" && (
-              <Button variant="primary" icon={UserRoundCheck} onClick={() => step(a, { status: "处置中", owner: "张超" }, "已派单给 张超")}>派单处置</Button>
+              <Button variant="primary" icon={UserRoundCheck} onClick={() => step(a, { status: "处置中", owner: "张超" }, "已派单给 张超", "指派告警")}>派单处置</Button>
             )}
             {a.status === "处置中" && (
-              <Button variant="primary" icon={CircleCheck} onClick={() => { step(a, { status: "已关闭", closed: true }, "处置完成，告警已闭环"); close(); }}>完成处置并关闭</Button>
+              <Button variant="primary" icon={CircleCheck} onClick={() => { step(a, { status: "已关闭", closed: true }, "处置完成，告警已闭环", "关闭告警"); close(); }}>完成处置并关闭</Button>
             )}
             {a.status === "已关闭" && (
-              <Button icon={RotateCcw} onClick={() => step(a, { status: "待复核", closed: false }, "已重新打开，转待复核")}>重新打开</Button>
+              <Button icon={RotateCcw} onClick={() => step(a, { status: "待复核", closed: false }, "已重新打开，转待复核", "重新打开告警")}>重新打开</Button>
             )}
           </>
         ),
@@ -197,7 +199,7 @@ function Stats({ alerts }: { alerts: AlertItem[] }) {
   return (
     <div className="grid gap-4 p-4 lg:grid-cols-12">
       <Panel className="lg:col-span-8" title="24 小时告警趋势" extra={<TrendLegend />} bodyClass="p-4">
-        <StackedBars data={HOURLY} height={188} highlightFrom={16} />
+        <StackedBars data={buildHourly(alerts)} height={188} highlightFrom={16} />
       </Panel>
       <Panel className="lg:col-span-4" title="风险等级分布" bodyClass="flex items-center gap-6 p-4">
         <Donut items={risk} center={{ value: alerts.length, label: "事件总数" }} />

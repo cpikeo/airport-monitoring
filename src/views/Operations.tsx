@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+"use client";
+
+import { useMemo } from "react";
 import {
 
   Car,
@@ -17,22 +19,18 @@ import {
   CalendarPlus,
   LogOut,
   Play,
+  CircleCheck,
   type LucideIcon,
 } from "lucide-react";
-import {
-  AUTH_SEED, PATROL_SEED, RUNWAY_SEED,
-  type AuthPlan, type PatrolTask, type RunwayRec,
-} from "../data/mock";
+import { type AuthPlan, type PatrolTask, type RunwayRec } from "../data/mock";
 import { ListPage, type Column, type FilterDef, type FormFieldDef, type RowAction, type TabDef } from "../components/ListPage";
 import { DateTime, IconText, Mono, StatusTag, TwoLine } from "../components/cells";
 import { AirfieldMap } from "../components/AirfieldMap";
 import { Button, Chip, Desc, Panel, Progress, SectionTitle, Tag, TypeTile } from "../components/ui";
-import { useApp, fmtDate } from "../store";
+import { useApp, useCollection, fmtDate } from "../store";
 
-function useRows<T>(seed: T[]) {
-  const [rows, setRows] = useState(seed);
-  return [rows, setRows] as const;
-}
+const nextNo = (xs: string[], prefix: string, base: number, width = 0) =>
+  `${prefix}${String(xs.reduce((m, k) => Math.max(m, Number(k.slice(prefix.length)) || 0), base) + 1).padStart(width, "0")}`;
 
 /* ============================== Runway ============================== */
 const SUBJECT_ICON: Record<RunwayRec["subjectType"], LucideIcon> = { 航空器: Plane, 车辆: Car, 人员: UserRound };
@@ -52,12 +50,12 @@ const RW_FILTERS: FilterDef<RunwayRec>[] = [
 const RW_FIELDS: FormFieldDef[] = [
   { key: "subject", label: "对象名称", required: true, placeholder: "例如：场务巡检车 XJ-03" },
   { key: "type", label: "对象类型", type: "select", options: ["车辆", "人员", "航空器"] },
-  { key: "runway", label: "进出位置", type: "select", options: ["跑道 01/19", "滑行道 A", "联络道 B2", "联络道 B3"] },
+  { key: "runway", label: "进出位置", type: "select", options: ["跑道 01/19", "跑道 01 端", "滑行道 A", "联络道 B2", "联络道 B3"] },
   { key: "auth", label: "授权编号", placeholder: "无授权可留空" },
 ];
 
 export function Runway() {
-  const [rows, setRows] = useRows(RUNWAY_SEED);
+  const { rows, create, update, remove } = useCollection("runway");
   const { now, toast } = useApp();
   const columns: Column<RunwayRec>[] = useMemo(
     () => [
@@ -88,7 +86,7 @@ export function Runway() {
   );
 
   const checkout = (r: RunwayRec) => {
-    setRows((xs) => xs.map((x) => (x.id === r.id ? { ...x, status: "已离开", leave: fmtDate(now) } : x)));
+    void update({ ...r, status: "已离开", leave: fmtDate(now) }, { action: "登记离开", object: r.id });
     toast(`${r.subject} 已登记离开`);
   };
 
@@ -141,12 +139,22 @@ export function Runway() {
           onClick: () => checkout(r),
         },
       ]}
-      onCreate={(v) =>
-        setRows((xs) => [
-          { id: `RWY-${1019 + xs.length - 13}`, subject: v.subject, subjectType: v.type as RunwayRec["subjectType"], runway: v.runway, action: "进入", authNo: v.auth || "—", enter: fmtDate(now), leave: "—", duration: 0, operator: "陈维", status: v.auth ? "进行中" : "未授权" },
-          ...xs,
-        ])
-      }
+      onCreate={(v) => {
+        const id = nextNo(rows.map((r) => r.id), "RWY-", 1000);
+        void create(
+          { id, subject: v.subject, subjectType: v.type as RunwayRec["subjectType"], runway: v.runway, action: "进入", authNo: v.auth || "—", enter: fmtDate(now), leave: "—", duration: 0, operator: "陈维", status: v.auth ? "进行中" : "未授权" },
+          { action: "登记进出", object: id },
+        );
+      }}
+      editValues={(r) => ({ subject: r.subject, type: r.subjectType, runway: r.runway, auth: r.authNo === "—" ? "" : r.authNo })}
+      onUpdate={(r, v) => {
+        const authNo = v.auth || "—";
+        const status: RunwayRec["status"] =
+          r.status === "未授权" && authNo !== "—" ? "进行中" : r.status === "进行中" && authNo === "—" ? "未授权" : r.status;
+        void update({ ...r, subject: v.subject, subjectType: v.type as RunwayRec["subjectType"], runway: v.runway, authNo, status }, { action: "修改进出记录", object: r.id });
+      }}
+      onDelete={(r) => void remove(r, { action: "删除进出记录", object: r.id })}
+      deleteName={(r) => `${r.subject}（${r.id}）`}
       renderDetail={(r, close) => ({
         title: r.subject,
         subtitle: <span className="flex items-center gap-2"><span className="num">{r.id}</span><StatusTag s={r.status} /></span>,
@@ -207,7 +215,7 @@ const PT_FIELDS: FormFieldDef[] = [
 ];
 
 export function Patrol() {
-  const [rows, setRows] = useRows(PATROL_SEED);
+  const { rows, create, update, remove } = useCollection("patrol");
   const { toast, now } = useApp();
   const columns: Column<PatrolTask>[] = useMemo(
     () => [
@@ -252,17 +260,28 @@ export function Patrol() {
       filters={PT_FILTERS}
       addLabel="新建任务"
       addFields={PT_FIELDS}
-      onCreate={(v) =>
-        setRows((xs) => [
-          { id: `PT-2612-${String(30 + xs.length)}`, name: v.name, type: v.type, route: v.route, owner: v.owner, vehicle: "XJ-01", plan: fmtDate(now), status: "待执行", progress: 0, findings: 0 },
-          ...xs,
-        ])
-      }
+      onCreate={(v) => {
+        const id = nextNo(rows.map((r) => r.id), "PT-2612-", 0, 3);
+        void create(
+          { id, name: v.name, type: v.type, route: v.route, owner: v.owner, vehicle: "XJ-01", plan: fmtDate(now), status: "待执行", progress: 0, findings: 0 },
+          { action: "新建巡检任务", object: id },
+        );
+      }}
+      editValues={(t) => ({ name: t.name, type: t.type, route: t.route, owner: t.owner })}
+      onUpdate={(t, v) => void update({ ...t, name: v.name, type: v.type, route: v.route, owner: v.owner }, { action: "修改巡检任务", object: t.id })}
+      onDelete={(t) => void remove(t, { action: "删除巡检任务", object: t.id })}
+      deleteName={(t) => `${t.name}（${t.id}）`}
+      deleteGuard={(t) => (t.status === "执行中" ? "执行中的任务不可删除" : undefined)}
       rowActions={(t): RowAction[] => [
-        {
-          key: "start", icon: Play, label: "开始执行", disabled: t.status !== "待执行", reason: "仅待执行任务可开始",
-          onClick: () => { setRows((xs) => xs.map((x) => (x.id === t.id ? { ...x, status: "执行中", progress: 5 } : x))); toast(`任务 ${t.id} 已开始`); },
-        },
+        t.status === "执行中"
+          ? {
+              key: "step", icon: CircleCheck, label: "完成巡检",
+              onClick: () => { void update({ ...t, status: t.findings > 0 ? "有异常" : "已完成", progress: 100 }, { action: "完成巡检任务", object: t.id }); toast(`任务 ${t.id} 已完成`); },
+            }
+          : {
+              key: "step", icon: Play, label: "开始执行", disabled: t.status !== "待执行", reason: "任务已结束",
+              onClick: () => { void update({ ...t, status: "执行中", progress: 5 }, { action: "开始巡检任务", object: t.id }); toast(`任务 ${t.id} 已开始`); },
+            },
       ]}
       renderDetail={(t) => ({
         title: t.name,
@@ -314,12 +333,12 @@ const AP_FIELDS: FormFieldDef[] = [
   { key: "subjects", label: "适用对象", required: true },
   { key: "window", label: "时间窗口", placeholder: "例如：每日 01:00-04:00" },
   { key: "from", label: "生效日期", type: "date" },
-  { key: "to", label: "截止日期", type: "date" },
+  { key: "to", label: "截止日期", type: "date", validate: (v, all) => (all.from && v < all.from ? "截止日期不能早于生效日期" : undefined) },
 ];
 
 export function AuthPlans() {
-  const [rows, setRows] = useRows(AUTH_SEED);
-  const { toast } = useApp();
+  const { rows, create, update, remove } = useCollection("authPlans");
+  const { toast, now } = useApp();
   const columns: Column<AuthPlan>[] = useMemo(
     () => [
       {
@@ -351,16 +370,31 @@ export function AuthPlans() {
       filters={AP_FILTERS}
       addLabel="新增方案"
       addFields={AP_FIELDS}
-      onCreate={(v) =>
-        setRows((xs) => [
-          { code: `AP-2612-${String(xs.length + 1).padStart(3, "0")}`, name: v.name, zones: v.zones, subjects: v.subjects, window: v.window || "全天候", from: v.from || "2026-12-24", to: v.to || "2027-12-31", status: "待生效", creator: "陈维" },
-          ...xs,
-        ])
-      }
+      onCreate={(v) => {
+        const code = nextNo(rows.map((r) => r.code), "AP-2612-", 0, 3);
+        const from = v.from || fmtDate(now).slice(0, 10);
+        void create(
+          { code, name: v.name, zones: v.zones, subjects: v.subjects, window: v.window || "全天候", from, to: v.to || "2027-12-31", status: from <= fmtDate(now).slice(0, 10) ? "生效中" : "待生效", creator: "陈维" },
+          { action: "新增授权方案", object: code },
+        );
+      }}
+      editValues={(p) => ({ name: p.name, zones: p.zones, subjects: p.subjects, window: p.window, from: p.from, to: p.to })}
+      onUpdate={(p, v) => void update({ ...p, name: v.name, zones: v.zones, subjects: v.subjects, window: v.window || "全天候", from: v.from || p.from, to: v.to || p.to }, { action: "修改授权方案", object: p.code })}
+      onDelete={(p) => void remove(p, { action: "删除授权方案", object: p.code })}
+      deleteName={(p) => `${p.name}（${p.code}）`}
+      deleteGuard={(p) => (p.status === "生效中" ? "生效中的方案请先终止" : undefined)}
       rowActions={(p): RowAction[] => [
         p.status !== "已过期"
-          ? { key: "stop", icon: Ban, label: "终止方案", tone: "danger", onClick: () => { setRows((xs) => xs.map((x) => (x.code === p.code ? { ...x, status: "已过期" } : x))); toast(`已终止 ${p.code}`); } }
-          : { key: "renew", icon: CalendarPlus, label: "续期", onClick: () => toast("演示环境暂不支持续期", "info") },
+          ? { key: "stop", icon: Ban, label: "终止方案", tone: "danger", onClick: () => { void update({ ...p, status: "已过期" }, { action: "终止授权方案", object: p.code }); toast(`已终止 ${p.code}`); } }
+          : {
+              key: "renew", icon: CalendarPlus, label: "续期 90 天",
+              onClick: () => {
+                const d = new Date(now.getTime() + 90 * 864e5);
+                const to = fmtDate(d).slice(0, 10);
+                void update({ ...p, to, status: "生效中" }, { action: "授权方案续期", object: p.code });
+                toast(`${p.code} 已续期至 ${to}`);
+              },
+            },
       ]}
       renderDetail={(p) => ({
         title: p.name,

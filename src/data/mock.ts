@@ -73,19 +73,19 @@ export function alertTimeline(al: AlertItem) {
 
 /* ------------------------------ Home aggregates ------------------------------ */
 const EARLY = [1, 0, 0, 1, 0, 1, 2, 1, 2, 1, 1];
-export const HOURLY: { h: string; high: number; mid: number; low: number }[] = Array.from({ length: 24 }, (_, i) => {
-  const hit = ALERTS_SEED.filter((x) => Number(x.time.slice(11, 13)) === i);
-  if (i <= 10) {
-    const n = EARLY[i];
-    return { h: String(i).padStart(2, "0"), high: n === 2 ? 1 : 0, mid: n >= 1 ? 1 : 0, low: n === 2 ? 1 : 0 };
-  }
-  return {
-    h: String(i).padStart(2, "0"),
-    high: hit.filter((x) => x.risk === "high").length,
-    mid: hit.filter((x) => x.risk === "mid").length,
-    low: hit.filter((x) => x.risk === "low").length,
-  };
-});
+/** 24 小时趋势：凌晨为历史基线，其余时段由实时告警聚合，新上报的告警会立即反映在图表中 */
+export function buildHourly(alerts: AlertItem[]): { h: string; high: number; mid: number; low: number }[] {
+  return Array.from({ length: 24 }, (_, i) => {
+    const hit = alerts.filter((x) => Number(x.time.slice(11, 13)) === i);
+    const n = i <= 10 ? EARLY[i] : 0;
+    return {
+      h: String(i).padStart(2, "0"),
+      high: (n === 2 ? 1 : 0) + hit.filter((x) => x.risk === "high").length,
+      mid: (n >= 1 ? 1 : 0) + hit.filter((x) => x.risk === "mid").length,
+      low: (n === 2 ? 1 : 0) + hit.filter((x) => x.risk === "low").length,
+    };
+  });
+}
 
 export const BASE_STATIONS = [
   { code: "5GA-BS-01", name: "01 端基站", pos: [150, 120] as [number, number], status: "在线", targets: 12, latency: 18 },

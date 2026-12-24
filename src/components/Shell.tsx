@@ -1,4 +1,7 @@
+"use client";
+
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import {
   Bell,
   ChevronDown,
@@ -8,6 +11,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Radar,
+  RotateCcw,
   Settings,
 } from "lucide-react";
 import { NAV, findNav } from "../nav";
@@ -27,7 +31,7 @@ export function Sidebar({
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }) {
-  const { path, navigate, pending } = useApp();
+  const { path, pending } = useApp();
   const [closed, setClosed] = useState<Record<string, boolean>>({});
 
   return (
@@ -76,11 +80,9 @@ export function Sidebar({
                       const count = it.path === "/alerts" ? pending : 0;
                       return (
                         <li key={it.path}>
-                          <button
-                            onClick={() => {
-                              navigate(it.path);
-                              onCloseMobile();
-                            }}
+                          <Link
+                            href={it.path}
+                            onClick={onCloseMobile}
                             title={collapsed ? it.label : undefined}
                             aria-current={active ? "page" : undefined}
                             className={cn(
@@ -106,7 +108,7 @@ export function Sidebar({
                                 {count}
                               </span>
                             )}
-                          </button>
+                          </Link>
                         </li>
                       );
                     })}
@@ -123,7 +125,7 @@ export function Sidebar({
             <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#d9a23f]" />
             <div className="text-[11px] leading-4 text-navy-300">
               <div className="font-medium text-[#e4bd72]">演示环境</div>
-              数据由模拟适配器生成，未接入真实设备与 GIS。
+              业务数据已持久化；设备与 GIS 为模拟适配器。
             </div>
           </div>
           <button
@@ -142,7 +144,7 @@ export function Sidebar({
 
 /* ------------------------------- Topbar ------------------------------- */
 export function Topbar({ onMenu }: { onMenu: () => void }) {
-  const { path, navigate, pending, alerts, fmtNow, toast } = useApp();
+  const { path, navigate, pending, alerts, fmtNow, toast, resetDemo } = useApp();
   const highOpen = alerts.filter((a) => a.risk === "high" && !a.closed).length;
   const nav = findNav(path);
 
@@ -168,7 +170,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <div className="flex shrink-0 items-center gap-3 text-xs">
         <span className="hidden items-center gap-1.5 whitespace-nowrap text-warn min-[1600px]:flex">
           <span className="size-1.5 rounded-full bg-warn-dot" />
-          演示数据 · 模拟适配器
+          设备数据 · 模拟适配器
         </span>
         <span className="hidden h-4 w-px bg-line min-[1600px]:block" />
         <span className="hidden items-center gap-1.5 whitespace-nowrap text-ink-600 min-[1600px]:flex">
@@ -213,12 +215,13 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           )}
         >
           {(close) => (
-            <div className="w-48 p-1">
+            <div className="w-52 p-1">
               <div className="border-b border-line px-2.5 pb-2 pt-1.5">
                 <div className="text-[13px] font-medium">陈维</div>
                 <div className="text-xs text-ink-500">安全监察部 · 安全总监</div>
               </div>
               {[
+                { icon: RotateCcw, label: "复位演示数据", run: () => void resetDemo() },
                 { icon: Settings, label: "个人设置", run: () => toast("演示环境暂未开放个人设置", "info") },
                 { icon: LogOut, label: "退出登录", run: () => toast("演示环境无需登录", "info") },
               ].map((m) => (

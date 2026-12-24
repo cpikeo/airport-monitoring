@@ -1,5 +1,7 @@
+"use client";
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Columns3, Eye, LayoutGrid, LayoutList, ListFilter, Plus, RotateCcw, Search, X } from "lucide-react";
+import { Columns3, Eye, LayoutGrid, LayoutList, ListFilter, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { cn } from "../utils/cn";
 import { useApp } from "../store";
 import {
@@ -11,6 +13,7 @@ import {
   Icon,
   IconButton,
   Input,
+  Modal,
   Popover,
   SearchInput,
   Segmented,
@@ -42,6 +45,10 @@ export interface FormFieldDef {
   options?: string[];
   required?: boolean;
   placeholder?: string;
+  /** 返回错误文案表示校验失败；在失焦与提交时执行 */
+  validate?: (value: string, all: Record<string, string>) => string | undefined;
+  /** 编辑时不可修改（主键、编号等） */
+  lockOnEdit?: boolean;
 }
 export interface DetailView {
   title: ReactNode;
@@ -64,6 +71,13 @@ interface Props<T> {
   addTitle?: string;
   addFields?: FormFieldDef[];
   onCreate?: (v: Record<string, string>) => void;
+  /** 编辑：复用新增表单。提供 onUpdate 后，操作列自动追加「编辑」 */
+  onUpdate?: (row: T, v: Record<string, string>) => void;
+  editValues?: (row: T) => Record<string, string>;
+  /** 删除：统一二次确认。提供 onDelete 后，操作列自动追加「删除」 */
+  onDelete?: (row: T) => void;
+  deleteGuard?: (row: T) => string | undefined;
+  deleteName?: (row: T) => string;
   renderDetail?: (row: T, close: () => void) => DetailView;
   /** Quick actions. Return the SAME number of actions for every row — use `disabled` + `reason` instead of omitting. */
   rowActions?: (row: T) => RowAction[];
@@ -76,6 +90,11 @@ interface Props<T> {
   externalFilter?: (r: T) => boolean;
   unit?: string;
 }
+
+/** 通用字段校验规则 */
+export const phoneRule = (v: string) => (/^1\d{10}$/.test(v) ? undefined : "请输入 11 位手机号");
+export const uniqueRule = (existing: string[], label: string) => (v: string, _all?: Record<string, string>) =>
+  existing.includes(v) ? `${label}已存在，请勿重复录入` : undefined;
 
 type FilterValues = Record<string, string | boolean>;
 const ALL = "全部";
@@ -98,6 +117,8 @@ export function ListPage<T>(p: Props<T>) {
   );
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [delKey, setDelKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (p.focusKey) {
@@ -106,6 +127,11 @@ export function ListPage<T>(p: Props<T>) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.focusKey]);
+
+  // 窄屏下表格会被操作列挤占，默认使用卡片视图（用户仍可手动切换）
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) setView("card");
+  }, []);
 
   const extra = p.extraTabs?.find((t) => t.key === tab);
   const activeTab = tabs.find((t) => t.key === tab);
@@ -163,10 +189,33 @@ export function ListPage<T>(p: Props<T>) {
   const appliedCount = filters.filter((f) => isActive(f, applied)).length;
 
   /* ---- action slots are stable for the whole data set (no width jitter) ---- */
-  const slots = useMemo(
-    () => (p.rowActions ? p.data.reduce((m, r) => Math.max(m, p.rowActions!(r).length), 0) : 0),
+  const allActions = useCallback(
+    (r: T): RowAction[] => {
+      const list = [...(p.rowActions?.(r) ?? [])];
+      if (p.onUpdate && p.addFields)
+        list.push({ key: "__edit", icon: Pencil, label: "编辑", onClick: () => setEditKey(p.rowKey(r)) });
+      if (p.onDelete) {
+        const reason = p.deleteGuard?.(r);
+        list.push({
+          key: "__delete",
+          icon: Trash2,
+          label: "删除",
+          tone: "danger",
+          disabled: !!reason,
+          reason,
+          onClick: () => setDelKey(p.rowKey(r)),
+        });
+      }
+      return list;
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.data],
+    [p.rowActions, p.onUpdate, p.onDelete, p.deleteGuard, p.addFields, p.rowKey],
+  );
+  const hasActions = !!(p.rowActions || p.onUpdate || p.onDelete);
+  const slots = useMemo(
+    () => (hasActions ? p.data.reduce((m, r) => Math.max(m, allActions(r).length), 0) : 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.data, allActions, hasActions],
   );
   const withDetail = !!p.renderDetail;
   const actionW = actionColWidth(slots + (withDetail ? 1 : 0));
@@ -243,6 +292,8 @@ export function ListPage<T>(p: Props<T>) {
   const detailRow = openKey ? p.data.find((r) => p.rowKey(r) === openKey) : undefined;
   const detail = detailRow && p.renderDetail ? p.renderDetail(detailRow, () => setOpenKey(null)) : null;
   const tabBase = base;
+  const editRow = editKey ? p.data.find((r) => p.rowKey(r) === editKey) : undefined;
+  const delRow = delKey ? p.data.find((r) => p.rowKey(r) === delKey) : undefined;
 
   const card = (
     <section className="flex h-full min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-white">
@@ -429,7 +480,7 @@ export function ListPage<T>(p: Props<T>) {
                 rowKey={p.rowKey}
                 sort={sort}
                 onSort={toggleSort}
-                actions={p.rowActions}
+                actions={hasActions ? allActions : undefined}
                 slots={slots}
                 withDetail={withDetail}
                 onOpen={p.renderDetail ? setOpenKey : undefined}
@@ -443,7 +494,7 @@ export function ListPage<T>(p: Props<T>) {
                   const tc = cols.find((c) => c.card === "title") ?? cols[0];
                   const bc = cols.find((c) => c.card === "badge");
                   const fields = cols.filter((c) => c !== tc && c !== bc).slice(0, 6);
-                  const acts = p.rowActions?.(r) ?? [];
+                  const acts = hasActions ? allActions(r) : [];
                   return (
                     <article
                       key={k}
@@ -560,20 +611,62 @@ export function ListPage<T>(p: Props<T>) {
         </Drawer>
       )}
 
-      {/* ---------------- Create drawer ---------------- */}
+      {/* ---------------- Create / Edit drawer (one form for both) ---------------- */}
       {p.addFields && (
-        <CreateDrawer
-          open={adding}
-          title={p.addTitle ?? p.addLabel ?? "新增"}
+        <FormDrawer
+          open={adding || !!editRow}
+          mode={editRow ? "edit" : "create"}
+          title={editRow ? `编辑${p.addTitle?.replace(/^新增/, "") ?? ""}` : (p.addTitle ?? p.addLabel ?? "新增")}
           fields={p.addFields}
-          onClose={() => setAdding(false)}
-          onSubmit={(v) => {
-            p.onCreate?.(v);
+          initial={editRow && p.editValues ? p.editValues(editRow) : undefined}
+          onClose={() => {
             setAdding(false);
-            toast("已新增记录（演示数据，刷新后恢复）");
+            setEditKey(null);
+          }}
+          onSubmit={(v) => {
+            if (editRow) {
+              p.onUpdate?.(editRow, v);
+              toast("修改已保存");
+            } else {
+              p.onCreate?.(v);
+              toast("已新增记录");
+            }
+            setAdding(false);
+            setEditKey(null);
           }}
         />
       )}
+
+      {/* ---------------- Delete confirmation ---------------- */}
+      <Modal
+        open={!!delRow}
+        onClose={() => setDelKey(null)}
+        title="确认删除"
+        width={420}
+        footer={
+          <>
+            <Button onClick={() => setDelKey(null)}>取消</Button>
+            <Button
+              variant="primary"
+              className="!border-danger !bg-danger hover:!border-[#8c2e24] hover:!bg-[#8c2e24]"
+              onClick={() => {
+                if (delRow) {
+                  p.onDelete?.(delRow);
+                  toast("记录已删除");
+                }
+                setDelKey(null);
+              }}
+            >
+              确认删除
+            </Button>
+          </>
+        }
+      >
+        <p className="text-[13px] leading-6 text-ink-700">
+          将永久删除 <b className="text-ink-900">{delRow ? (p.deleteName?.(delRow) ?? p.rowKey(delRow)) : ""}</b>
+          ，并记入系统日志。此操作不可撤销。
+        </p>
+      </Modal>
     </section>
   );
 
@@ -587,31 +680,54 @@ export function ListPage<T>(p: Props<T>) {
   );
 }
 
-/* ------------------------------ Create drawer ------------------------------ */
-function CreateDrawer({
+/* ------------------------------ Form drawer (create + edit) ------------------------------ */
+function FormDrawer({
   open,
+  mode,
   title,
   fields,
+  initial,
   onClose,
   onSubmit,
 }: {
   open: boolean;
+  mode: "create" | "edit";
   title: string;
   fields: FormFieldDef[];
+  initial?: Record<string, string>;
   onClose: () => void;
   onSubmit: (v: Record<string, string>) => void;
 }) {
   const [v, setV] = useState<Record<string, string>>({});
-  const [err, setErr] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
   useEffect(() => {
     if (open) {
-      setV(Object.fromEntries(fields.map((f) => [f.key, f.type === "select" ? f.options![0] : ""])));
-      setErr(false);
+      setV({
+        ...Object.fromEntries(fields.map((f) => [f.key, f.type === "select" ? f.options![0] : ""])),
+        ...(initial ?? {}),
+      });
+      setTouched({});
+      setSubmitted(false);
     }
-  }, [open, fields]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, fields, mode]);
+
+  const errorOf = (f: FormFieldDef): string | undefined => {
+    const val = (v[f.key] ?? "").trim();
+    if (f.required && !val) return `请输入${f.label}`;
+    if (mode === "edit" && f.lockOnEdit) return undefined;
+    if (val && f.validate) return f.validate(val, v);
+    return undefined;
+  };
+  const show = (f: FormFieldDef) => (submitted || touched[f.key] ? errorOf(f) : undefined);
+  const set = (k: string, x: string) => setV((s) => ({ ...s, [k]: x }));
+  const blur = (k: string) => setTouched((t) => ({ ...t, [k]: true }));
+
   const submit = () => {
-    if (fields.some((f) => f.required && !v[f.key]?.trim())) return setErr(true);
-    onSubmit(v);
+    setSubmitted(true);
+    if (fields.some((f) => errorOf(f))) return;
+    onSubmit(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()])));
   };
   return (
     <Drawer
@@ -623,38 +739,52 @@ function CreateDrawer({
         <>
           <Button onClick={onClose}>取消</Button>
           <Button variant="primary" onClick={submit}>
-            确定
+            {mode === "edit" ? "保存修改" : "确定"}
           </Button>
         </>
       }
     >
-      <div className="space-y-4">
-        {fields.map((f) => (
-          <Field key={f.key} label={f.label} required={f.required}>
-            {f.type === "select" ? (
-              <Select value={v[f.key] ?? ""} onChange={(x) => setV((s) => ({ ...s, [f.key]: x }))} options={f.options!} />
-            ) : f.type === "textarea" ? (
-              <textarea
-                rows={4}
-                className={cn(controlCls, "h-auto py-2")}
-                placeholder={f.placeholder}
-                value={v[f.key] ?? ""}
-                onChange={(e) => setV((s) => ({ ...s, [f.key]: e.target.value }))}
-              />
-            ) : (
-              <Input
-                type={f.type === "date" ? "date" : "text"}
-                placeholder={f.placeholder ?? `请输入${f.label}`}
-                value={v[f.key] ?? ""}
-                onChange={(e) => setV((s) => ({ ...s, [f.key]: e.target.value }))}
-                aria-invalid={err && f.required && !v[f.key]?.trim()}
-                className={err && f.required && !v[f.key]?.trim() ? "border-danger" : ""}
-              />
-            )}
-          </Field>
-        ))}
-        {err && <div className="text-xs text-danger">请完善必填项</div>}
-      </div>
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        {fields.map((f) => {
+          const err = show(f);
+          const locked = mode === "edit" && f.lockOnEdit;
+          return (
+            <Field key={f.key} label={f.label} required={f.required}>
+              {f.type === "select" ? (
+                <Select value={v[f.key] ?? ""} onChange={(x) => set(f.key, x)} options={f.options!} />
+              ) : f.type === "textarea" ? (
+                <textarea
+                  rows={4}
+                  className={cn(controlCls, "h-auto py-2", err && "border-danger")}
+                  placeholder={f.placeholder}
+                  value={v[f.key] ?? ""}
+                  onBlur={() => blur(f.key)}
+                  onChange={(e) => set(f.key, e.target.value)}
+                />
+              ) : (
+                <Input
+                  type={f.type === "date" ? "date" : "text"}
+                  placeholder={f.placeholder ?? `请输入${f.label}`}
+                  value={v[f.key] ?? ""}
+                  disabled={locked}
+                  onBlur={() => blur(f.key)}
+                  onChange={(e) => set(f.key, e.target.value)}
+                  aria-invalid={!!err}
+                  className={cn(err && "border-danger", locked && "bg-wash text-ink-500")}
+                />
+              )}
+              {err && <div className="mt-1 text-xs text-danger">{err}</div>}
+            </Field>
+          );
+        })}
+      </form>
     </Drawer>
   );
 }

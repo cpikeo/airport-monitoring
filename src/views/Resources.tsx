@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+"use client";
+
+import { useMemo } from "react";
 import {
 
   BatteryFull,
@@ -18,19 +20,21 @@ import {
   Tractor,
   Truck,
   BadgeX,
+  BadgeCheck,
   type LucideIcon,
 } from "lucide-react";
-import {
-  BADGE_SEED, PERSON_SEED, TERMINAL_SEED, VEHICLE_SEED,
-  type Badge, type Person, type Terminal, type Vehicle,
-} from "../data/mock";
+import { type Badge, type Person, type Terminal, type Vehicle } from "../data/mock";
 import { ListPage, type Column, type FilterDef, type FormFieldDef, type RowAction, type TabDef } from "../components/ListPage";
 import { DateTime, IconText, Mono, StatusTag, TwoLine } from "../components/cells";
 import { Avatar, Chip, Desc, Icon, Tag, TypeTile } from "../components/ui";
-import { useApp } from "../store";
+import { useApp, useCollection } from "../store";
+import { phoneRule, uniqueRule } from "../components/ListPage";
 
 
-const useRows = <T,>(seed: T[]) => useState(seed);
+const withRules = (fields: FormFieldDef[], rules: Record<string, FormFieldDef["validate"]>): FormFieldDef[] =>
+  fields.map((f) => (rules[f.key] ? { ...f, validate: rules[f.key] } : f));
+const nextSeq = (xs: string[], prefix: string, base: number) =>
+  `${prefix}${xs.reduce((m, k) => Math.max(m, Number(k.slice(prefix.length)) || 0), base) + 1}`;
 const DEPT_OPTS = ["安全监察部", "运行指挥中心", "场务保障部", "机场公安分局", "信息技术部", "飞行区管理部"];
 
 /* ============================== Personnel ============================== */
@@ -53,8 +57,9 @@ const PE_FIELDS: FormFieldDef[] = [
 ];
 
 export function Personnel() {
-  const [rows, setRows] = useRows(PERSON_SEED);
+  const { rows, create, update, remove } = useCollection("persons");
   const { now, toast } = useApp();
+  const fields = useMemo(() => withRules(PE_FIELDS, { phone: phoneRule }), []);
   const columns: Column<Person>[] = useMemo(
     () => [
       {
@@ -77,12 +82,19 @@ export function Personnel() {
       data={rows} rowKey={(p) => p.id} columns={columns} tabs={PE_TABS}
       searchPlaceholder="搜索姓名、编号、工牌、部门…"
       searchText={(p) => `${p.id} ${p.name} ${p.badge} ${p.dept} ${p.position}`}
-      filters={PE_FILTERS} addLabel="新增人员" addFields={PE_FIELDS}
-      onCreate={(v) => setRows((xs) => [{ id: `P-${1001 + xs.length}`, name: v.name, dept: v.dept, position: v.position, phone: v.phone || "—", badge: "未绑定", zones: "待授权", status: "离岗", lastSeen: now.toISOString().slice(0, 10) + " 00:00:00" }, ...xs])}
+      filters={PE_FILTERS} addLabel="新增人员" addFields={fields}
+      onCreate={(v) => {
+        const id = nextSeq(rows.map((r) => r.id), "P-", 1000);
+        void create({ id, name: v.name, dept: v.dept, position: v.position, phone: v.phone || "—", badge: "未绑定", zones: "待授权", status: "离岗", lastSeen: now.toISOString().slice(0, 10) + " 00:00:00" }, { action: "新增人员", object: id });
+      }}
+      editValues={(p) => ({ name: p.name, dept: p.dept, position: p.position, phone: p.phone === "—" ? "" : p.phone })}
+      onUpdate={(p, v) => void update({ ...p, name: v.name, dept: v.dept, position: v.position, phone: v.phone || "—" }, { action: "修改人员信息", object: p.id })}
+      onDelete={(p) => void remove(p, { action: "删除人员", object: p.id })}
+      deleteName={(p) => `${p.name}（${p.id}）`}
       rowActions={(p): RowAction[] => [
         {
           key: "renew", icon: RefreshCw, label: "授权续期", disabled: p.status !== "授权到期", reason: "仅授权到期人员可续期",
-          onClick: () => { setRows((xs) => xs.map((x) => x.id === p.id ? { ...x, status: "在岗" } : x)); toast(`${p.name} 授权已续期`); },
+          onClick: () => { void update({ ...p, status: "在岗" }, { action: "人员授权续期", object: p.id }); toast(`${p.name} 授权已续期`); },
         },
       ]}
       renderDetail={(p) => ({
@@ -128,8 +140,8 @@ const BG_FIELDS: FormFieldDef[] = [
 ];
 
 export function Badges() {
-  const [rows, setRows] = useRows(BADGE_SEED);
-  const { toast } = useApp();
+  const { rows, create, update, remove } = useCollection("badges");
+  const { toast, now } = useApp();
   const columns: Column<Badge>[] = useMemo(
     () => [
       { key: "no", title: "工牌", width: 170, grow: true, locked: true, card: "title", render: (b) => <div className="flex items-center gap-3"><TypeTile icon={IdCard} /><TwoLine title={b.no} mono sub={b.kind === "长期" ? "长期工牌" : b.kind === "临时" ? "临时工牌" : "访客工牌"} /></div> },
@@ -149,12 +161,25 @@ export function Badges() {
       searchPlaceholder="搜索工牌号、持有人、区域…"
       searchText={(b) => `${b.no} ${b.holder} ${b.zones}`}
       filters={BG_FILTERS} addLabel="发放工牌" addFields={BG_FIELDS}
-      onCreate={(v) => setRows((xs) => [{ no: `BD-${20260 + xs.length}`, holder: v.holder, kind: v.kind as Badge["kind"], zones: v.zones || "机坪", issued: "2026-12-23", expire: v.expire || "2027-12-31", status: "未激活", battery: 100 }, ...xs])}
+      onCreate={(v) => {
+        const no = nextSeq(rows.map((r) => r.no), "BD-", 20000);
+        void create({ no, holder: v.holder, kind: v.kind as Badge["kind"], zones: v.zones || "机坪", issued: now.toISOString().slice(0, 10), expire: v.expire || "2027-12-31", status: "未激活", battery: 100 }, { action: "发放工牌", object: no });
+      }}
+      editValues={(b) => ({ holder: b.holder, kind: b.kind, zones: b.zones, expire: b.expire })}
+      onUpdate={(b, v) => void update({ ...b, holder: v.holder, kind: v.kind as Badge["kind"], zones: v.zones || b.zones, expire: v.expire || b.expire }, { action: "修改工牌信息", object: b.no })}
+      onDelete={(b) => void remove(b, { action: "删除工牌", object: b.no })}
+      deleteName={(b) => `${b.no}（${b.holder}）`}
+      deleteGuard={(b) => (b.status === "使用中" ? "使用中的工牌请先停用或挂失" : undefined)}
       rowActions={(b): RowAction[] => [
-        {
-          key: "lost", icon: BadgeX, label: "挂失", tone: "danger", disabled: b.status !== "使用中", reason: "仅使用中的工牌可挂失",
-          onClick: () => { setRows((xs) => xs.map((x) => x.no === b.no ? { ...x, status: "已挂失" } : x)); toast(`${b.no} 已挂失，权限已冻结`); },
-        },
+        b.status === "未激活"
+          ? {
+              key: "state", icon: BadgeCheck, label: "激活工牌",
+              onClick: () => { void update({ ...b, status: "使用中" }, { action: "激活工牌", object: b.no }); toast(`${b.no} 已激活`); },
+            }
+          : {
+              key: "state", icon: BadgeX, label: "挂失", tone: "danger", disabled: b.status !== "使用中", reason: "仅使用中的工牌可挂失",
+              onClick: () => { void update({ ...b, status: "已挂失" }, { action: "工牌挂失", object: b.no, type: "安全" }); toast(`${b.no} 已挂失，权限已冻结`); },
+            },
       ]}
       renderDetail={(b) => ({
         title: b.no, subtitle: <StatusTag s={b.status} />,
@@ -189,7 +214,8 @@ const VE_FIELDS: FormFieldDef[] = [
 ];
 
 export function Vehicles() {
-  const [rows, setRows] = useRows(VEHICLE_SEED);
+  const { rows, create, update, remove } = useCollection("vehicles");
+  const fields = useMemo(() => withRules(VE_FIELDS.map((f) => (f.key === "plate" ? { ...f, lockOnEdit: true } : f)), { plate: uniqueRule(rows.map((r) => r.plate), "车牌") }), [rows]);
   const columns: Column<Vehicle>[] = useMemo(
     () => [
       { key: "plate", title: "车辆", width: 180, grow: true, locked: true, card: "title", render: (v) => <div className="flex items-center gap-3"><TypeTile icon={VEH_ICON[v.kind] ?? Car} /><TwoLine title={v.plate} mono sub={v.kind} /></div> },
@@ -207,8 +233,12 @@ export function Vehicles() {
       data={rows} rowKey={(v) => v.plate} columns={columns} tabs={VE_TABS}
       searchPlaceholder="搜索车牌、驾驶员、终端…"
       searchText={(v) => `${v.plate} ${v.driver} ${v.terminal} ${v.kind} ${v.dept}`}
-      filters={VE_FILTERS} addLabel="新增车辆" addFields={VE_FIELDS}
-      onCreate={(v) => setRows((xs) => [{ plate: v.plate, kind: v.kind, dept: v.dept, driver: v.driver || "—", terminal: "未绑定", status: "离线", speed: 0, zone: "车库" }, ...xs])}
+      filters={VE_FILTERS} addLabel="新增车辆" addFields={fields}
+      onCreate={(v) => void create({ plate: v.plate, kind: v.kind, dept: v.dept, driver: v.driver || "—", terminal: "未绑定", status: "离线", speed: 0, zone: "车库" }, { action: "新增车辆", object: v.plate })}
+      editValues={(r) => ({ plate: r.plate, kind: r.kind, dept: r.dept, driver: r.driver === "—" ? "" : r.driver })}
+      onUpdate={(r, v) => void update({ ...r, kind: v.kind, dept: v.dept, driver: v.driver || "—" }, { action: "修改车辆信息", object: r.plate })}
+      onDelete={(r) => void remove(r, { action: "删除车辆", object: r.plate })}
+      deleteName={(r) => r.plate}
       renderDetail={(v) => ({
         title: v.plate, subtitle: <StatusTag s={v.status} />,
         body: <Desc items={[
@@ -241,7 +271,8 @@ const TE_FIELDS: FormFieldDef[] = [
 ];
 
 export function Terminals() {
-  const [rows, setRows] = useRows(TERMINAL_SEED);
+  const { rows, create, update, remove } = useCollection("terminals");
+  const fields = useMemo(() => withRules(TE_FIELDS.map((f) => (f.key === "sn" ? { ...f, lockOnEdit: true } : f)), { sn: uniqueRule(rows.map((r) => r.sn), "序列号") }), [rows]);
   const { toast } = useApp();
   const columns: Column<Terminal>[] = useMemo(
     () => [
@@ -260,10 +291,14 @@ export function Terminals() {
       data={rows} rowKey={(t) => t.sn} columns={columns} tabs={TE_TABS}
       searchPlaceholder="搜索序列号、车辆、型号…"
       searchText={(t) => `${t.sn} ${t.vehicle} ${t.model}`}
-      filters={TE_FILTERS} addLabel="接入终端" addFields={TE_FIELDS}
-      onCreate={(v) => setRows((xs) => [{ sn: v.sn, model: v.model, vehicle: v.vehicle || "未绑定", status: "离线", signal: 0, battery: 100, firmware: "v2.4.1", lastReport: "—" }, ...xs])}
+      filters={TE_FILTERS} addLabel="接入终端" addFields={fields}
+      onCreate={(v) => void create({ sn: v.sn, model: v.model, vehicle: v.vehicle || "未绑定", status: "离线", signal: 0, battery: 100, firmware: "v2.4.1", lastReport: "—" }, { action: "接入终端", object: v.sn })}
+      editValues={(t) => ({ sn: t.sn, model: t.model, vehicle: t.vehicle === "未绑定" ? "" : t.vehicle })}
+      onUpdate={(t, v) => void update({ ...t, model: v.model, vehicle: v.vehicle || "未绑定" }, { action: "修改终端绑定", object: t.sn })}
+      onDelete={(t) => void remove(t, { action: "移除终端", object: t.sn })}
+      deleteName={(t) => t.sn}
       rowActions={(t): RowAction[] => [
-        { key: "reboot", icon: RefreshCw, label: "远程重启", disabled: t.status === "离线", reason: "终端离线，无法下发指令", onClick: () => toast(`已向 ${t.sn} 下发重启指令`) },
+        { key: "reboot", icon: RefreshCw, label: "远程重启", disabled: t.status === "离线", reason: "终端离线，无法下发指令", onClick: () => { void update(t, { action: "远程重启终端", object: t.sn }); toast(`已向 ${t.sn} 下发重启指令`); } },
       ]}
       renderDetail={(t) => ({
         title: t.sn, subtitle: <StatusTag s={t.status} />,
