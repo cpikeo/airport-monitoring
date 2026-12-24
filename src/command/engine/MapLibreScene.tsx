@@ -25,7 +25,7 @@ export default function MapLibreScene({ active }: { active: boolean }) {
   const unsubRef = useRef<(() => void) | null>(null);
   const disposedRef = useRef(false);
 
-  useEffect(() => () => { disposedRef.current = true; unsubRef.current?.(); mapRef.current?.remove(); mapRef.current = null; }, []);
+  useEffect(() => () => { disposedRef.current = true; unsubRef.current?.(); mapRef.current?.remove(); mapRef.current = null; delete (window as unknown as { __cmdMap?: unknown }).__cmdMap; }, []);
 
   // lazily create the map when first shown; afterwards only resize
   useEffect(() => {
@@ -38,6 +38,8 @@ export default function MapLibreScene({ active }: { active: boolean }) {
     (async () => {
       const ml = await import("maplibre-gl");
       if (disposedRef.current || !host.current) return;
+      // Turbopack resolves the bundled worker URL to the page URL; self-host the (module) worker explicitly.
+      ml.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
       const imageryUrl = process.env.NEXT_PUBLIC_IMAGERY_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
       const map = new ml.Map({
         container: host.current,
@@ -49,13 +51,14 @@ export default function MapLibreScene({ active }: { active: boolean }) {
             dem: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], encoding: "terrarium", tileSize: 256, maxzoom: 13 },
           },
           layers: [
-            { id: "bg", type: "background", paint: { "background-color": "#0b121a" } },
-            { id: "osm", type: "raster", source: "osm", paint: { "raster-brightness-max": 0.5, "raster-saturation": -0.65, "raster-contrast": 0.15 } },
-            { id: "hill", type: "hillshade", source: "dem", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#05080d", "hillshade-highlight-color": "#394656", "hillshade-accent-color": "#0b121a" } },
+            { id: "bg", type: "background", paint: { "background-color": "#101a25" } },
+            { id: "osm", type: "raster", source: "osm", paint: { "raster-brightness-max": 0.66, "raster-saturation": -0.7, "raster-contrast": 0.1 } },
+            { id: "hill", type: "hillshade", source: "dem", paint: { "hillshade-exaggeration": 0.22, "hillshade-shadow-color": "#101a25", "hillshade-highlight-color": "#556679", "hillshade-accent-color": "#18232f" } },
           ],
         },
       });
       mapRef.current = map;
+      (window as unknown as { __cmdMap?: unknown }).__cmdMap = map; // debugging / E2E handle
       map.on("error", (e) => { const m = (e.error as Error | undefined)?.message ?? ""; if (/tile|fetch|Failed/i.test(m)) set((s) => ({ engine: { ...s.engine, maplibreMsg: "底图瓦片加载异常，已降级显示矢量图层" } })); });
 
       map.on("styleimagemissing", (e) => {
@@ -64,7 +67,8 @@ export default function MapLibreScene({ active }: { active: boolean }) {
         const img = new Image(); img.onload = () => { if (!map.hasImage(e.id)) map.addImage(e.id, img, { pixelRatio: 2 }); }; img.src = url;
       });
 
-      map.on("load", () => {
+      // style.load (not load): "load" waits for every basemap tile, which never completes on a restricted airport network.
+      map.once("style.load", () => {
         const add = (id: string, data: object) => map.addSource(id, { type: "geojson", data: data as never });
         add("geo", EMPTY); add("targets", EMPTY); add("sensors", EMPTY); add("coverage", EMPTY); add("track", EMPTY); add("alerts", EMPTY);
         const L = (l: object) => map.addLayer(l as never);
@@ -146,5 +150,5 @@ export default function MapLibreScene({ active }: { active: boolean }) {
 
   }, [active]);
 
-  return <div ref={host} className="absolute inset-0" style={{ visibility: active ? "visible" : "hidden" }} aria-label="二维地图场景" />;
+  return <div ref={host} style={{ position: "absolute", inset: 0, visibility: active ? "visible" : "hidden" }} aria-label="二维地图场景" />;
 }

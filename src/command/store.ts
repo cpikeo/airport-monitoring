@@ -44,7 +44,8 @@ export interface CmdState {
   fly: { nonce: number; lon: number; lat: number; alt: number; range: number } | null;
   resetNonce: number;
   engine: { cesium: EngineStatus; maplibre: EngineStatus; cesiumMsg: string; maplibreMsg: string };
-  panel: "none" | "layers" | "data" | "assets";
+  panel: "none" | "data";
+  leftTab: "scene" | "layers" | "devices";
   fps: number | null;
 }
 
@@ -72,6 +73,7 @@ let state: CmdState = {
   resetNonce: 0,
   engine: { cesium: "idle", maplibre: "idle", cesiumMsg: "", maplibreMsg: "" },
   panel: "none",
+  leftTab: "scene",
   fps: null,
 };
 export const ALL_OBJECT_TYPES = ALL_TYPES;
@@ -138,6 +140,7 @@ export const actions = {
     });
   },
   setFollow(f: boolean) { set({ follow: f }); },
+  setLeftTab(t: CmdState["leftTab"]) { set({ leftTab: t }); },
   setPanel(p: CmdState["panel"]) { set((s) => ({ panel: s.panel === p ? "none" : p })); },
   goLive() { set({ timeMode: "live", playing: false, speed: 1 }); },
   enterReplay(t: number) { set({ timeMode: "replay", replayT: t, playing: false }); },

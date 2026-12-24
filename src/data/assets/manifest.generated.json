@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T03:04:16.349Z",
+  "generated_at": "2026-12-24T03:42:01.722Z",
   "tool": "sculta 0.4.8 (npm: sculta-3d@0.4.8)",
   "assets": [
     {
@@ -131,8 +131,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:03:56.029Z",
-      "updated_at": "2026-12-24T03:03:56.029Z"
+      "created_at": "2026-12-24T03:41:40.624Z",
+      "updated_at": "2026-12-24T03:41:40.624Z"
     },
     {
       "asset_id": "SENSOR_RADAR_001",
@@ -263,8 +263,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:03:57.922Z",
-      "updated_at": "2026-12-24T03:03:57.922Z"
+      "created_at": "2026-12-24T03:41:42.754Z",
+      "updated_at": "2026-12-24T03:41:42.754Z"
     },
     {
       "asset_id": "SENSOR_OPTICAL_001",
@@ -396,8 +396,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:03:59.872Z",
-      "updated_at": "2026-12-24T03:03:59.872Z"
+      "created_at": "2026-12-24T03:41:44.849Z",
+      "updated_at": "2026-12-24T03:41:44.849Z"
     },
     {
       "asset_id": "VEHICLE_SERVICE_001",
@@ -532,8 +532,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:04:01.984Z",
-      "updated_at": "2026-12-24T03:04:01.984Z"
+      "created_at": "2026-12-24T03:41:46.999Z",
+      "updated_at": "2026-12-24T03:41:46.999Z"
     },
     {
       "asset_id": "VEHICLE_TUG_001",
@@ -673,8 +673,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:04:04.046Z",
-      "updated_at": "2026-12-24T03:04:04.046Z"
+      "created_at": "2026-12-24T03:41:49.371Z",
+      "updated_at": "2026-12-24T03:41:49.371Z"
     },
     {
       "asset_id": "VEHICLE_SHUTTLE_001",
@@ -817,8 +817,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:04:06.092Z",
-      "updated_at": "2026-12-24T03:04:06.092Z"
+      "created_at": "2026-12-24T03:41:51.555Z",
+      "updated_at": "2026-12-24T03:41:51.555Z"
     },
     {
       "asset_id": "VEHICLE_FIRE_001",
@@ -961,8 +961,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:04:08.209Z",
-      "updated_at": "2026-12-24T03:04:08.209Z"
+      "created_at": "2026-12-24T03:41:53.700Z",
+      "updated_at": "2026-12-24T03:41:53.700Z"
     },
     {
       "asset_id": "VEHICLE_FUEL_001",
@@ -1105,8 +1105,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:04:10.270Z",
-      "updated_at": "2026-12-24T03:04:10.270Z"
+      "created_at": "2026-12-24T03:41:55.709Z",
+      "updated_at": "2026-12-24T03:41:55.709Z"
     },
     {
       "asset_id": "VEHICLE_SPECIAL_001",
@@ -1245,8 +1245,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:04:12.300Z",
-      "updated_at": "2026-12-24T03:04:12.300Z"
+      "created_at": "2026-12-24T03:41:57.766Z",
+      "updated_at": "2026-12-24T03:41:57.766Z"
     },
     {
       "asset_id": "TARGET_DRONE_001",
@@ -1377,8 +1377,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:04:14.397Z",
-      "updated_at": "2026-12-24T03:04:14.397Z"
+      "created_at": "2026-12-24T03:41:59.766Z",
+      "updated_at": "2026-12-24T03:41:59.766Z"
     },
     {
       "asset_id": "TARGET_BIRD_001",
@@ -1507,8 +1507,8 @@
       ],
       "verification_status": "PROVISIONAL",
       "verification_note": "Automated geometry + GLB checks PASS. Real-world dimensions, placement in Cesium and visual review are not surveyed — PROVISIONAL.",
-      "created_at": "2026-12-24T03:04:16.349Z",
-      "updated_at": "2026-12-24T03:04:16.349Z"
+      "created_at": "2026-12-24T03:42:01.721Z",
+      "updated_at": "2026-12-24T03:42:01.721Z"
     }
   ]
 }

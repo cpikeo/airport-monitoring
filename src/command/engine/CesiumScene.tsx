@@ -46,12 +46,22 @@ export default function CesiumScene({ active }: { active: boolean }) {
         return;
       }
       const scene = viewer.scene;
+      // A render error stops Cesium's loop; surface it to the UI instead of leaving a black canvas (and hide Cesium's own modal).
+      scene.renderError.addEventListener((_s: unknown, err: unknown) => {
+        const msg = err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err, Object.getOwnPropertyNames(Object(err ?? {}))).slice(0, 240);
+        console.error("[cesium] render error", err);
+        set((st) => ({ engine: { ...st.engine, cesium: "error", cesiumMsg: `渲染循环已停止：${msg}` } }));
+      });
       (viewer.cesiumWidget.creditContainer as HTMLElement).style.display = "none";
       scene.backgroundColor = C.Color.fromCssColorString("#05080d");
       scene.globe.baseColor = C.Color.fromCssColorString("#0b121a");
-      scene.globe.enableLighting = true;
+      scene.globe.enableLighting = false; // constant, readable illumination at any replay time (no day/night black-out)
       scene.globe.depthTestAgainstTerrain = true;
-      scene.globe.showGroundAtmosphere = true;
+      scene.globe.showGroundAtmosphere = false;
+      if (scene.skyAtmosphere) scene.skyAtmosphere.show = false;
+      if (scene.skyBox) scene.skyBox.show = false;
+      if (scene.sun) scene.sun.show = false;
+      if (scene.moon) scene.moon.show = false;
       scene.fog.density = 0.00018;
       scene.highDynamicRange = false;
       scene.screenSpaceCameraController.minimumZoomDistance = 25;
@@ -78,7 +88,7 @@ export default function CesiumScene({ active }: { active: boolean }) {
         ds.airfield.entities.add({
           position: C.Cartesian3.fromDegrees(lon, lat), label: {
             text, font: `500 ${size}px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif`, fillColor: col("#dbe5ee"), outlineColor: col("#05080d"), outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE,
-            heightReference: C.HeightReference.RELATIVE_TO_GROUND, pixelOffset: new C.Cartesian2(0, -h), distanceDisplayCondition: new C.DistanceDisplayCondition(0, 9000), disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            heightReference: C.HeightReference.RELATIVE_TO_GROUND, pixelOffset: new C.Cartesian2(0, -h), distanceDisplayCondition: new C.DistanceDisplayCondition(0, 4200), disableDepthTestDistance: Number.POSITIVE_INFINITY,
             show: new C.CallbackProperty(() => getState().layers.labels, false) as unknown as boolean,
           },
         });
@@ -124,8 +134,8 @@ export default function CesiumScene({ active }: { active: boolean }) {
         viewer.camera.cancelFlight();
         viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
         const target = C.Cartesian3.fromDegrees(ARP_LONLAT.lon - 0.0006, ARP_LONLAT.lat - 0.0008, groundH);
-        const range = 2300;
-        const hpr = new C.HeadingPitchRange(rad(RUNWAY.headingDeg + 108), rad(-23), range);
+        const range = 2500;
+        const hpr = new C.HeadingPitchRange(rad(RUNWAY.headingDeg + 108), rad(-34), range);
         const sphere = new C.BoundingSphere(target, 1);
         if (duration > 0) viewer.camera.flyToBoundingSphere(sphere, { offset: hpr, duration });
         else viewer.camera.viewBoundingSphere(sphere, hpr);

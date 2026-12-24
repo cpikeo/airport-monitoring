@@ -4,13 +4,19 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useCmd } from "./store";
 import { useFeed } from "./useFeed";
-import { DataPanel, LayerPanel, LeftPanel, RightPanel, SceneNotices, TopBar, Timeline } from "./Panels";
+import { DataPanel, LeftPanel, MapToolbar, RightPanel, SceneNotices, Timeline, TopBar } from "./Panels";
 import "./command.css";
 
 // WebGL engines are client-only and isolated from the admin bundle.
 const CesiumScene = dynamic(() => import("./engine/CesiumScene"), { ssr: false });
 const MapLibreScene = dynamic(() => import("./engine/MapLibreScene"), { ssr: false });
 
+/**
+ * Layout contract (100vw × 100dvh, never scrolls):
+ *   rows    52px top situation bar · minmax(0,1fr) stage · 72px timeline
+ *   columns clamp left dock · minmax(0,1fr) map (always the dominant area) · clamp right dock
+ * Docks have fixed, viewport-proportional widths; their contents paginate / tab instead of scrolling.
+ */
 export default function CommandCenter() {
   useFeed();
   const view = useCmd((s) => s.view);
@@ -27,7 +33,7 @@ export default function CommandCenter() {
   return (
     <div
       className="cc-root fixed inset-0 grid overflow-hidden"
-      style={{ gridTemplateRows: "52px minmax(0,1fr) 72px", gridTemplateColumns: "clamp(264px,16vw,320px) minmax(0,1fr) clamp(300px,18.5vw,372px)" }}
+      style={{ width: "100vw", height: "100dvh", gridTemplateRows: "52px minmax(0,1fr) 72px", gridTemplateColumns: "clamp(248px,15vw,320px) minmax(0,1fr) clamp(284px,17.5vw,372px)" }}
     >
       <TopBar fullscreen={fs} onFullscreen={toggleFs} />
       <LeftPanel />
@@ -36,7 +42,7 @@ export default function CommandCenter() {
         <MapLibreScene active={view === "2d"} />
         <div className="cc-scene-fade absolute inset-0 z-[5]" />
         <SceneNotices />
-        {panel === "layers" && <LayerPanel />}
+        <MapToolbar />
         {panel === "data" && <DataPanel />}
       </main>
       <RightPanel />
