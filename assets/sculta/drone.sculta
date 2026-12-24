@@ -1,0 +1,17 @@
+# TARGET_DRONE — generic quadcopter symbol model (SYMBOL asset: shape class only, not a specific airframe)
+# Units: metres, Z-up, origin at body centre. Nose faces -Y.
+arm_len = 0.32
+body_s = 0.22
+body_h = 0.09
+rotor_r = 0.16
+motor_r = 0.035
+
+body = box(body_s, body_s*1.4, body_h) | bevel(vertical, 0.03) | move(0, 0, 0) | mat("drone_body", color=(0.18, 0.2, 0.23), metallic=0.3, roughness=0.5)
+arm_a = box(arm_len*2.0, 0.035, 0.025) | rot(0, 0, 45) | mat("drone_arm", color=(0.3, 0.32, 0.35), metallic=0.3, roughness=0.5)
+arm_b = box(arm_len*2.0, 0.035, 0.025) | rot(0, 0, -45) | mat("drone_arm", color=(0.3, 0.32, 0.35), metallic=0.3, roughness=0.5)
+motor = cyl(motor_r, 0.05, segs=16) | mat("drone_motor", color=(0.12, 0.12, 0.14), metallic=0.5, roughness=0.5)
+rotor = cyl(rotor_r, 0.008, segs=32) | mat("drone_rotor", color=(0.75, 0.78, 0.8, 0.5), roughness=0.4)
+_k = arm_len*0.7071
+_motors = [motor | move(sx*_k, sy*_k, 0.0) for sx in [-1, 1] for sy in [-1, 1]]
+_rotors = [rotor | move(sx*_k, sy*_k, 0.03) for sx in [-1, 1] for sy in [-1, 1]]
+drone = union([body, arm_a, arm_b] + _motors + _rotors)

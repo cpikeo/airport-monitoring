@@ -1,0 +1,23 @@
+# SENSOR_5GA — 5G-A integrated sensing-and-communication base station (parametric, L2 equipment model)
+# Units: metres. Sculta frame: right-handed Z-up. Origin: centre of plinth footprint on ground (z=0). Sector 0 faces -Y.
+mast_h = 12.0
+mast_r = 0.22
+plinth = 1.6
+plinth_h = 0.5
+panel_w = 0.55
+panel_d = 0.14
+panel_h = 1.55
+sectors = 3
+ring_r = 0.27
+cabinet_w = 0.9
+cabinet_d = 0.7
+cabinet_h = 1.4
+
+base = box(plinth, plinth, plinth_h) | move(0, 0, plinth_h/2) | mat("concrete", color=(0.52, 0.53, 0.52), roughness=0.92)
+mast = cyl(mast_r, mast_h, segs=24) | move(0, 0, plinth_h + mast_h/2 - 0.02) | mat("galvanised_steel", color=(0.62, 0.65, 0.68), metallic=0.85, roughness=0.42)
+collar = cyl(mast_r*2.1, 0.16, segs=24) | move(0, 0, plinth_h + mast_h - 2.0) | mat("galvanised_steel", color=(0.62, 0.65, 0.68), metallic=0.85, roughness=0.42)
+panel = box(panel_w, panel_d, panel_h) | bevel(vertical, 0.03) | move(0, -ring_r, plinth_h + mast_h - 2.0 + panel_h/2 - 0.04) | mat("antenna_white", color=(0.86, 0.88, 0.9), metallic=0.05, roughness=0.55)
+_panels = [panel | rot(0, 0, i*360/sectors) for i in range(sectors)]
+cap = cone(mast_r*1.6, mast_r*0.5, 0.5, segs=24) | move(0, 0, plinth_h + mast_h + 0.23) | mat("antenna_white", color=(0.86, 0.88, 0.9), metallic=0.05, roughness=0.55)
+cab = box(cabinet_w, cabinet_d, cabinet_h) | bevel(vertical, 0.04) | move(0.0, 0.9, plinth_h + cabinet_h/2 - 0.02) | mat("equipment_cabinet", color=(0.36, 0.4, 0.45), metallic=0.4, roughness=0.6)
+station = union([base, mast, collar, cap, cab] + _panels)

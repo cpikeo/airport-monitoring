@@ -1,0 +1,17 @@
+# SENSOR_RADAR — surveillance radar, rotating array on pedestal (parametric, L2)
+# Units: metres, Z-up, origin at pedestal footprint centre on ground. Array boresight faces -Y.
+tower_h = 6.0
+tower_r = 0.55
+array_w = 3.6
+array_h = 1.8
+array_d = 0.28
+skirt_r = 1.0
+foot = 2.4
+foot_h = 0.4
+
+footing = box(foot, foot, foot_h) | move(0, 0, foot_h/2) | mat("concrete", color=(0.5, 0.51, 0.5), roughness=0.92)
+tower = cyl(tower_r, tower_h, segs=32) | move(0, 0, foot_h + tower_h/2 - 0.02) | mat("radar_tower", color=(0.72, 0.74, 0.76), metallic=0.3, roughness=0.5)
+drive = cyl(skirt_r, 0.5, segs=32) | move(0, 0, foot_h + tower_h + 0.18) | mat("drive_housing", color=(0.42, 0.45, 0.49), metallic=0.6, roughness=0.45)
+arr = box(array_w, array_d, array_h) | bevel(vertical, 0.06) | move(0, -0.12, foot_h + tower_h + 0.5 + array_h/2 - 0.1) | mat("radar_array", color=(0.8, 0.82, 0.84), metallic=0.1, roughness=0.5)
+back = box(array_w*0.8, 0.5, array_h*0.55) | move(0, 0.2, foot_h + tower_h + 0.5 + array_h/2 - 0.1) | mat("drive_housing", color=(0.42, 0.45, 0.49), metallic=0.6, roughness=0.45)
+radar = union([footing, tower, drive, arr, back])
