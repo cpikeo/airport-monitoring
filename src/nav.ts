@@ -2,7 +2,6 @@
 
 import {
   Building2,
-  Box,
   Car,
   ClipboardCheck,
   IdCard,
@@ -37,7 +36,6 @@ export const NAV: NavGroup[] = [
       { path: "/runway", label: "跑道进出管理", icon: PlaneTakeoff },
       { path: "/patrol", label: "场务巡检管理", icon: ClipboardCheck },
       { path: "/alerts", label: "告警管理", icon: TriangleAlert },
-      { path: "/command-center", label: "数字孪生指挥中心", icon: Box },
     ],
   },
   {
