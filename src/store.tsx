@@ -1,5 +1,3 @@
-"use client";
-
 import {
   createContext,
   useCallback,
@@ -10,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useHashPath, navigateTo } from "./lib/router";
+import { applyMutation, loadAll, resetAll, STORAGE_KEY } from "./lib/records-api";
 import { CircleCheck, CircleAlert, Info } from "lucide-react";
 import {
   ALERT_TYPE_LABEL,
@@ -103,10 +102,9 @@ export function useCollection<K extends CollectionName>(name: K) {
   );
 }
 
-export function AppProvider({ initial, children }: { initial: Data; children: ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [data, setData] = useState<Data>(initial);
+export function AppProvider({ children }: { children: ReactNode }) {
+  const pathname = useHashPath();
+  const [data, setData] = useState<Data>(() => loadAll() as unknown as Data);
   const dataRef = useRef(data);
   dataRef.current = data;
   const [focusAlert, setFocus] = useState<string | null>(null);
@@ -133,7 +131,16 @@ export function AppProvider({ initial, children }: { initial: Data; children: Re
     return () => clearInterval(id);
   }, []);
 
-  const navigate = useCallback((p: string) => router.push(p), [router]);
+  const navigate = useCallback((p: string) => navigateTo(p), []);
+
+  /* 跨窗口同步：大屏与后台分屏展示时，任一端的处置实时反映到另一端 */
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) setData(loadAll() as unknown as Data);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const toast = useCallback((msg: string, tone: ToastTone = "ok") => {
     const id = Math.random();
@@ -173,15 +180,16 @@ export function AppProvider({ initial, children }: { initial: Data; children: Re
       setData((d) => ({ ...d, [name]: nextRows, ...(log ? { logs: [log, ...d.logs] } : {}) }));
 
       try {
-        const res = await fetch("/api/records", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ op, collection: name, key, data: item, log }),
+        applyMutation({
+          op,
+          collection: name,
+          key,
+          data: item as unknown as Record<string, unknown>,
+          log: log as unknown as (Record<string, unknown> & { id: number }) | undefined,
         });
-        if (!res.ok) {
-          const j = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(j.error ?? "保存失败");
-        }
+        // 同一事件循环内的连续写入需要读到最新值
+        dataRef.current = loadAll() as unknown as Data;
+        setData(dataRef.current);
         return true;
       } catch (e) {
         setData((d) => ({ ...d, [name]: before[name], logs: before.logs }));
@@ -237,9 +245,7 @@ export function AppProvider({ initial, children }: { initial: Data; children: Re
   );
 
   const resetDemo = useCallback(async () => {
-    const res = await fetch("/api/records", { method: "DELETE" });
-    if (!res.ok) return toast("复位失败", "danger");
-    const fresh = (await (await fetch("/api/records", { cache: "no-store" })).json()) as Data;
+    const fresh = resetAll() as unknown as Data;
     try {
       localStorage.removeItem(CLOCK_KEY);
     } catch {}

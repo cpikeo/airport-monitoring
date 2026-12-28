@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "../utils/cn";
 
 /** Low-saturation, colour-blind-friendly chart palette */

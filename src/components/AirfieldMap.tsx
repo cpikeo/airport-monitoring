@@ -1,5 +1,3 @@
-"use client";
-
 import { BASE_STATIONS, type AlertItem, type Risk } from "../data/mock";
 
 const COLOR: Record<Risk, string> = { high: "#a8382d", mid: "#c08a2b", low: "#3d74c4" };

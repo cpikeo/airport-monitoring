@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { CircleCheck, Clock, Send, ShieldCheck, UserRoundCheck, RotateCcw, XCircle } from "lucide-react";
 import { useApp } from "../store";

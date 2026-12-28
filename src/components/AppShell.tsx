@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState, type ReactNode } from "react";
 import { PageBody, Sidebar, Topbar } from "./Shell";
 import { useApp } from "../store";

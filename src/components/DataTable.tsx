@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Eye } from "lucide-react";
 import { cn } from "../utils/cn";

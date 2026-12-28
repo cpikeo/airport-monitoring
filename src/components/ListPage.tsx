@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Columns3, Eye, LayoutGrid, LayoutList, ListFilter, Pencil, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { cn } from "../utils/cn";

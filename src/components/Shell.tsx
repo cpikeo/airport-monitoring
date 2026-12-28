@@ -1,12 +1,10 @@
-"use client";
-
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
 import {
   Bell,
   ChevronDown,
   LayoutGrid,
   LogOut,
+  MonitorPlay,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -80,8 +78,8 @@ export function Sidebar({
                       const count = it.path === "/alerts" ? pending : 0;
                       return (
                         <li key={it.path}>
-                          <Link
-                            href={it.path}
+                          <a
+                            href={`#${it.path}`}
                             onClick={onCloseMobile}
                             title={collapsed ? it.label : undefined}
                             aria-current={active ? "page" : undefined}
@@ -108,7 +106,7 @@ export function Sidebar({
                                 {count}
                               </span>
                             )}
-                          </Link>
+                          </a>
                         </li>
                       );
                     })}
@@ -128,6 +126,14 @@ export function Sidebar({
               业务数据已持久化；设备与 GIS 为模拟适配器。
             </div>
           </div>
+          <a
+            href="#/cockpit"
+            title={collapsed ? "指挥大屏" : undefined}
+            className="mb-1 flex h-8 w-full items-center justify-center gap-2 rounded-md border border-white/10 text-xs text-navy-200 transition-colors hover:bg-white/[0.06] hover:text-white"
+          >
+            <Icon icon={MonitorPlay} size="md" />
+            <span className={cn(collapsed && "lg:hidden")}>指挥大屏</span>
+          </a>
           <button
             onClick={onToggle}
             aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
