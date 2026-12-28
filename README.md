@@ -7,7 +7,8 @@
 
 ## 结构
 - `src/views`、`src/components`：管理后台
-- `src/cockpit`：指挥大屏（`engine/` 三维引擎、地形与标记；`data/` 业务与测绘数据；`components/` 界面）
+- `src/cockpit`：指挥大屏（`engine/` 三维引擎、地形与标记；`assets3d/` 三维资产生产；`data/` 业务与测绘数据；`components/` 界面）
+- `assets/models`：导出的 GLB 资产与 `manifest.json`（ID、分级、可信度、版本、尺寸、面数、校验结果）
 - `src/store.tsx`：两端共用的状态、处置与审计日志
 
 ## 地理数据与可信状态
@@ -16,14 +17,27 @@
 | 卫星影像 | Esri World Imagery | 第三方，非实时 |
 | 地形 | AWS Terrain Tiles (Terrarium)，飞行区整平 | PROVISIONAL |
 | 跑道 / 滑行道 / 机坪 / 建筑轮廓 | 影像目视数字化 `data/baoshanSurvey.ts` | PROVISIONAL |
-| 建筑高度、净空保护区、塔台位置 | 示意 | UNVERIFIED |
+| 周边道路、建筑、水系、滑行道 | © OpenStreetMap contributors (ODbL) | PROVISIONAL |
+| 塔台平面位置 | 影像识别圆形管制室 | PROVISIONAL |
+| 建筑高度、净空保护区、助航灯与台站布局 | 示意 | UNVERIFIED |
+| 植被点位 | 影像颜色与纹理分类推断 | UNVERIFIED |
 | 告警与资源台账、目标航迹、设备 | 演示数据 | SIMULATED |
 | ADS-B / 雷达实时链路 | 未接入 | MISSING |
 
 坐标统一为 WGS84，未混用 GCJ-02 / CGCS2000。告警坐标由后台 800×420 态势示意图换算，接入真实 GIS 时应替换 `model.ts` 中的 `schematicToGeo`。
 正式使用前须以测绘成果或 AIP 航图核验跑道与飞行区要素；在线底图需确认使用授权。
 
+## 三维资产
+- 分级：Hero（航站楼、塔台、客机）· Secondary（车辆、无人机、鸟类、人员、感知设备）· Environment（场道、建筑群、围界、道路、植被）。
+- 可信度：参考重建 / 概念模型 / 开放数据。没有测绘或 BIM 数据，**不含任何测绘级模型**。
+- 生产方式：`assets3d/` 中以代码建模（PBR 程序化贴图、顶点 AO、节点动画、LOD1、GPU 实例化），运行时生成 GLB，无外部模型文件。
+- 导出与校验：`npm i --no-save playwright gltf-validator && npx playwright install chromium && npm run build && node scripts/export-assets.mjs`
+- 远距离动态目标按最小像素放大显示，非真实比例。
+
 ## 快捷键
-空格：回放 / 暂停 · R：回到全景 · H：沉浸模式 · F：全屏 · Esc：关闭弹层、退出跟随与巡航
+空格：回放 / 暂停 · R：回到全景 · H：沉浸模式 · F：全屏 · P：性能读数 · Esc：关闭弹层、退出跟随与巡航
+1 指挥全景 · 2 机场俯瞰 · 3 跑道巡检 · 4 航站楼 · 5 低空监测 · 6 告警追踪 · 7 鸟情 · 8 保山坝
+
+设备覆盖半球与圆环按台账覆盖半径绘制，表示设计覆盖，不代表实测探测结果。
 
 Cesium、影像与地形在运行时从公网加载，需要联网。

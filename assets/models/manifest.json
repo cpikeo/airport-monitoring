@@ -1,0 +1,1099 @@
+{
+  "units": "meter",
+  "upAxis": "Y",
+  "forwardAxis": "+Z",
+  "assets": [
+    {
+      "file": "bld.terminal.t1.lod0.glb",
+      "id": "bld.terminal.t1",
+      "name": "T1 航站楼",
+      "lod": 0,
+      "class": "Hero",
+      "trust": "参考重建",
+      "basis": "Esri z18 影像：屋面轮廓、天窗、雨棚与廊桥位置；高度示意",
+      "version": "2.0.0",
+      "triangles": 10237,
+      "sizeMeters": [
+        182.28,
+        24.09,
+        272.36
+      ],
+      "bytes": 768508,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "bld.terminal.t1.lod1.glb",
+      "id": "bld.terminal.t1",
+      "name": "T1 航站楼",
+      "lod": 1,
+      "class": "Hero",
+      "trust": "参考重建",
+      "basis": "Esri z18 影像：屋面轮廓、天窗、雨棚与廊桥位置；高度示意",
+      "version": "2.0.0",
+      "triangles": 2469,
+      "sizeMeters": [
+        182.1,
+        23.98,
+        272.36
+      ],
+      "bytes": 232396,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "bld.tower.lod0.glb",
+      "id": "bld.tower",
+      "name": "管制塔台",
+      "lod": 0,
+      "class": "Hero",
+      "trust": "参考重建",
+      "basis": "影像识别圆形管制室位置；塔身形制为概念表达",
+      "version": "2.0.0",
+      "triangles": 1128,
+      "sizeMeters": [
+        14.53,
+        38.02,
+        42.5
+      ],
+      "bytes": 121356,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bld.tower.lod1.glb",
+      "id": "bld.tower",
+      "name": "管制塔台",
+      "lod": 1,
+      "class": "Hero",
+      "trust": "参考重建",
+      "basis": "影像识别圆形管制室位置；塔身形制为概念表达",
+      "version": "2.0.0",
+      "triangles": 336,
+      "sizeMeters": [
+        14.53,
+        38.02,
+        42.5
+      ],
+      "bytes": 70944,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "air.a320.gear.lod0.glb",
+      "id": "air.a320.gear",
+      "name": "A320 级客机 · 地面",
+      "lod": 0,
+      "class": "Hero",
+      "trust": "概念模型",
+      "basis": "公开典型机型尺度，非实机扫描",
+      "version": "2.0.0",
+      "triangles": 3852,
+      "sizeMeters": [
+        35.7,
+        11.89,
+        37.77
+      ],
+      "bytes": 212776,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "air.a320.gear.lod1.glb",
+      "id": "air.a320.gear",
+      "name": "A320 级客机 · 地面",
+      "lod": 1,
+      "class": "Hero",
+      "trust": "概念模型",
+      "basis": "公开典型机型尺度，非实机扫描",
+      "version": "2.0.0",
+      "triangles": 1176,
+      "sizeMeters": [
+        35.7,
+        11.9,
+        37.77
+      ],
+      "bytes": 62936,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "air.a320.air.lod0.glb",
+      "id": "air.a320.air",
+      "name": "A320 级客机 · 空中",
+      "lod": 0,
+      "class": "Hero",
+      "trust": "概念模型",
+      "basis": "公开典型机型尺度，非实机扫描",
+      "version": "2.0.0",
+      "triangles": 3048,
+      "sizeMeters": [
+        35.7,
+        11.07,
+        37.77
+      ],
+      "bytes": 168708,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "air.a320.air.lod1.glb",
+      "id": "air.a320.air",
+      "name": "A320 级客机 · 空中",
+      "lod": 1,
+      "class": "Hero",
+      "trust": "概念模型",
+      "basis": "公开典型机型尺度，非实机扫描",
+      "version": "2.0.0",
+      "triangles": 864,
+      "sizeMeters": [
+        35.7,
+        11.08,
+        37.77
+      ],
+      "bytes": 44080,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "air.a319.air.lod0.glb",
+      "id": "air.a319.air",
+      "name": "A319 级客机 · 空中",
+      "lod": 0,
+      "class": "Hero",
+      "trust": "概念模型",
+      "basis": "公开典型机型尺度，非实机扫描",
+      "version": "2.0.0",
+      "triangles": 3048,
+      "sizeMeters": [
+        35.7,
+        11.07,
+        33.96
+      ],
+      "bytes": 168792,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "air.a319.air.lod1.glb",
+      "id": "air.a319.air",
+      "name": "A319 级客机 · 空中",
+      "lod": 1,
+      "class": "Hero",
+      "trust": "概念模型",
+      "basis": "公开典型机型尺度，非实机扫描",
+      "version": "2.0.0",
+      "triangles": 864,
+      "sizeMeters": [
+        35.7,
+        11.08,
+        33.96
+      ],
+      "bytes": 44112,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "air.a319.gear.lod0.glb",
+      "id": "air.a319.gear",
+      "name": "A319 级客机 · 地面",
+      "lod": 0,
+      "class": "Hero",
+      "trust": "概念模型",
+      "basis": "公开典型机型尺度，非实机扫描",
+      "version": "2.0.0",
+      "triangles": 3852,
+      "sizeMeters": [
+        35.7,
+        11.89,
+        33.96
+      ],
+      "bytes": 212872,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "air.a319.gear.lod1.glb",
+      "id": "air.a319.gear",
+      "name": "A319 级客机 · 地面",
+      "lod": 1,
+      "class": "Hero",
+      "trust": "概念模型",
+      "basis": "公开典型机型尺度，非实机扫描",
+      "version": "2.0.0",
+      "triangles": 1176,
+      "sizeMeters": [
+        35.7,
+        11.9,
+        33.96
+      ],
+      "bytes": 62968,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "uav.quad.lod0.glb",
+      "id": "uav.quad",
+      "name": "多旋翼无人机",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "轴距 0.9 m 级通用构型",
+      "version": "2.0.0",
+      "triangles": 1280,
+      "sizeMeters": [
+        1.48,
+        0.48,
+        1.36
+      ],
+      "bytes": 82212,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bird.crane.lod0.glb",
+      "id": "bird.crane",
+      "name": "灰鹤",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "物种典型体量与体态",
+      "version": "2.0.0",
+      "triangles": 443,
+      "sizeMeters": [
+        2.18,
+        0.25,
+        1.84
+      ],
+      "bytes": 38328,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bird.crane.lod1.glb",
+      "id": "bird.crane",
+      "name": "灰鹤",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "物种典型体量与体态",
+      "version": "2.0.0",
+      "triangles": 165,
+      "sizeMeters": [
+        2.2,
+        0.22,
+        1.36
+      ],
+      "bytes": 21452,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bird.egret.lod0.glb",
+      "id": "bird.egret",
+      "name": "白鹭",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "物种典型体量与体态",
+      "version": "2.0.0",
+      "triangles": 411,
+      "sizeMeters": [
+        1.5,
+        0.16,
+        1.32
+      ],
+      "bytes": 30268,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bird.egret.lod1.glb",
+      "id": "bird.egret",
+      "name": "白鹭",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "物种典型体量与体态",
+      "version": "2.0.0",
+      "triangles": 165,
+      "sizeMeters": [
+        1.5,
+        0.14,
+        0.91
+      ],
+      "bytes": 17028,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bird.buteo.lod0.glb",
+      "id": "bird.buteo",
+      "name": "普通鵟",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "物种典型体量与体态",
+      "version": "2.0.0",
+      "triangles": 359,
+      "sizeMeters": [
+        1.29,
+        0.19,
+        0.72
+      ],
+      "bytes": 30772,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bird.buteo.lod1.glb",
+      "id": "bird.buteo",
+      "name": "普通鵟",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "物种典型体量与体态",
+      "version": "2.0.0",
+      "triangles": 165,
+      "sizeMeters": [
+        1.3,
+        0.17,
+        0.72
+      ],
+      "bytes": 20576,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bird.pigeon.lod0.glb",
+      "id": "bird.pigeon",
+      "name": "鸠鸽类",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "物种典型体量与体态",
+      "version": "2.0.0",
+      "triangles": 341,
+      "sizeMeters": [
+        0.68,
+        0.12,
+        0.45
+      ],
+      "bytes": 29420,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "bird.pigeon.lod1.glb",
+      "id": "bird.pigeon",
+      "name": "鸠鸽类",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "物种典型体量与体态",
+      "version": "2.0.0",
+      "triangles": 165,
+      "sizeMeters": [
+        0.68,
+        0.11,
+        0.45
+      ],
+      "bytes": 20608,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "veh.arff.lod0.glb",
+      "id": "veh.arff",
+      "name": "机场消防车 6×6",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 1198,
+      "sizeMeters": [
+        3.08,
+        3.73,
+        10.78
+      ],
+      "bytes": 79152,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "veh.arff.lod1.glb",
+      "id": "veh.arff",
+      "name": "机场消防车 6×6",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 622,
+      "sizeMeters": [
+        3.05,
+        3.74,
+        10.78
+      ],
+      "bytes": 50008,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "veh.fuel.lod0.glb",
+      "id": "veh.fuel",
+      "name": "航空加油车",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 1350,
+      "sizeMeters": [
+        3.08,
+        3.36,
+        9.85
+      ],
+      "bytes": 75436,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "veh.fuel.lod1.glb",
+      "id": "veh.fuel",
+      "name": "航空加油车",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 578,
+      "sizeMeters": [
+        2.98,
+        3.37,
+        9.85
+      ],
+      "bytes": 39052,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "veh.patrol.lod0.glb",
+      "id": "veh.patrol",
+      "name": "驱鸟巡逻车",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 846,
+      "sizeMeters": [
+        2.13,
+        3.17,
+        5.47
+      ],
+      "bytes": 59076,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "veh.patrol.lod1.glb",
+      "id": "veh.patrol",
+      "name": "驱鸟巡逻车",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 398,
+      "sizeMeters": [
+        2.03,
+        3.18,
+        5.47
+      ],
+      "bytes": 36592,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "veh.follow.lod0.glb",
+      "id": "veh.follow",
+      "name": "引导车",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 866,
+      "sizeMeters": [
+        2.13,
+        2.54,
+        4.87
+      ],
+      "bytes": 64320,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "veh.follow.lod1.glb",
+      "id": "veh.follow",
+      "name": "引导车",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 482,
+      "sizeMeters": [
+        2.03,
+        2.55,
+        4.87
+      ],
+      "bytes": 44528,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "hum.staff.lod0.glb",
+      "id": "hum.staff",
+      "name": "地面作业人员",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "身高 1.75 m，反光背心",
+      "version": "2.0.0",
+      "triangles": 428,
+      "sizeMeters": [
+        0.73,
+        1.81,
+        0.38
+      ],
+      "bytes": 33584,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "sen.radar.lod0.glb",
+      "id": "sen.radar",
+      "name": "低空 / 探鸟雷达",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 792,
+      "sizeMeters": [
+        6,
+        15.28,
+        6
+      ],
+      "bytes": 175572,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.radar.lod1.glb",
+      "id": "sen.radar",
+      "name": "低空 / 探鸟雷达",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 404,
+      "sizeMeters": [
+        6,
+        15.26,
+        6
+      ],
+      "bytes": 147000,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.eo.lod0.glb",
+      "id": "sen.eo",
+      "name": "光电识别塔",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 480,
+      "sizeMeters": [
+        6,
+        11.4,
+        6
+      ],
+      "bytes": 139600,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.eo.lod1.glb",
+      "id": "sen.eo",
+      "name": "光电识别塔",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 432,
+      "sizeMeters": [
+        6,
+        11.4,
+        6
+      ],
+      "bytes": 137580,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.adsb.lod0.glb",
+      "id": "sen.adsb",
+      "name": "ADS-B 接收站",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 380,
+      "sizeMeters": [
+        6,
+        15.2,
+        6
+      ],
+      "bytes": 136744,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.adsb.lod1.glb",
+      "id": "sen.adsb",
+      "name": "ADS-B 接收站",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 332,
+      "sizeMeters": [
+        6,
+        15.2,
+        6
+      ],
+      "bytes": 134720,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.acoustic.lod0.glb",
+      "id": "sen.acoustic",
+      "name": "定向声波驱鸟站",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 880,
+      "sizeMeters": [
+        6,
+        7.92,
+        6
+      ],
+      "bytes": 158292,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.acoustic.lod1.glb",
+      "id": "sen.acoustic",
+      "name": "定向声波驱鸟站",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 496,
+      "sizeMeters": [
+        6,
+        7.93,
+        6
+      ],
+      "bytes": 142156,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.perimeter.lod0.glb",
+      "id": "sen.perimeter",
+      "name": "光纤周界节点",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 340,
+      "sizeMeters": [
+        12.16,
+        5.75,
+        6
+      ],
+      "bytes": 136408,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.perimeter.lod1.glb",
+      "id": "sen.perimeter",
+      "name": "光纤周界节点",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 292,
+      "sizeMeters": [
+        12.16,
+        5.75,
+        6
+      ],
+      "bytes": 134388,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.5ga.lod0.glb",
+      "id": "sen.5ga",
+      "name": "5G-A 通感基站",
+      "lod": 0,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 468,
+      "sizeMeters": [
+        6,
+        35.66,
+        6
+      ],
+      "bytes": 146076,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.5ga.lod1.glb",
+      "id": "sen.5ga",
+      "name": "5G-A 通感基站",
+      "lod": 1,
+      "class": "Secondary",
+      "trust": "概念模型",
+      "basis": "通用设备构型，非厂商型号",
+      "version": "2.0.0",
+      "triangles": 388,
+      "sizeMeters": [
+        6,
+        35.66,
+        6
+      ],
+      "bytes": 142708,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "sen.wind.lod0.glb",
+      "id": "sen.wind",
+      "name": "风向标",
+      "lod": 0,
+      "class": "Environment",
+      "trust": "概念模型",
+      "basis": "通用助航气象设施",
+      "version": "2.0.0",
+      "triangles": 252,
+      "sizeMeters": [
+        6,
+        7.22,
+        6
+      ],
+      "bytes": 128828,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "env.airfield.lod0.glb",
+      "id": "env.airfield",
+      "name": "飞行区道面与标志",
+      "lod": 0,
+      "class": "Environment",
+      "trust": "参考重建",
+      "basis": "OSM 滑行道 / 影像跑道端点；标志按通用民航道面样式",
+      "version": "2.0.0",
+      "triangles": 2044,
+      "sizeMeters": [
+        807.13,
+        1.02,
+        2598.59
+      ],
+      "bytes": 338820,
+      "validator": {
+        "errors": 0,
+        "warnings": 2
+      }
+    },
+    {
+      "file": "env.facilities.lod0.glb",
+      "id": "env.facilities",
+      "name": "机场附属建筑群",
+      "lod": 0,
+      "class": "Environment",
+      "trust": "参考重建",
+      "basis": "影像目视数字化（WGS84），高度示意",
+      "version": "2.0.0",
+      "triangles": 4210,
+      "sizeMeters": [
+        513.21,
+        15.8,
+        475.07
+      ],
+      "bytes": 314660,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "env.facilities.lod1.glb",
+      "id": "env.facilities",
+      "name": "机场附属建筑群",
+      "lod": 1,
+      "class": "Environment",
+      "trust": "参考重建",
+      "basis": "影像目视数字化（WGS84），高度示意",
+      "version": "2.0.0",
+      "triangles": 826,
+      "sizeMeters": [
+        513.21,
+        13.8,
+        475.07
+      ],
+      "bytes": 116732,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "env.perimeter.lod0.glb",
+      "id": "env.perimeter",
+      "name": "飞行区围界",
+      "lod": 0,
+      "class": "Environment",
+      "trust": "参考重建",
+      "basis": "影像目视数字化（WGS84），高度示意",
+      "version": "2.0.0",
+      "triangles": 17140,
+      "sizeMeters": [
+        1019.82,
+        2.43,
+        2877.98
+      ],
+      "bytes": 93716,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "env.perimeter.lod1.glb",
+      "id": "env.perimeter",
+      "name": "飞行区围界",
+      "lod": 1,
+      "class": "Environment",
+      "trust": "参考重建",
+      "basis": "影像目视数字化（WGS84），高度示意",
+      "version": "2.0.0",
+      "triangles": 5728,
+      "sizeMeters": [
+        1019.82,
+        2.43,
+        2877.98
+      ],
+      "bytes": 55668,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "env.navaids.lod0.glb",
+      "id": "env.navaids",
+      "name": "助航与灯光设施",
+      "lod": 0,
+      "class": "Environment",
+      "trust": "概念模型",
+      "basis": "布局示意，非导航台站实测坐标",
+      "version": "2.0.0",
+      "triangles": 1360,
+      "sizeMeters": [
+        730.87,
+        22.4,
+        2855.25
+      ],
+      "bytes": 217456,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "file": "env.roads.lod0.glb",
+      "id": "env.roads",
+      "name": "周边道路与水系",
+      "lod": 0,
+      "class": "Environment",
+      "trust": "开放数据",
+      "basis": "© OpenStreetMap contributors",
+      "version": "2.0.0",
+      "triangles": 9306,
+      "sizeMeters": [
+        15763.31,
+        15.77,
+        15806.8
+      ],
+      "bytes": 740040,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "env.buildings.lod0.glb",
+      "id": "env.buildings",
+      "name": "周边建筑体块",
+      "lod": 0,
+      "class": "Environment",
+      "trust": "开放数据",
+      "basis": "© OpenStreetMap contributors，层高示意",
+      "version": "2.0.0",
+      "triangles": 234,
+      "sizeMeters": [
+        4480,
+        10.5,
+        994
+      ],
+      "bytes": 43268,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "file": "env.vegetation.lod0.glb",
+      "id": "env.vegetation",
+      "name": "植被实例",
+      "lod": 0,
+      "class": "Environment",
+      "trust": "概念模型",
+      "basis": "卫星影像分类推断点位",
+      "version": "2.0.0",
+      "triangles": 218400,
+      "sizeMeters": [
+        0,
+        0,
+        0
+      ],
+      "bytes": 178088,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      }
+    }
+  ]
+}

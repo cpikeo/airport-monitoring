@@ -39,7 +39,10 @@ export type CameraPresetKey =
   | 'overview'
   | 'runway'
   | 'terminal'
-  | 'birds';
+  | 'birds'
+  | 'airport'
+  | 'airspace'
+  | 'incident';
 
 export interface GeoPoint {
   lon: number;

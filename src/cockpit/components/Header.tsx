@@ -10,7 +10,9 @@ const SOURCES: [string, string, string][] = [
   ["目标航迹与传感设备", "SIMULATED", "模拟适配器生成，非实测"],
   ["气象", "UNVERIFIED", "固定示例值，未接入气象自观系统"],
   ["卫星影像 · 地形", "PROVISIONAL", "Esri World Imagery / AWS Terrain Tiles，非实时"],
-  ["飞行区矢量与建筑体量", "PROVISIONAL", "影像目视数字化（WGS84），高度为示意"],
+  ["飞行区矢量与建筑位置", "PROVISIONAL", "影像目视数字化（WGS84），高度为示意"],
+  ["周边道路 · 建筑 · 滑行道", "PROVISIONAL", "© OpenStreetMap contributors (ODbL)"],
+  ["三维模型与植被", "UNVERIFIED", "参考重建 / 概念模型，非测绘级；植被为影像分类推断"],
   ["ADS-B / 雷达实时链路", "MISSING", "尚未接入"],
 ];
 

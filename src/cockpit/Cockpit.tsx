@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PanelLeft, PanelRight, WifiOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, PanelLeft, PanelRight, WifiOff } from "lucide-react";
 import type { AlertItem } from "../data/mock";
 import { useApp } from "../store";
 import { ObjectBar, SceneDock, ViewBar } from "./components/SceneTools";
@@ -7,15 +7,19 @@ import { Header } from "./components/Header";
 import { LeftRail } from "./components/LeftRail";
 import { RightRail, type AlertFilter, type RightTab } from "./components/RightRail";
 import { ResourceStrip, Timeline } from "./components/Dock";
-import { DEFAULT_LAYERS, DEFAULT_SIM_MINUTE } from "./data/baoshanAirport";
+import { DEFAULT_LAYERS, DEFAULT_SIM_MINUTE, INITIAL_TARGETS } from "./data/baoshanAirport";
+import { AssetCard, AssetLibrary } from "./components/AssetInspector";
+import { assetDef, targetAsset } from "./assets3d/catalog";
 import type { BaoshanCesiumEngine, CameraTelemetry } from "./engine/engine";
 import { loadCesium } from "./loadCesium";
 import { WINDOW_MS, parseTime, safetyPosture, sortByUrgency, timeWindow } from "./model";
 import type { CameraPresetKey, ImageryMode, LayerKey, SceneViewMode } from "./types";
-import { ZPBS_ARP, formatCoord } from "./utils/geospatial";
+import { ZPBS_ARP, formatCoord, interpolateWaypoints } from "./utils/geospatial";
 import "./cockpit.css";
 
 const SPEEDS = [1, 2, 5, 10];
+/** 数字键 1–8 快捷视角 */
+const VIEW_KEYS: CameraPresetKey[] = ["overview", "airport", "runway", "terminal", "airspace", "incident", "birds", "regional"];
 
 /** 按 1920×1080 设计稿等比缩放 HUD；三维画布保持原生分辨率以保证拾取精度 */
 function useStage() {
@@ -62,6 +66,7 @@ export default function Cockpit() {
   const [hover, setHover] = useState<Hover | null>(null);
   const [camera, setCamera] = useState<CameraTelemetry>({ altitudeM: 1000, headingDeg: 298, metersPer100px: null });
   const [pointer, setPointer] = useState<{ lon: number; lat: number } | null>(null);
+  const [tiles, setTiles] = useState(0);
   const [online, setOnline] = useState(() => navigator.onLine);
 
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>(DEFAULT_LAYERS);
@@ -73,6 +78,13 @@ export default function Cockpit() {
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [autoTour, setAutoTour] = useState(false);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+  /* 三维详情卡：target:<id> 或资产 ID */
+  const [card, setCard] = useState<string | null>(null);
+  const [library, setLibrary] = useState<string | null>(null);
+  const [perf, setPerf] = useState<ReturnType<BaoshanCesiumEngine["metrics"]> | null>(null);
+  const [showPerf, setShowPerf] = useState(false);
 
   const [tab, setTab] = useState<RightTab>("alerts");
   const [filter, setFilter] = useState<AlertFilter>("open");
@@ -109,7 +121,11 @@ export default function Cockpit() {
       .then(([, mod]) => {
         if (cancelled || !viewportRef.current) return;
         engineRef.current = new mod.BaoshanCesiumEngine(viewportRef.current, {
+          onSelectAsset: (id) => {
+            if (!/airfield|roads|vegetation/.test(id)) setCard(id);
+          },
           onSelectTarget: (id) => {
+            setCard(`target:${id}`);
             setTargetId(id);
             setTab("targets");
             setDrawer("right");
@@ -131,7 +147,10 @@ export default function Cockpit() {
           onCursor: setPointer,
           onCameraTelemetry: setCamera,
           onSceneIssue: setWarning,
+          onTileProgress: setTiles,
         });
+        /* 供验收脚本读取性能指标与导出资产 */
+        Object.assign(window, { __twin: engineRef.current });
         setReady(true);
       })
       .catch((e: unknown) => {
@@ -223,6 +242,7 @@ export default function Cockpit() {
 
   const selectTarget = (id: string) => {
     setTargetId(id);
+    setCard(`target:${id}`);
     setTab("targets");
     setFollowing(false);
     setPreset(null);
@@ -230,13 +250,21 @@ export default function Cockpit() {
   };
 
   const applyPreset = useCallback((p: CameraPresetKey) => {
+    setCard(null);
+    setHover(null);
+    if (p === "incident") {
+      const top = sortByUrgency(visibleRef.current).find((a) => !a.closed);
+      if (top) selectAlert(top);
+      setPreset(p);
+      return;
+    }
     setPreset(p);
     setFollowing(false);
     setAutoTour(false);
     engineRef.current?.setSelectedTarget(null);
     engineRef.current?.flyToPreset(p);
     if (p === "birds") setTargetId("bird-flock-01");
-  }, []);
+  }, [selectAlert]);
 
   const home = useCallback(() => {
     setSceneMode("3D");
@@ -276,10 +304,14 @@ export default function Cockpit() {
       } else if (k === "r") home();
       else if (k === "h") setImmersive((v) => !v);
       else if (k === "f") toggleFullscreen();
+      else if (k === "p") setShowPerf((v) => !v);
+      else if (VIEW_KEYS[Number(k) - 1]) applyPreset(VIEW_KEYS[Number(k) - 1]);
       else if (k === "escape") {
         setAutoTour(false);
         setFollowing(false);
         setDrawer(null);
+        setCard(null);
+        setLibrary(null);
         engineRef.current?.setFollowTarget(null);
       }
     };
@@ -289,7 +321,15 @@ export default function Cockpit() {
       document.removeEventListener("fullscreenchange", onFs);
       window.removeEventListener("keydown", onKey);
     };
-  }, [home, togglePlay, toggleFullscreen]);
+  }, [home, togglePlay, toggleFullscreen, applyPreset]);
+
+  useEffect(() => {
+    if (!showPerf) return setPerf(null);
+    const read = () => setPerf(engineRef.current?.metrics() ?? null);
+    read();
+    const id = setInterval(read, 1000);
+    return () => clearInterval(id);
+  }, [showPerf]);
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -305,11 +345,15 @@ export default function Cockpit() {
   const scaleBar = camera.metersPer100px ? ruler(camera.metersPer100px * stage.scale) : null;
   const altitude = camera.altitudeM;
 
-  const showLeft = !immersive && (!narrow || drawer === "left");
-  const showRight = !immersive && (!narrow || drawer === "right");
+  const cardTarget = card?.startsWith("target:") ? INITIAL_TARGETS.find((t) => t.id === card.slice(7)) : undefined;
+  const cardState = cardTarget && interpolateWaypoints(cardTarget.waypoints, trajMinute, cardTarget.headingDeg);
+  const cardAsset = cardTarget ? targetAsset(cardTarget, (cardState?.alt ?? 0) > 6) : card && !card.startsWith("target:") ? card : null;
+
+  const showLeft = !immersive && (narrow ? drawer === "left" : leftOpen);
+  const showRight = !immersive && (narrow ? drawer === "right" : rightOpen);
 
   return (
-    <div className={`ck ${narrow ? "is-narrow" : ""} ${compactHead ? "is-compact" : ""} ${immersive ? "is-immersive" : ""}`}>
+    <div className={`ck ${narrow ? "is-narrow" : ""} ${compactHead ? "is-compact" : ""} ${immersive ? "is-immersive" : ""} ${leftOpen ? "" : "no-left"} ${rightOpen ? "" : "no-right"}`}>
       <div ref={viewportRef} className="ck-viewport" data-testid="cesium-viewport" onPointerDown={() => setAutoTour(false)} />
       <div className="ck-shade" />
 
@@ -327,6 +371,8 @@ export default function Cockpit() {
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>重新加载</button>
         </div>
       )}
+
+      {library && <AssetLibrary initial={library} onClose={() => setLibrary(null)} />}
 
       {hover && (
         <div className="ck-tip" style={{ left: Math.min(hover.x + 16, window.innerWidth - 280), top: hover.y + 16 }}>
@@ -408,8 +454,42 @@ export default function Cockpit() {
           </div>
         )}
 
+        {!narrow && !immersive && (
+          <>
+            <button type="button" className="ck-collapse left" onClick={() => setLeftOpen(!leftOpen)} aria-label={leftOpen ? "收起态势面板" : "展开态势面板"}>
+              {leftOpen ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+            </button>
+            <button type="button" className="ck-collapse right" onClick={() => setRightOpen(!rightOpen)} aria-label={rightOpen ? "收起处置面板" : "展开处置面板"}>
+              {rightOpen ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+            </button>
+          </>
+        )}
+
         <div className="ck-mapframe">
+          {cardAsset && (
+            <AssetCard
+              assetId={cardAsset}
+              title={cardTarget ? `${cardTarget.callsign} · ${cardTarget.name}` : assetDef(cardAsset).name}
+              lines={
+                cardTarget && cardState
+                  ? [
+                      ["高度 / 速度", `${Math.round(cardState.alt)} m · ${Math.round(cardState.speedMps * 3.6)} km/h`],
+                      ["来源", `${cardTarget.source} · SIMULATED`],
+                    ]
+                  : [["建模依据", assetDef(cardAsset).basis]]
+              }
+              onClose={() => setCard(null)}
+              onLibrary={() => setLibrary(cardAsset)}
+            />
+          )}
+          {perf && (
+            <div className="ck-perf" role="status">
+              {perf.fps} FPS · 模型 {perf.models}{perf.pending ? ` (+${perf.pending})` : ""} · 场景就绪 {perf.readyS ? `${perf.readyS.toFixed(1)} s` : "…"}
+              {perf.heapMb !== null && ` · JS 内存 ${perf.heapMb} MB`}
+            </div>
+          )}
           <ViewBar
+            onAssets={() => setLibrary("bld.terminal.t1")}
             active={preset}
             onPreset={applyPreset}
             onTour={() => {
@@ -469,6 +549,13 @@ export default function Cockpit() {
             </div>
           )}
 
+          {ready && tiles > 8 && (
+            <div className="ck-tiles" role="status">
+              <i />
+              影像与地形加载中 · {tiles}
+            </div>
+          )}
+
           <ObjectBar layers={layers} onToggle={toggleLayer} openAlerts={visible.filter((a) => !a.closed).length} />
 
           <div className="ck-readout">
@@ -481,7 +568,7 @@ export default function Cockpit() {
                 {scaleBar.label}
               </span>
             )}
-            <span className="sim">影像 © Esri · 目标与设备为模拟数据</span>
+            <span className="sim">影像 © Esri · 路网 © OpenStreetMap · 目标与设备为模拟数据</span>
           </div>
         </div>
 

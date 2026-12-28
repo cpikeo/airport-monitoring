@@ -20,10 +20,10 @@
   --warn: #f0a23b;
   --bad: #f0525c;
   --num: "Barlow Semi Condensed", "DIN Alternate", "Roboto Condensed", "PingFang SC", sans-serif;
-  --col-l: 340px;
-  --col-r: 384px;
+  --col-l: 296px;
+  --col-r: 352px;
   --head: 64px;
-  --dock: 150px;
+  --dock: 132px;
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -131,8 +131,8 @@
 .ck-scale i { position: absolute; left: 0; top: 0; bottom: 0; transition: width .8s cubic-bezier(.2,.8,.2,1); }
 .ck-scale s { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--rail); }
 .ck-risks { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
-.ck-risks div { display: flex; align-items: baseline; gap: 8px; }
-.ck-risks div + div { padding-left: 14px; border-left: 1px solid var(--line); }
+.ck-risks div { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.ck-risks div + div { padding-left: 9px; border-left: 1px solid var(--line); }
 .ck-risks b { font-family: var(--num); font-size: 28px; line-height: 1; }
 .ck-risks span { font-size: 11px; color: var(--text-2); white-space: nowrap; }
 .ck .ck-kpis { display: flex; justify-content: space-between; margin-top: 12px; padding: 8px 10px; background: var(--raise); font-size: 12px; color: var(--text-2); }
@@ -325,3 +325,55 @@
 @media (prefers-reduced-motion: reduce) {
   .ck *, .ck *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- 面板收起 ---------- */
+.ck.no-left:not(.is-narrow) .ck-mapframe, .ck.no-left .ck-dock { left: 0; }
+.ck.no-right:not(.is-narrow) .ck-mapframe, .ck.no-right .ck-dock { right: 0; }
+.ck .ck-collapse { position: absolute; top: calc(50% - 26px); z-index: 5; width: 16px; height: 52px; display: grid; place-items: center; background: var(--float); border: 1px solid var(--line-2); color: var(--text-2); transition: left .45s, right .45s; }
+.ck .ck-collapse:hover { color: #fff; background: #17202b; }
+.ck .ck-collapse.left { left: var(--col-l); border-left: 0; }
+.ck .ck-collapse.right { right: var(--col-r); border-right: 0; }
+.ck.no-left .ck-collapse.left { left: 0; }
+.ck.no-right .ck-collapse.right { right: 0; }
+
+/* ---------- 三维详情卡 ---------- */
+.ck-card { position: absolute; right: 62px; bottom: 36px; width: 272px; background: var(--float); border: 1px solid var(--line-2); animation: ck-fade .25s ease; z-index: 3; }
+.ck-card header { display: flex; align-items: center; gap: 4px; padding: 9px 8px 8px 12px; border-bottom: 1px solid var(--line); }
+.ck-card header div { flex: 1; min-width: 0; }
+.ck-card header b, .ck-card header small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck .ck-card header button { width: 26px; height: 26px; display: grid; place-items: center; color: var(--text-2); }
+.ck .ck-card header button:hover { background: var(--hover); color: #fff; }
+.ck-asset-canvas { display: block; width: 100%; height: 148px; cursor: grab; touch-action: none; background: radial-gradient(ellipse at 50% 70%, rgba(127,160,200,.13), transparent 70%); }
+.ck-card dl { padding: 4px 12px 8px; }
+.ck-card dl div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px solid var(--line); font-size: 11.5px; }
+.ck-card dt { color: var(--text-3); white-space: nowrap; }
+.ck-card dd { text-align: right; font-family: var(--num); font-size: 12.5px; }
+
+/* ---------- 资产库 ---------- */
+.ck-library { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(4,6,10,.74); animation: ck-fade .25s ease; }
+.ck-library-box { display: grid; grid-template-columns: 220px 1fr; width: min(1200px, 94vw); height: min(720px, 90vh); background: #0a0f16; border: 1px solid var(--line-2); }
+.ck-library nav { overflow-y: auto; padding: 8px 0 16px; border-right: 1px solid var(--line); scrollbar-width: thin; min-height: 0; }
+.ck-library h4 { margin: 0; padding: 14px 18px 6px; font-size: 12px; letter-spacing: .14em; display: flex; justify-content: space-between; }
+.ck-library h4 em { font-family: var(--num); font-size: 10px; color: var(--text-3); }
+.ck .ck-library nav button { display: block; width: 100%; padding: 5px 18px; text-align: left; font-size: 12.5px; color: var(--text-2); }
+.ck .ck-library nav button:hover { background: var(--raise); color: #fff; }
+.ck .ck-library nav button.is-on { background: var(--hover); color: #fff; box-shadow: inset 2px 0 var(--ice); }
+.ck-library-stage { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ck-library-stage .ck-asset-canvas { flex: 1; min-height: 0; height: 100%; }
+.ck .ck-library-close { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); }
+.ck-library footer { display: flex; justify-content: space-between; gap: 32px; padding: 16px 22px; border-top: 1px solid var(--line); }
+.ck-library h3 { font-size: 20px; letter-spacing: .08em; }
+.ck-library code { font-family: var(--num); font-size: 11px; color: var(--text-3); }
+.ck-library p { margin-top: 6px; font-size: 12px; color: var(--text-2); max-width: 46ch; }
+.ck-library footer dl { min-width: 240px; }
+.ck-library footer dl div { display: flex; justify-content: space-between; gap: 18px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.ck-library dt { color: var(--text-3); }
+
+.ck-perf { position: absolute; left: 14px; top: 56px; padding: 4px 10px; background: var(--float); border: 1px solid var(--line); font-family: var(--num); font-size: 12px; color: var(--text-2); }
+.ck-views { max-width: calc(100% - 150px); overflow-x: auto; scrollbar-width: none; }
+.ck .ck-views button { padding: 0 10px; }
+
+.ck-tiles { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--float); border: 1px solid var(--line); font-size: 11.5px; color: var(--text-2); white-space: nowrap; pointer-events: none; }
+.ck-tiles i { width: 6px; height: 6px; transform: rotate(45deg); background: var(--ice); animation: ck-blink 1.2s ease-in-out infinite; }
+@keyframes ck-blink { 50% { opacity: .25; } }
+@media (max-width: 1500px) { .ck-tiles { bottom: 82px; } }

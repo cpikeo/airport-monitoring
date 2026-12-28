@@ -3,6 +3,7 @@ import { useDismiss } from "./parts";
 import {
   Activity,
   Bird,
+  Boxes,
   Car,
   CloudFog,
   Compass,
@@ -22,15 +23,18 @@ import { INITIAL_TARGETS, LAYER_META } from "../data/baoshanAirport";
 import type { CameraPresetKey, ImageryMode, LayerKey, SceneViewMode } from "../types";
 
 const PRESETS: [CameraPresetKey, string][] = [
-  ["overview", "全景"],
-  ["runway", "跑道"],
+  ["overview", "指挥全景"],
+  ["airport", "机场俯瞰"],
+  ["runway", "跑道巡检"],
   ["terminal", "航站楼"],
+  ["airspace", "低空监测"],
+  ["incident", "告警追踪"],
   ["birds", "鸟情"],
   ["regional", "保山坝"],
   ["global", "全球"],
 ];
 
-export function ViewBar({ active, onPreset, onTour }: { active: CameraPresetKey | null; onPreset: (p: CameraPresetKey) => void; onTour: () => void }) {
+export function ViewBar({ active, onPreset, onTour, onAssets }: { active: CameraPresetKey | null; onPreset: (p: CameraPresetKey) => void; onTour: () => void; onAssets: () => void }) {
   return (
     <div className="ck-bar ck-views" role="group" aria-label="视角切换">
       {PRESETS.map(([k, label]) => (
@@ -40,6 +44,9 @@ export function ViewBar({ active, onPreset, onTour }: { active: CameraPresetKey 
       ))}
       <button type="button" onClick={onTour} title="地球 → 保山 → 机场 连续飞行" aria-label="连续飞行巡览">
         <Rocket size={15} strokeWidth={1.5} />
+      </button>
+      <button type="button" onClick={onAssets} title="三维资产库" aria-label="三维资产库">
+        <Boxes size={15} strokeWidth={1.5} />
       </button>
     </div>
   );
