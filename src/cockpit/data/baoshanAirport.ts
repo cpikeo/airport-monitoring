@@ -4,7 +4,8 @@ import type {
   DeviceNode,
   LayerKey,
 } from '../types';
-import { runwayToEnu } from '../utils/geospatial';
+import { geoToEnu, runwayToEnu } from '../utils/geospatial';
+import { STAND_POINTS } from './baoshanSurvey';
 
 export const SIMULATION_START_HOUR = 9; // 09:00
 export const SIMULATION_DURATION_MIN = 180; // 09:00 -> 12:00
@@ -42,12 +43,13 @@ export const LAYER_META: Array<{ key: LayerKey; label: string; group: 'base' | '
 
 /** Five apron commercial stands along the eastern apron aligned with T1 terminal */
 export const AIRPORT_STANDS: AirportStand[] = [1, 2, 3, 4, 5].map((num, idx) => {
-  const pos = runwayToEnu(285, -240 + idx * 120, 0);
+  const [lon, lat] = STAND_POINTS[idx];
+  const pos = geoToEnu({ lon, lat, alt: 0 });
   return {
     id: `S0${num}`,
     east: pos.east,
     north: pos.north,
-    headingDeg: 98, // nose facing east toward terminal boarding bridges
+    headingDeg: 282, // 机头朝西，对接航站楼廊桥
   };
 });
 
@@ -85,7 +87,7 @@ export const INITIAL_DEVICES: DeviceNode[] = [
     name: '西侧低空无人机雷达',
     type: 'radar',
     status: 'online',
-    ...runwayToEnu(-420, 120, 0),
+    ...runwayToEnu(420, 120, 0),
     heightM: 24,
     coverageRadiusM: 980,
     trackedTargetIds: ['uav-01', 'bird-05', 'bird-06'],
@@ -124,7 +126,7 @@ export const INITIAL_DEVICES: DeviceNode[] = [
     name: '东围界光纤周界监测',
     type: 'perimeter',
     status: 'degraded',
-    ...runwayToEnu(510, -320, 0),
+    ...runwayToEnu(-140, -320, 0),
     heightM: 6,
     coverageRadiusM: 450,
     trackedTargetIds: ['veh-patrol-01', 'per-sec-01'],
@@ -198,13 +200,13 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     species: '灰鹤 / 迁徙水鸟混群',
     description: '约38只迁徙水鸟自西北山地切入19号跑道五边净空保护区，与进近航班 MU5723 存在潜在空间冲突。',
     waypoints: [
-      { minute: 0, ...runwayToEnu(-560, 1480, 420), alt: 420, speedMps: 24 },
-      { minute: 45, ...runwayToEnu(-340, 1290, 380), alt: 380, speedMps: 26 },
-      { minute: 75, ...runwayToEnu(-180, 1140, 310), alt: 310, speedMps: 27 },
-      { minute: 84.6, ...runwayToEnu(-110, 990, 265), alt: 265, speedMps: 28 },
-      { minute: 105, ...runwayToEnu(80, 860, 290), alt: 290, speedMps: 25 },
-      { minute: 135, ...runwayToEnu(360, 980, 360), alt: 360, speedMps: 22 },
-      { minute: 180, ...runwayToEnu(620, 1220, 440), alt: 440, speedMps: 21 },
+      { minute: 0, ...runwayToEnu(560, 1480, 420), alt: 420, speedMps: 24 },
+      { minute: 45, ...runwayToEnu(340, 1290, 380), alt: 380, speedMps: 26 },
+      { minute: 75, ...runwayToEnu(180, 1140, 310), alt: 310, speedMps: 27 },
+      { minute: 84.6, ...runwayToEnu(110, 990, 265), alt: 265, speedMps: 28 },
+      { minute: 105, ...runwayToEnu(-80, 860, 290), alt: 290, speedMps: 25 },
+      { minute: 135, ...runwayToEnu(-360, 980, 360), alt: 360, speedMps: 22 },
+      { minute: 180, ...runwayToEnu(-620, 1220, 440), alt: 440, speedMps: 21 },
     ].map((w) => ({ minute: w.minute, east: w.east, north: w.north, alt: w.alt, speedMps: w.speedMps })),
     dataOrigin: 'simulated',
   },
@@ -249,13 +251,13 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     flockSize: 3,
     species: '普通鵟',
     description: '沿保山坝东侧热气流盘旋爬升。',
-    waypoints: birdOrbitWaypoints(440, 820, 190, 210, 380, 50, 22, 1.1),
+    waypoints: birdOrbitWaypoints(-440, 820, 190, 210, 380, 50, 22, 1.1),
     dataOrigin: 'simulated',
   },
   ...Array.from({ length: 11 }, (_, idx): AirportTarget => {
     const num = idx + 3;
     const isWest = idx % 2 === 0;
-    const cCross = isWest ? -480 - (idx % 4) * 140 : 490 + (idx % 3) * 160;
+    const cCross = isWest ? 620 + (idx % 4) * 140 : -490 - (idx % 3) * 160;
     const cAlong = -920 + idx * 195;
     const altBase = 120 + (idx % 5) * 65;
     return {
@@ -301,11 +303,11 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     sensorId: 'dev-rad-w',
     description: '检测到未报备旋翼无人机在西侧围界外侧 120m 高度盘旋，已通知公安净空联动小组核查。',
     waypoints: [
-      { minute: 0, ...runwayToEnu(-760, -140, 105), alt: 105, speedMps: 14 },
-      { minute: 45, ...runwayToEnu(-620, 80, 118), alt: 118, speedMps: 17 },
-      { minute: 84.6, ...runwayToEnu(-460, 210, 122), alt: 122, speedMps: 19 },
-      { minute: 120, ...runwayToEnu(-580, 390, 128), alt: 128, speedMps: 15 },
-      { minute: 180, ...runwayToEnu(-840, 220, 95), alt: 95, speedMps: 12 },
+      { minute: 0, ...runwayToEnu(760, -140, 105), alt: 105, speedMps: 14 },
+      { minute: 45, ...runwayToEnu(620, 80, 118), alt: 118, speedMps: 17 },
+      { minute: 84.6, ...runwayToEnu(460, 210, 122), alt: 122, speedMps: 19 },
+      { minute: 120, ...runwayToEnu(580, 390, 128), alt: 128, speedMps: 15 },
+      { minute: 180, ...runwayToEnu(840, 220, 95), alt: 95, speedMps: 12 },
     ].map((w) => ({ minute: w.minute, east: w.east, north: w.north, alt: w.alt, speedMps: w.speedMps })),
     dataOrigin: 'simulated',
   },
@@ -335,8 +337,8 @@ export const INITIAL_TARGETS: AirportTarget[] = [
       { minute: 84.6, ...runwayToEnu(0, 1380, 290), alt: 290, speedMps: 76 },
       { minute: 98, ...runwayToEnu(0, 150, 28), alt: 28, speedMps: 62 },
       { minute: 112, ...runwayToEnu(0, -680, 4), alt: 4, speedMps: 18 },
-      { minute: 130, ...runwayToEnu(145, -240, 4), alt: 4, speedMps: 9 },
-      { minute: 180, ...runwayToEnu(285, 0, 4), alt: 4, speedMps: 0 },
+      { minute: 130, ...runwayToEnu(183, -240, 4), alt: 4, speedMps: 9 },
+      { minute: 180, ...runwayToEnu(300, -250, 4), alt: 4, speedMps: 0 },
     ].map((w) => ({ minute: w.minute, east: w.east, north: w.north, alt: w.alt, speedMps: w.speedMps })),
     dataOrigin: 'simulated',
   },
@@ -359,8 +361,8 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     route: 'BSD → CTU (A319)',
     description: '保山云瑞飞往成都天府，刚完成离地爬升。',
     waypoints: [
-      { minute: 0, ...runwayToEnu(285, 120, 4), alt: 4, speedMps: 0 },
-      { minute: 48, ...runwayToEnu(145, -750, 4), alt: 4, speedMps: 11 },
+      { minute: 0, ...runwayToEnu(300, -90, 4), alt: 4, speedMps: 0 },
+      { minute: 48, ...runwayToEnu(183, -750, 4), alt: 4, speedMps: 11 },
       { minute: 72, ...runwayToEnu(0, -980, 6), alt: 6, speedMps: 68 },
       { minute: 84.6, ...runwayToEnu(-40, -1820, 260), alt: 260, speedMps: 94 },
       { minute: 120, ...runwayToEnu(-360, -3400, 780), alt: 780, speedMps: 128 },
@@ -387,10 +389,10 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     route: 'BSD → CAN (B737-800)',
     description: '由机位 S02 推出滑行前往跑道南端等待点。',
     waypoints: [
-      { minute: 0, ...runwayToEnu(285, -120, 4), alt: 4, speedMps: 0 },
-      { minute: 60, ...runwayToEnu(145, -120, 4), alt: 4, speedMps: 8 },
-      { minute: 84.6, ...runwayToEnu(145, -420, 4), alt: 4, speedMps: 11 },
-      { minute: 120, ...runwayToEnu(145, -1040, 4), alt: 4, speedMps: 9 },
+      { minute: 0, ...runwayToEnu(300, -270, 4), alt: 4, speedMps: 0 },
+      { minute: 60, ...runwayToEnu(183, -120, 4), alt: 4, speedMps: 8 },
+      { minute: 84.6, ...runwayToEnu(183, -420, 4), alt: 4, speedMps: 11 },
+      { minute: 120, ...runwayToEnu(183, -1040, 4), alt: 4, speedMps: 9 },
       { minute: 180, ...runwayToEnu(0, -1080, 4), alt: 4, speedMps: 0 },
     ].map((w) => ({ minute: w.minute, east: w.east, north: w.north, alt: w.alt, speedMps: w.speedMps })),
     dataOrigin: 'simulated',
@@ -415,10 +417,10 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     description: '已脱离跑道，沿北联络道滑向机位 S04。',
     waypoints: [
       { minute: 0, ...runwayToEnu(0, 620, 4), alt: 4, speedMps: 24 },
-      { minute: 60, ...runwayToEnu(145, 580, 4), alt: 4, speedMps: 10 },
-      { minute: 84.6, ...runwayToEnu(145, 220, 4), alt: 4, speedMps: 8 },
-      { minute: 120, ...runwayToEnu(285, 120, 4), alt: 4, speedMps: 0 },
-      { minute: 180, ...runwayToEnu(285, 120, 4), alt: 4, speedMps: 0 },
+      { minute: 60, ...runwayToEnu(183, 580, 4), alt: 4, speedMps: 10 },
+      { minute: 84.6, ...runwayToEnu(183, 220, 4), alt: 4, speedMps: 8 },
+      { minute: 120, ...runwayToEnu(300, -90, 4), alt: 4, speedMps: 0 },
+      { minute: 180, ...runwayToEnu(300, -90, 4), alt: 4, speedMps: 0 },
     ].map((w) => ({ minute: w.minute, east: w.east, north: w.north, alt: w.alt, speedMps: w.speedMps })),
     dataOrigin: 'simulated',
   },
@@ -465,7 +467,7 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     zone: '机场东围界 · 巡检区域',
     sensorId: 'dev-perim-e',
     description: '驱鸟巡检车正沿东侧服务道路高速前往北端声波阵地协同驱离鸟群。',
-    waypoints: linearLoop(205, -620, 205, 680, 2, 12),
+    waypoints: linearLoop(-110, -620, -110, 680, 2, 12),
     dataOrigin: 'simulated',
   },
   {
@@ -503,7 +505,7 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     updatedAt: '10:24:12',
     zone: '机位 S01–S03 保障通道',
     description: '沿机坪服务车道执行航班航前供油任务。',
-    waypoints: linearLoop(325, -280, 325, 190, 2, 6),
+    waypoints: linearLoop(330, -320, 330, -110, 2, 6),
     dataOrigin: 'simulated',
   },
   {
@@ -543,10 +545,10 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     sensorId: 'dev-rad-n',
     description: '正赶往 19号跑道入口西侧执行 FLK-N01 定向驱鸟任务。',
     waypoints: [
-      { minute: 0, ...runwayToEnu(-135, 120, 2), alt: 2, speedMps: 11 },
-      { minute: 84.6, ...runwayToEnu(-135, 660, 2), alt: 2, speedMps: 14 },
-      { minute: 130, ...runwayToEnu(-135, 980, 2), alt: 2, speedMps: 6 },
-      { minute: 180, ...runwayToEnu(-135, 420, 2), alt: 2, speedMps: 10 },
+      { minute: 0, ...runwayToEnu(135, 120, 2), alt: 2, speedMps: 11 },
+      { minute: 84.6, ...runwayToEnu(135, 660, 2), alt: 2, speedMps: 14 },
+      { minute: 130, ...runwayToEnu(135, 980, 2), alt: 2, speedMps: 6 },
+      { minute: 180, ...runwayToEnu(135, 420, 2), alt: 2, speedMps: 10 },
     ].map((w) => ({ minute: w.minute, east: w.east, north: w.north, alt: w.alt, speedMps: w.speedMps })),
     dataOrigin: 'simulated',
   },
@@ -590,7 +592,7 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     sensorId: 'dev-perim-e',
     badgeId: 'BDG-2189',
     description: '核查 PER-E04 围界光纤告警段。',
-    waypoints: linearLoop(495, -420, 495, -180, 2, 2),
+    waypoints: linearLoop(-135, -420, -135, -180, 2, 2),
     dataOrigin: 'simulated',
   },
 
@@ -611,7 +613,7 @@ export const INITIAL_TARGETS: AirportTarget[] = [
     updatedAt: '10:24:36',
     zone: '跑道中段西侧气象场',
     description: '实时监测风速 4.2 m/s、风向 195°、能见度 >10km。',
-    waypoints: [{ minute: 0, ...runwayToEnu(-185, 40, 12), alt: 12, speedMps: 0 }],
+    waypoints: [{ minute: 0, ...runwayToEnu(185, 40, 12), alt: 12, speedMps: 0 }],
     dataOrigin: 'simulated',
   },
   {

@@ -1,71 +1,46 @@
-import type * as CesiumNS from 'cesium';
+/**
+ * 保山云瑞机场三维数字孪生引擎。
+ * 真实世界在先：卫星影像 + DEM 地形 + 影像数字化要素；业务对象叠加其上。
+ */
+import type * as CesiumNS from "cesium";
+import { BASE_STATIONS, type AlertItem } from "../../data/mock";
+import { INITIAL_DEVICES, INITIAL_TARGETS } from "../data/baoshanAirport";
 import {
-  AIRPORT_STANDS,
-  DEFAULT_SIM_MINUTE,
-  INITIAL_DEVICES,
-  INITIAL_TARGETS,
-} from '../data/baoshanAirport';
-import { BASE_STATIONS, type AlertItem } from '../../data/mock';
-import { RISK_COLOR, schematicToGeo } from '../model';
-import type {
-  AirportTarget,
-  CameraPresetKey,
-  DeviceNode,
-  ImageryMode,
-  LayerKey,
-  SceneViewMode,
-} from '../types';
-import {
-  ZPBS_ARP,
-  buildRingPolygon,
-  enuToGeo,
-  interpolateWaypoints,
-  runwayToEnu,
-} from '../utils/geospatial';
-import {
-  buildAircraftGlb,
-  buildBirdGlb,
-  buildCargoTerminalGlb,
-  buildControlTowerGlb,
-  buildDroneGlb,
-  buildFireStationGlb,
-  buildHangarGlb,
-  buildOpsCenterGlb,
-  buildParkingDeckGlb,
-  buildRadarTowerGlb,
-  buildTerminalGlb,
-  buildVehicleGlb,
-} from '../utils/airportModels';
-import { glbBufferToObjectUrl } from '../utils/glbBuilder';
-import {
-  createApronTextureCanvas,
-  createOfflineEarthDataUrl,
-  createRunwayTextureCanvas,
-  getTargetIconDataUrl,
-} from '../utils/proceduralAssets';
+  AIRFIELD_BOUNDARY,
+  APRONS,
+  BUILDINGS,
+  RUNWAY_ENDS,
+  SKYLIGHTS,
+  STAND_POINTS,
+  TAXIWAYS,
+  TOWER_POINT,
+  type LonLat,
+} from "../data/baoshanSurvey";
+import { RISK_COLOR, schematicToGeo } from "../model";
+import type { AirportTarget, CameraPresetKey, ImageryMode, LayerKey, SceneViewMode } from "../types";
+import { ZPBS_ARP, enuToGeo, geoToEnu, interpolateWaypoints, runwayToEnu } from "../utils/geospatial";
+import { buildAircraftGlb, buildBirdGlb, buildDroneGlb, buildRadarTowerGlb, buildVehicleGlb } from "../utils/airportModels";
+import { glbBufferToObjectUrl } from "../utils/glbBuilder";
+import { createOfflineEarthDataUrl } from "../utils/proceduralAssets";
+import { ALERT_GLYPH, marker, reticle, ring, tag, type Glyph } from "./sprites";
+import { createTerrain } from "./terrain";
+
+export interface CameraTelemetry {
+  altitudeM: number;
+  headingDeg: number;
+  /** 画面中心处 100 屏幕像素对应的地面距离（米） */
+  metersPer100px: number | null;
+}
 
 export interface EngineCallbacks {
-  onSelectTarget?: (targetId: string | null) => void;
-  onSelectDevice?: (deviceId: string | null) => void;
-  onHoverInfo?: (
-    info: {
-      id: string;
-      title: string;
-      subtitle: string;
-      risk?: string;
-      x: number;
-      y: number;
-    } | null
-  ) => void;
-  onCameraTelemetry?: (telemetry: {
-    altitudeM: number;
-    headingDeg: number;
-    pitchDeg: number;
-    tierLabel: string;
-  }) => void;
-  onImageryError?: (message: string) => void;
+  onSelectTarget?: (targetId: string) => void;
+  onSelectDevice?: (deviceId: string) => void;
   onSelectAlert?: (alertId: string) => void;
   onSelectStation?: (code: string) => void;
+  onHoverInfo?: (info: { title: string; subtitle: string; risk?: string; x: number; y: number } | null) => void;
+  onCursor?: (pos: { lon: number; lat: number } | null) => void;
+  onCameraTelemetry?: (t: CameraTelemetry) => void;
+  onSceneIssue?: (message: string) => void;
 }
 
 declare global {
@@ -75,84 +50,69 @@ declare global {
   }
 }
 
-const getCesium = (): typeof CesiumNS => {
-  if (!window.Cesium) {
-    throw new Error('CesiumJS 引擎脚本 (/cesium/Cesium.js) 未加载');
-  }
-  return window.Cesium;
+/** 超过该视距时，场内标记收拢为一个机场聚合标签 */
+const NEAR = 8500;
+const TITANIUM = "#c3ccd6";
+const ICE = "#7fd4e8";
+const AMBER = "#f0a23b";
+const RED = "#f0525c";
+
+const LAYER_KEYS: LayerKey[] = [
+  "riskZones", "perimeter", "runway", "terminal", "facilities", "sensors",
+  "trajectories", "vehicles", "personnel", "aircraft", "birds", "alerts",
+];
+
+const layerOf = (t: AirportTarget): LayerKey =>
+  t.category === "vehicle" ? "vehicles"
+  : t.category === "personnel" ? "personnel"
+  : t.category === "bird" ? "birds"
+  : t.category === "other" ? "facilities"
+  : "aircraft";
+
+const TARGET_GLYPH: Record<AirportTarget["category"], Glyph> = {
+  aircraft: "aircraft", bird: "bird", uav: "drone", vehicle: "vehicle", personnel: "person", other: "other",
 };
 
+const targetColor = (t: AirportTarget) => (t.risk === "high" ? RED : t.risk === "medium" ? AMBER : t.category === "aircraft" ? "#dce7f2" : ICE);
+
+const isAirborne = (t: AirportTarget) => t.altitudeMaxM > 20 && t.waypoints.length > 1;
+
 export class BaoshanCesiumEngine {
-  public readonly viewer: CesiumNS.Viewer;
-  private readonly layers: Record<LayerKey, CesiumNS.CustomDataSource>;
-  private readonly targetEntities = new Map<string, CesiumNS.Entity>();
-  private readonly targetDropLines = new Map<string, CesiumNS.Entity>();
-  private readonly birdSubEntities: Array<{
-    flockId: string;
-    entity: CesiumNS.Entity;
-    offsetEast: number;
-    offsetNorth: number;
-    offsetAlt: number;
-    phase: number;
-  }> = [];
-  private readonly trackingLineEntities = new Map<string, CesiumNS.Entity>();
-  private readonly flockConeEntities = new Map<string, CesiumNS.Entity>();
-  private readonly targetsById = new Map<string, AirportTarget>();
-  private readonly devicesById = new Map<string, DeviceNode>();
-  private readonly handler: CesiumNS.ScreenSpaceEventHandler;
-  private readonly callbacks: EngineCallbacks;
-  private readonly isSoftwareGl: boolean;
-  private baseImageryLayer: CesiumNS.ImageryLayer | null = null;
   private readonly Cesium: typeof CesiumNS;
-  private selectedTargetId: string | null = 'bird-flock-01';
-  private trackedTargetId: string | null = null;
-  private currentSimMinute = DEFAULT_SIM_MINUTE;
-  private destroyed = false;
+  private readonly viewer: CesiumNS.Viewer;
+  private readonly callbacks: EngineCallbacks;
+  private readonly handler: CesiumNS.ScreenSpaceEventHandler;
+  private readonly layers = {} as Record<LayerKey, CesiumNS.CustomDataSource>;
+  private readonly overlay: CesiumNS.CustomDataSource;
+  private readonly targets = new Map<string, CesiumNS.Entity>();
+  private readonly positions = new Map<string, CesiumNS.Cartesian3>();
+  private readonly trails = new Map<string, { past: CesiumNS.Entity; next: CesiumNS.Entity }>();
+  private readonly flock: { entity: CesiumNS.Entity; flockId: string; east: number; north: number; up: number; phase: number }[] = [];
   private readonly alertsById = new Map<string, AlertItem>();
-  private alertEntityIds: string[] = [];
-  private tourTimerIds: number[] = [];
-  private readonly modelUrls: Record<string, string> = {};
-  private readonly blobUrlsToRevoke: string[] = [];
-
-  private registerGlb(key: string, buffer: ArrayBuffer): string {
-    const url = glbBufferToObjectUrl(buffer);
-    this.modelUrls[key] = url;
-    this.blobUrlsToRevoke.push(url);
-    return url;
-  }
-
-  private getModelOrientation(
-    position: CesiumNS.Cartesian3,
-    geoHeadingDeg: number,
-    pitchDeg = 0,
-    rollDeg = 0
-  ) {
-    const Cesium = this.Cesium;
-    // Cesium glTF 2.0 loader maps glTF +Z forward -> local +X (East), so subtract 90 deg
-    const hpr = new Cesium.HeadingPitchRoll(
-      Cesium.Math.toRadians(geoHeadingDeg - 90),
-      Cesium.Math.toRadians(pitchDeg),
-      Cesium.Math.toRadians(rollDeg)
-    );
-    return Cesium.Transforms.headingPitchRollQuaternion(position, hpr);
-  }
+  private readonly urls: Record<string, string> = {};
+  private readonly marks = new Map<string, { signature: string; ids: string[] }>();
+  private revision = 0;
+  private morphDone?: () => void;
+  private readonly images = new WeakMap<CesiumNS.Entity, HTMLCanvasElement>();
+  private selectedId: string | null = null;
+  private followId: string | null = null;
+  private minute = 0;
+  private trailMinute = -99;
+  private timers: number[] = [];
+  private destroyed = false;
 
   constructor(container: HTMLElement, callbacks: EngineCallbacks = {}) {
-        this.Cesium = getCesium();
-    const Cesium = this.Cesium;
-    Cesium.Ion.defaultAccessToken = '';
+    if (!window.Cesium) throw new Error("CesiumJS 引擎脚本未加载");
+    const Cesium = (this.Cesium = window.Cesium);
     this.callbacks = callbacks;
+    Cesium.Ion.defaultAccessToken = "";
 
-    // Detect software GL (SwiftShader / llvmpipe) to keep frame budgets crisp and snappy
-    this.isSoftwareGl = detectSoftwareWebGL();
-
-    const initialImagery = createImageryProvider('satellite');
-
+    const software = isSoftwareGl();
+    const imagery = this.imagery("satellite");
     this.viewer = new Cesium.Viewer(container, {
       animation: false,
       baseLayerPicker: false,
       fullscreenButton: false,
-      vrButton: false,
       geocoder: false,
       homeButton: false,
       infoBox: false,
@@ -160,1782 +120,786 @@ export class BaoshanCesiumEngine {
       selectionIndicator: false,
       timeline: false,
       navigationHelpButton: false,
-      scene3DOnly: false,
       shouldAnimate: true,
-      requestRenderMode: false,
-      terrainProvider: new Cesium.EllipsoidTerrainProvider(),
-      baseLayer: new Cesium.ImageryLayer(initialImagery),
-      contextOptions: {
-        webgl: {
-          alpha: false,
-          antialias: !this.isSoftwareGl,
-          preserveDrawingBuffer: true,
-          powerPreference: 'high-performance',
-        },
-      },
+      terrainProvider: createTerrain(Cesium, () => callbacks.onSceneIssue?.("地形服务不可达，部分区域以平面显示")),
+      baseLayer: new Cesium.ImageryLayer(imagery),
+      contextOptions: { webgl: { antialias: !software, powerPreference: "high-performance" } },
     });
 
-    this.baseImageryLayer = this.viewer.imageryLayers.get(0) ?? null;
-    if (this.baseImageryLayer) {
-      // Calibrate satellite imagery to cool Titanium Aerospace alpine tone
-      this.baseImageryLayer.brightness = 0.7;
-      this.baseImageryLayer.contrast = 1.24;
-      this.baseImageryLayer.saturation = 0.36;
-      this.baseImageryLayer.gamma = 0.94;
-    }
-
-    // Monitor imagery tile errors cleanly and notify UI if needed
-    initialImagery.errorEvent.addEventListener(() => {
-      if (!this.destroyed) {
-        this.callbacks.onImageryError?.('在线影像加载受限，可切换为离线深空底图');
-      }
-    });
-
-    // Aerospace deep-space atmosphere & globe calibration
     const { scene } = this.viewer;
-    scene.backgroundColor = Cesium.Color.fromCssColorString('#050a12');
-    scene.globe.baseColor = Cesium.Color.fromCssColorString('#071222');
-    scene.globe.enableLighting = false;
+    scene.backgroundColor = Cesium.Color.fromCssColorString("#080b10");
+    scene.globe.baseColor = Cesium.Color.fromCssColorString("#111820");
     scene.globe.depthTestAgainstTerrain = false;
-    scene.globe.maximumScreenSpaceError = this.isSoftwareGl ? 3.0 : 1.75;
+    scene.globe.maximumScreenSpaceError = software ? 2.2 : 1.5;
     scene.fog.enabled = true;
-    scene.fog.density = 0.00018;
+    scene.fog.density = 0.00012;
     if (scene.skyAtmosphere) {
-      scene.skyAtmosphere.show = true;
-      scene.skyAtmosphere.hueShift = -0.04;
-      scene.skyAtmosphere.saturationShift = -0.15;
-      scene.skyAtmosphere.brightnessShift = -0.08;
+      scene.skyAtmosphere.saturationShift = -0.35;
+      scene.skyAtmosphere.brightnessShift = -0.25;
     }
-    if (scene.sun) scene.sun.show = true;
     if (scene.moon) scene.moon.show = false;
-    // Set bright crisp late-morning sunlight in Baoshan (UTC+8 ~11:00) so PBR titanium & glass shine
-    this.viewer.clock.currentTime = Cesium.JulianDate.fromIso8601('2026-12-24T03:00:00Z');
-    scene.light = new Cesium.DirectionalLight({
-      direction: Cesium.Cartesian3.normalize(
-        new Cesium.Cartesian3(-0.42, 0.56, -0.71),
-        new Cesium.Cartesian3()
-      ),
-      color: Cesium.Color.fromCssColorString('#f0f6ff'),
-      intensity: 2.3,
-    });
-    this.viewer.resolutionScale = this.isSoftwareGl ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5);
-    this.viewer.shadows = false;
+    if (scene.sun) scene.sun.show = false;
+    this.viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2026-12-23T03:00:00Z");
+    this.viewer.resolutionScale = software ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    this.grade(this.viewer.imageryLayers.get(0));
 
-    // Pre-generate real binary glTF 2.0 (.glb) 3D models once in memory
-    this.registerGlb('terminal', buildTerminalGlb());
-    this.registerGlb('tower', buildControlTowerGlb());
-    this.registerGlb('hangar', buildHangarGlb());
-    this.registerGlb('ops-hq', buildOpsCenterGlb());
-    this.registerGlb('parking', buildParkingDeckGlb());
-    this.registerGlb('fire-station', buildFireStationGlb());
-    this.registerGlb('cargo', buildCargoTerminalGlb());
-    this.registerGlb('ac-cyan', buildAircraftGlb([0.08, 0.52, 0.88, 1]));
-    this.registerGlb('ac-red', buildAircraftGlb([0.82, 0.14, 0.22, 1]));
-    this.registerGlb('ac-blue', buildAircraftGlb([0.05, 0.30, 0.72, 1]));
-    this.registerGlb('ac-amber', buildAircraftGlb([0.92, 0.58, 0.12, 1]));
-    this.registerGlb('veh-fire', buildVehicleGlb('fire'));
-    this.registerGlb('veh-fuel', buildVehicleGlb('fuel'));
-    this.registerGlb('veh-patrol', buildVehicleGlb('patrol'));
-    this.registerGlb('veh-follow', buildVehicleGlb('follow'));
-    this.registerGlb('drone', buildDroneGlb());
-    this.registerGlb('bird-high', buildBirdGlb(true));
-    this.registerGlb('bird-med', buildBirdGlb(false));
-    this.registerGlb('radar-online', buildRadarTowerGlb(true));
-    this.registerGlb('radar-warn', buildRadarTowerGlb(false));
+    const glb = (k: string, b: ArrayBuffer) => (this.urls[k] = glbBufferToObjectUrl(b));
+    glb("ac", buildAircraftGlb([0.1, 0.42, 0.72, 1]));
+    glb("ac-alt", buildAircraftGlb([0.55, 0.62, 0.7, 1]));
+    glb("fire", buildVehicleGlb("fire"));
+    glb("fuel", buildVehicleGlb("fuel"));
+    glb("patrol", buildVehicleGlb("patrol"));
+    glb("follow", buildVehicleGlb("follow"));
+    glb("drone", buildDroneGlb());
+    glb("bird", buildBirdGlb(true));
+    glb("radar", buildRadarTowerGlb(true));
+    glb("radar-warn", buildRadarTowerGlb(false));
 
-    // Initialize 12 dedicated CustomDataSources for independent layer toggling
-    const layerKeys: LayerKey[] = [
-      'facilities',
-      'runway',
-      'terminal',
-      'perimeter',
-      'sensors',
-      'aircraft',
-      'vehicles',
-      'personnel',
-      'birds',
-      'riskZones',
-      'trajectories',
-      'alerts',
-    ];
-    this.layers = {} as Record<LayerKey, CesiumNS.CustomDataSource>;
-    for (const key of layerKeys) {
-      const ds = new Cesium.CustomDataSource(`layer-${key}`);
-      this.layers[key] = ds;
-      this.viewer.dataSources.add(ds);
+    for (const key of LAYER_KEYS) {
+      this.layers[key] = new Cesium.CustomDataSource(key);
+      this.viewer.dataSources.add(this.layers[key]);
     }
+    this.overlay = new Cesium.CustomDataSource("selection");
+    this.viewer.dataSources.add(this.overlay);
 
-    for (const t of INITIAL_TARGETS) this.targetsById.set(t.id, t);
-    for (const d of INITIAL_DEVICES) this.devicesById.set(d.id, d);
-
-    // Build complete Baoshan Yunrui Airport 3D Digital Twin
-    this.buildRunwayAndTaxiways();
-    this.buildTerminalAndTower();
-    this.buildFacilitiesAndHangar();
-    this.buildPerimeterAndRoads();
-    this.buildRiskZones();
+    this.buildAirfield();
+    this.buildStructures();
+    this.buildZones();
     this.buildSensors();
-    this.buildTargetsAndTrajectories();
-    this.buildBaseStations();
-    this.buildHoloBoundary();
+    this.buildTargets();
+    this.updateDynamicPositions(84.6);
+    this.flyToPreset("overview", true);
 
-    // Update dynamic positions to initial snapshot (10:24:36)
-    this.updateDynamicPositions(DEFAULT_SIM_MINUTE);
-
-    // Set initial camera framing directly onto the hero 3D Baoshan Airport view
-    this.flyToPreset('overview', true);
-
-    // Wire mouse pick & hover interactions
     this.handler = new Cesium.ScreenSpaceEventHandler(scene.canvas);
-    this.handler.setInputAction((movement: { position: CesiumNS.Cartesian2 }) => {
-      const picked = scene.pick(movement.position);
-      if (Cesium.defined(picked) && picked.id instanceof Cesium.Entity) {
-        const entityId = String(picked.id.id);
-        const [kind, ref] = entityId.split(/:(.*)/s);
-        if (kind.startsWith('alert')) {
-          this.callbacks.onSelectAlert?.(ref);
-          return;
-        }
-        if (kind.startsWith('station')) {
-          this.callbacks.onSelectStation?.(ref);
-          return;
-        }
-        const rawTargetId = entityId.replace(/^drop-/, '').replace(/^trail-/, '').replace(/^subbird-([^:]+):.*$/, '$1');
-        if (this.targetsById.has(rawTargetId)) {
-          this.setSelectedTarget(rawTargetId);
-          this.callbacks.onSelectTarget?.(rawTargetId);
-          return;
-        }
-        const rawDevId = entityId.replace(/^dev-cone-/, '').replace(/^dev-ring-/, '');
-        if (this.devicesById.has(rawDevId)) {
-          this.callbacks.onSelectDevice?.(rawDevId);
-          return;
-        }
-      }
-      this.callbacks.onSelectTarget?.(null);
-    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    this.wireInput();
 
-    let lastHoverTs = 0;
-    this.handler.setInputAction((movement: { endPosition: CesiumNS.Cartesian2 }) => {
-      const now = performance.now();
-      if (now - lastHoverTs < 45) return;
-      lastHoverTs = now;
-      const picked = scene.pick(movement.endPosition);
-      if (Cesium.defined(picked) && picked.id instanceof Cesium.Entity) {
-        const entityId = String(picked.id.id);
-        const [kind, ref] = entityId.split(/:(.*)/s);
-        const hovered = kind.startsWith('alert') ? this.alertsById.get(ref) : undefined;
-        const station = kind.startsWith('station') ? BASE_STATIONS.find((b) => b.code === ref) : undefined;
-        if (hovered || station) {
-          scene.canvas.style.cursor = 'pointer';
-          this.callbacks.onHoverInfo?.({
-            id: entityId,
-            title: hovered ? `${hovered.title} · ${hovered.status}` : `${station!.code} · ${station!.name}`,
-            subtitle: hovered
-              ? `${hovered.area} · ${hovered.time.slice(11)}`
-              : `跟踪目标 ${station!.targets} · 时延 ${station!.latency}ms`,
-            risk: hovered ? (hovered.risk === 'mid' ? 'medium' : hovered.risk) : undefined,
-            x: movement.endPosition.x,
-            y: movement.endPosition.y,
-          });
-          return;
-        }
-        const targetId = entityId.replace(/^drop-/, '').replace(/^trail-/, '').replace(/^subbird-([^:]+):.*$/, '$1');
-        const target = this.targetsById.get(targetId);
-        if (target) {
-          scene.canvas.style.cursor = 'pointer';
-          this.callbacks.onHoverInfo?.({
-            id: target.id,
-            title: `${target.callsign} · ${target.name}`,
-            subtitle: `${target.zone} · ${target.altitudeLabel}`,
-            risk: target.risk,
-            x: movement.endPosition.x,
-            y: movement.endPosition.y,
-          });
-          return;
-        }
-        const devId = entityId.replace(/^dev-cone-/, '').replace(/^dev-ring-/, '');
-        const dev = this.devicesById.get(devId);
-        if (dev) {
-          scene.canvas.style.cursor = 'pointer';
-          this.callbacks.onHoverInfo?.({
-            id: dev.id,
-            title: `${dev.code} · ${dev.name}`,
-            subtitle: `覆盖半径 ${dev.coverageRadiusM}m · 在线率 ${dev.uptimePct}%`,
-            x: movement.endPosition.x,
-            y: movement.endPosition.y,
-          });
-          return;
-        }
-      }
-      scene.canvas.style.cursor = 'grab';
-      this.callbacks.onHoverInfo?.(null);
-    }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
-
-    // Emit camera altitude/heading telemetry cleanly (throttled)
-    let lastCamTs = 0;
-    scene.camera.changed.addEventListener(() => {
-      const now = performance.now();
-      if (now - lastCamTs < 180 || this.destroyed) return;
-      lastCamTs = now;
-      this.emitCameraTelemetry();
-    });
-    this.emitCameraTelemetry();
+    this.viewer.camera.percentageChanged = 0.01;
+    this.viewer.camera.changed.addEventListener(this.emitTelemetry);
+    this.viewer.camera.moveEnd.addEventListener(this.emitTelemetry);
   }
 
-  private emitCameraTelemetry() {
-    const Cesium = this.Cesium;
-    const cam = this.viewer.camera;
-    const alt = Math.max(0, Math.round(cam.positionCartographic?.height || 0));
-    const headingDeg = ((Cesium.Math.toDegrees(cam.heading) % 360) + 360) % 360;
-    const pitchDeg = Math.round(Cesium.Math.toDegrees(cam.pitch));
-    const tierLabel =
-      alt > 180000
-        ? 'LEVEL 01 · 全球地球视角'
-        : alt > 12000
-        ? 'LEVEL 02 · 保山区域地形'
-        : 'LEVEL 03 · 机场数字孪生';
-    this.callbacks.onCameraTelemetry?.({
-      altitudeM: alt,
-      headingDeg: Math.round(headingDeg),
-      pitchDeg,
-      tierLabel,
-    });
+  /* ------------------------------ 基础 ------------------------------ */
+  private grade(layer: CesiumNS.ImageryLayer) {
+    layer.brightness = 0.88;
+    layer.contrast = 1.12;
+    layer.saturation = 0.58;
+    layer.gamma = 0.96;
   }
 
-  private buildRunwayAndTaxiways() {
+  private imagery(mode: ImageryMode): CesiumNS.ImageryProvider {
     const Cesium = this.Cesium;
-    const ds = this.layers.runway;
-    const rwCanvas = createRunwayTextureCanvas();
-    const halfLen = ZPBS_ARP.runwayLengthM / 2;
-    const halfWid = ZPBS_ARP.runwayWidthM / 2;
-
-    // Grounded airfield shoulder slab beneath runway + taxiways
-    const apronPoly = [
-      runwayToEnu(-95, -1290, 0),
-      runwayToEnu(430, -1290, 0),
-      runwayToEnu(430, 1290, 0),
-      runwayToEnu(-95, 1290, 0),
-    ].map((p) => {
-      const g = enuToGeo(p);
-      return Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 0.2);
-    });
-    ds.entities.add({
-      id: 'airfield-base-slab',
-      polygon: {
-        hierarchy: new Cesium.PolygonHierarchy(apronPoly),
-        material: Cesium.Color.fromCssColorString('#141c24').withAlpha(0.76),
-        outline: true,
-        outlineColor: Cesium.Color.fromCssColorString('#38bdf8').withAlpha(0.24),
-        height: 0.2,
-      },
-    });
-
-    // Runway 01/19 textured surface aligned via rotated rectangle
-    const rwyCenter = enuToGeo({ east: 0, north: 0, up: 0.6 });
-    const headingRad = Cesium.Math.toRadians(ZPBS_ARP.runwayHeadingDeg);
-
-    // Concrete blast pads at both ends
-    for (const endSign of [-1, 1]) {
-      const bp = enuToGeo(runwayToEnu(0, endSign * (halfLen + 45), 0.45));
-      ds.entities.add({
-        id: `blast-pad-${endSign > 0 ? 'n' : 's'}`,
-        position: Cesium.Cartesian3.fromDegrees(bp.lon, bp.lat, 0.45),
-        orientation: Cesium.Transforms.headingPitchRollQuaternion(
-          Cesium.Cartesian3.fromDegrees(bp.lon, bp.lat, 0.45),
-          new Cesium.HeadingPitchRoll(headingRad, 0, 0)
-        ),
-        box: {
-          dimensions: new Cesium.Cartesian3(halfWid * 2.2, 90, 0.6),
-          material: Cesium.Color.fromCssColorString('#242f3c'),
-        },
+    if (mode === "offline")
+      return new Cesium.SingleTileImageryProvider({
+        url: createOfflineEarthDataUrl(),
+        tileWidth: 1024,
+        tileHeight: 512,
+        rectangle: Cesium.Rectangle.MAX_VALUE,
       });
-    }
-
-    // Main Runway 01/19 with high-res markings canvas
-    ds.entities.add({
-      id: 'runway-01-19',
-      position: Cesium.Cartesian3.fromDegrees(rwyCenter.lon, rwyCenter.lat, 0.8),
-      orientation: Cesium.Transforms.headingPitchRollQuaternion(
-        Cesium.Cartesian3.fromDegrees(rwyCenter.lon, rwyCenter.lat, 0.8),
-        new Cesium.HeadingPitchRoll(headingRad, 0, 0)
-      ),
-      plane: {
-        plane: new Cesium.Plane(Cesium.Cartesian3.UNIT_Z, 0),
-        dimensions: new Cesium.Cartesian2(halfWid * 2, ZPBS_ARP.runwayLengthM),
-        material: new Cesium.ImageMaterialProperty({
-          image: rwCanvas,
-          transparent: false,
-        }),
-      },
+    const service = mode === "dark" ? "Canvas/World_Dark_Gray_Base" : "World_Imagery";
+    const provider = new Cesium.UrlTemplateImageryProvider({
+      url: `https://server.arcgisonline.com/ArcGIS/rest/services/${service}/MapServer/tile/{z}/{y}/{x}`,
+      credit: mode === "dark" ? "Esri Dark Gray Canvas" : "Esri World Imagery",
+      maximumLevel: mode === "dark" ? 16 : 18,
     });
-
-    // Parallel Taxiway A (East side of runway)
-    const txCenter = enuToGeo(runwayToEnu(145, 0, 0.55));
-    ds.entities.add({
-      id: 'taxiway-alpha',
-      position: Cesium.Cartesian3.fromDegrees(txCenter.lon, txCenter.lat, 0.55),
-      orientation: Cesium.Transforms.headingPitchRollQuaternion(
-        Cesium.Cartesian3.fromDegrees(txCenter.lon, txCenter.lat, 0.55),
-        new Cesium.HeadingPitchRoll(headingRad, 0, 0)
-      ),
-      box: {
-        dimensions: new Cesium.Cartesian3(24, 2240, 0.5),
-        material: Cesium.Color.fromCssColorString('#25303d'),
-      },
+    provider.errorEvent.addEventListener(() => {
+      if (!this.destroyed) this.callbacks.onSceneIssue?.("在线影像加载受限，可切换为离线底图");
     });
-
-    // Taxiway yellow centerline guidance
-    const txLinePts = [runwayToEnu(145, -1100, 1.0), runwayToEnu(145, 1100, 1.0)].map((p) => {
-      const g = enuToGeo(p);
-      return Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 1.0);
-    });
-    ds.entities.add({
-      id: 'taxiway-alpha-centerline',
-      polyline: {
-        positions: txLinePts,
-        width: 2,
-        material: Cesium.Color.fromCssColorString('#eab308').withAlpha(0.85),
-      },
-    });
-
-    // Connector taxiways linking runway to parallel taxiway A
-    for (const [idx, y] of [-1080, -560, 0, 580, 1080].entries()) {
-      const connCenter = enuToGeo(runwayToEnu(72, y, 0.52));
-      ds.entities.add({
-        id: `taxi-conn-${idx}`,
-        position: Cesium.Cartesian3.fromDegrees(connCenter.lon, connCenter.lat, 0.52),
-        orientation: Cesium.Transforms.headingPitchRollQuaternion(
-          Cesium.Cartesian3.fromDegrees(connCenter.lon, connCenter.lat, 0.52),
-          new Cesium.HeadingPitchRoll(headingRad, 0, 0)
-        ),
-        box: {
-          dimensions: new Cesium.Cartesian3(145, 22, 0.45),
-          material: Cesium.Color.fromCssColorString('#283340'),
-        },
-      });
-      // Amber taxi guidance line
-      const g1 = enuToGeo(runwayToEnu(18, y, 1.05));
-      const g2 = enuToGeo(runwayToEnu(145, y, 1.05));
-      ds.entities.add({
-        id: `taxi-conn-line-${idx}`,
-        polyline: {
-          positions: [
-            Cesium.Cartesian3.fromDegrees(g1.lon, g1.lat, 1.05),
-            Cesium.Cartesian3.fromDegrees(g2.lon, g2.lat, 1.05),
-          ],
-          width: 1.5,
-          material: Cesium.Color.fromCssColorString('#eab308').withAlpha(0.72),
-        },
-      });
-    }
-
-    // Commercial Apron concrete slab with expansion-joint grid texture in front of T1 terminal
-    const apronCanvas = createApronTextureCanvas();
-    const apronCenter = enuToGeo(runwayToEnu(268, 0, 0.62));
-    ds.entities.add({
-      id: 'commercial-apron',
-      position: Cesium.Cartesian3.fromDegrees(apronCenter.lon, apronCenter.lat, 0.62),
-      orientation: Cesium.Transforms.headingPitchRollQuaternion(
-        Cesium.Cartesian3.fromDegrees(apronCenter.lon, apronCenter.lat, 0.62),
-        new Cesium.HeadingPitchRoll(headingRad, 0, 0)
-      ),
-      plane: {
-        plane: new Cesium.Plane(Cesium.Cartesian3.UNIT_Z, 0),
-        dimensions: new Cesium.Cartesian2(215, 760),
-        material: new Cesium.ImageMaterialProperty({
-          image: apronCanvas,
-          repeat: new Cesium.Cartesian2(3, 10),
-          transparent: false,
-        }),
-        outline: true,
-        outlineColor: Cesium.Color.fromCssColorString('#7dd3fc').withAlpha(0.32),
-      },
-    });
-
-    // PAPI 4-light visual approach slope indicator beside both runway thresholds
-    for (const endSign of [-1, 1]) {
-      for (let k = 0; k < 4; k++) {
-        const g = enuToGeo(runwayToEnu(-38 - k * 8.5, endSign * (halfLen - 260), 1.6));
-        ds.entities.add({
-          id: `papi-${endSign > 0 ? 'n' : 's'}-${k}`,
-          position: Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 1.6),
-          point: {
-            pixelSize: 6.5,
-            color:
-              k < 2
-                ? Cesium.Color.fromCssColorString('#ef4444')
-                : Cesium.Color.fromCssColorString('#ffffff'),
-            outlineColor: Cesium.Color.fromCssColorString('#050a12'),
-            outlineWidth: 1,
-            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6500),
-          },
-        });
-      }
-    }
-
-    // Apron stand markings + labels (S01..S05)
-    for (const stand of AIRPORT_STANDS) {
-      const g = enuToGeo({ east: stand.east, north: stand.north, up: 1.2 });
-      ds.entities.add({
-        id: `stand-box-${stand.id}`,
-        position: Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 1.2),
-        orientation: Cesium.Transforms.headingPitchRollQuaternion(
-          Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 1.2),
-          new Cesium.HeadingPitchRoll(headingRad, 0, 0)
-        ),
-        plane: {
-          plane: new Cesium.Plane(Cesium.Cartesian3.UNIT_Z, 0),
-          dimensions: new Cesium.Cartesian2(56, 62),
-          material: Cesium.Color.fromCssColorString('#38bdf8').withAlpha(0.08),
-          outline: true,
-          outlineColor: Cesium.Color.fromCssColorString('#eab308').withAlpha(0.7),
-        },
-        label: {
-          text: stand.id,
-          font: '600 10px "IBM Plex Mono", monospace',
-          fillColor: Cesium.Color.fromCssColorString('#bae6fd'),
-          outlineColor: Cesium.Color.fromCssColorString('#050a12'),
-          outlineWidth: 2,
-          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          verticalOrigin: Cesium.VerticalOrigin.CENTER,
-          distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 4800),
-        },
-      });
-    }
-
-    // Approach Lighting System (ALS) north & south of Runway 01/19
-    for (const endSign of [-1, 1]) {
-      for (let i = 1; i <= 10; i++) {
-        const y = endSign * (halfLen + i * 52);
-        const g = enuToGeo(runwayToEnu(0, y, 2.2));
-        ds.entities.add({
-          id: `als-${endSign > 0 ? 'n' : 's'}-${i}`,
-          position: Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 2.2),
-          point: {
-            pixelSize: i <= 3 ? 6 : 4,
-            color:
-              i <= 2
-                ? Cesium.Color.fromCssColorString('#ef4444')
-                : Cesium.Color.fromCssColorString('#fef08a'),
-            outlineColor: Cesium.Color.fromCssColorString('#ffffff').withAlpha(0.45),
-            outlineWidth: 1,
-            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 9000),
-          },
-        });
-      }
-    }
-
-    // Runway edge lights
-    for (let y = -halfLen; y <= halfLen; y += 150) {
-      for (const side of [-1, 1]) {
-        const g = enuToGeo(runwayToEnu(side * (halfWid + 4), y, 1.5));
-        ds.entities.add({
-          id: `rwy-edge-${side}-${y}`,
-          position: Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 1.5),
-          point: {
-            pixelSize: 3.5,
-            color:
-              Math.abs(y) > halfLen - 350
-                ? Cesium.Color.fromCssColorString('#fbbf24')
-                : Cesium.Color.fromCssColorString('#e0f2fe'),
-            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6500),
-          },
-        });
-      }
-    }
+    return provider;
   }
 
-  /** Real sculpted glTF 2.0 gull-wing T1 Terminal + boarding bridges + hyperbolic ATC Control Tower */
-  private buildTerminalAndTower() {
-    const Cesium = this.Cesium;
-    const ds = this.layers.terminal;
-    const headingRad = Cesium.Math.toRadians(ZPBS_ARP.runwayHeadingDeg);
-
-    const tGeo = enuToGeo(runwayToEnu(404, 0, 0.4));
-    const tPos = Cesium.Cartesian3.fromDegrees(tGeo.lon, tGeo.lat, 0.4);
-    ds.entities.add({
-      id: 't1-terminal-glb',
-      position: tPos,
-      orientation: this.getModelOrientation(tPos, ZPBS_ARP.runwayHeadingDeg),
-      model: {
-        uri: this.modelUrls.terminal,
-        scale: 1.0,
-        minimumPixelSize: 0,
-      },
-    });
-
-    // Terminal floating landmark label
-    const tLabelGeo = enuToGeo(runwayToEnu(404, 0, 52));
-    ds.entities.add({
-      id: 't1-label',
-      position: Cesium.Cartesian3.fromDegrees(tLabelGeo.lon, tLabelGeo.lat, 52),
-      label: {
-        text: 'T1 航站楼',
-        font: '600 11px "Noto Sans SC", sans-serif',
-        fillColor: Cesium.Color.fromCssColorString('#e6f4ff'),
-        outlineColor: Cesium.Color.fromCssColorString('#050b14'),
-        outlineWidth: 3,
-        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        showBackground: true,
-        backgroundColor: Cesium.Color.fromCssColorString('#071324').withAlpha(0.76),
-        backgroundPadding: new Cesium.Cartesian2(7, 3),
-        pixelOffset: new Cesium.Cartesian2(0, -14),
-        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 3400),
-      },
-    });
-
-    // 5 Articulated Passenger Boarding Bridges connecting T1 concourse to stands S01..S05
-    AIRPORT_STANDS.forEach((stand, idx) => {
-      const y = -240 + idx * 120;
-      const bGeo = enuToGeo(runwayToEnu(334, y, 7.2));
-      const bPos = Cesium.Cartesian3.fromDegrees(bGeo.lon, bGeo.lat, 7.2);
-      ds.entities.add({
-        id: `jetbridge-${stand.id}`,
-        position: bPos,
-        orientation: Cesium.Transforms.headingPitchRollQuaternion(
-          bPos,
-          new Cesium.HeadingPitchRoll(headingRad, 0, 0)
-        ),
-        box: {
-          dimensions: new Cesium.Cartesian3(54, 5.2, 3.8),
-          material: Cesium.Color.fromCssColorString('#c7d6e6'),
-          outline: true,
-          outlineColor: Cesium.Color.fromCssColorString('#38bdf8').withAlpha(0.45),
-        },
-      });
-      const rGeo = enuToGeo(runwayToEnu(360, y, 5.5));
-      const rPos = Cesium.Cartesian3.fromDegrees(rGeo.lon, rGeo.lat, 5.5);
-      ds.entities.add({
-        id: `jetbridge-rotunda-${stand.id}`,
-        position: rPos,
-        cylinder: {
-          length: 10.5,
-          topRadius: 4.5,
-          bottomRadius: 4.5,
-          material: Cesium.Color.fromCssColorString('#9bb0c6'),
-          outline: true,
-          outlineColor: Cesium.Color.fromCssColorString('#e0f2fe').withAlpha(0.35),
-        },
-      });
-      const cabGeo = enuToGeo(runwayToEnu(308, y, 5.2));
-      ds.entities.add({
-        id: `jetbridge-cab-${stand.id}`,
-        position: Cesium.Cartesian3.fromDegrees(cabGeo.lon, cabGeo.lat, 5.2),
-        box: {
-          dimensions: new Cesium.Cartesian3(6.5, 6.2, 4.6),
-          material: Cesium.Color.fromCssColorString('#24384e'),
-          outline: true,
-          outlineColor: Cesium.Color.fromCssColorString('#7dd3fc').withAlpha(0.55),
-        },
-      });
-    });
-
-    // Iconic 64m Hyperbolic ATC Control Tower GLB
-    const towerBaseGeo = enuToGeo(runwayToEnu(368, 340, 0.4));
-    const towerPos = Cesium.Cartesian3.fromDegrees(towerBaseGeo.lon, towerBaseGeo.lat, 0.4);
-    ds.entities.add({
-      id: 'atc-tower-glb',
-      position: towerPos,
-      orientation: this.getModelOrientation(towerPos, ZPBS_ARP.runwayHeadingDeg),
-      model: {
-        uri: this.modelUrls.tower,
-        scale: 1.0,
-      },
-    });
-
-    // Obstruction beacon glow + label
-    const beaconGeo = enuToGeo(runwayToEnu(368, 340, 65.5));
-    ds.entities.add({
-      id: 'atc-beacon',
-      position: Cesium.Cartesian3.fromDegrees(beaconGeo.lon, beaconGeo.lat, 65.5),
-      point: {
-        pixelSize: 8,
-        color: Cesium.Color.fromCssColorString('#ef4444'),
-        outlineColor: Cesium.Color.fromCssColorString('#fecaca'),
-        outlineWidth: 2,
-      },
-      label: {
-        text: 'ATC 塔台',
-        font: '600 10px "Noto Sans SC", sans-serif',
-        fillColor: Cesium.Color.fromCssColorString('#bae6fd'),
-        outlineColor: Cesium.Color.fromCssColorString('#050b14'),
-        outlineWidth: 2,
-        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        pixelOffset: new Cesium.Cartesian2(32, -12),
-        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 3600),
-      },
+  private color(css: string, alpha = 1) {
+    return this.Cesium.Color.fromCssColorString(css).withAlpha(alpha);
+  }
+  private ll([lon, lat]: LonLat, h = 0) {
+    return this.Cesium.Cartesian3.fromDegrees(lon, lat, h);
+  }
+  /** 跑道坐标系（正向 = 航站楼一侧） */
+  private rw(cross: number, along: number, h = 0) {
+    const g = enuToGeo(runwayToEnu(cross, along, h));
+    return this.Cesium.Cartesian3.fromDegrees(g.lon, g.lat, h);
+  }
+  private line(layer: LayerKey, positions: CesiumNS.Cartesian3[], css: string, alpha: number, width = 1, dash = 0, far = 2e7) {
+    const material = dash
+      ? new this.Cesium.PolylineDashMaterialProperty({ color: this.color(css, alpha), dashLength: dash })
+      : this.color(css, alpha);
+    return this.layers[layer].entities.add({
+      polyline: { positions, width, material, distanceDisplayCondition: new this.Cesium.DistanceDisplayCondition(0, far) },
     });
   }
-
-  /** Maintenance Hangar, ARFF Fire Station, Fuel Depot & Parking Deck */
-  private buildFacilitiesAndHangar() {
-    const Cesium = this.Cesium;
-    const ds = this.layers.facilities;
-
-    const addFacilityGlb = (
-      id: string,
-      cross: number,
-      along: number,
-      modelKey: string,
-      label?: string,
-      labelOffsetY = -28,
-      headingOffsetDeg = 0
-    ) => {
-      const g = enuToGeo(runwayToEnu(cross, along, 0.4));
-      const pos = Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 0.4);
-      ds.entities.add({
-        id,
-        position: pos,
-        orientation: this.getModelOrientation(pos, ZPBS_ARP.runwayHeadingDeg + headingOffsetDeg),
-        model: {
-          uri: this.modelUrls[modelKey],
-          scale: 1.0,
-        },
-        label: label
-          ? {
-              text: label,
-              font: '500 10px "Noto Sans SC", sans-serif',
-              fillColor: Cesium.Color.fromCssColorString('#cbd5e1'),
-              outlineColor: Cesium.Color.fromCssColorString('#050a12'),
-              outlineWidth: 2,
-              style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-              pixelOffset: new Cesium.Cartesian2(0, labelOffsetY),
-              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 1650),
-            }
-          : undefined,
-      });
+  private sprite(image: HTMLCanvasElement, extra: CesiumNS.BillboardGraphics.ConstructorOptions = {}) {
+    return {
+      image,
+      scale: 0.5,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      distanceDisplayCondition: new this.Cesium.DistanceDisplayCondition(0, NEAR),
+      ...extra,
     };
+  }
+  private label(layer: LayerKey, position: CesiumNS.Cartesian3, image: HTMLCanvasElement, far = 9000, near = 0) {
+    return this.layers[layer].entities.add({
+      position,
+      billboard: this.sprite(image, {
+        verticalOrigin: this.Cesium.VerticalOrigin.BOTTOM,
+        distanceDisplayCondition: new this.Cesium.DistanceDisplayCondition(near, far),
+      }),
+    });
+  }
 
-    // Main Barrel-Vault Maintenance Hangar GLB (South of Apron, bay facing west toward apron)
-    addFacilityGlb('fac-hangar-main', 395, -620, 'hangar', '机务维修机库', -34, -90);
-    // ARFF Fire & Rescue Station GLB (apparatus doors & watchtower facing west toward runway)
-    addFacilityGlb('fac-fire-station', 402, -460, 'fire-station', '消防救援站', -30, 0);
-    // Air Cargo Logistics Terminal GLB (North of ATC tower)
-    addFacilityGlb('fac-cargo', 418, 495, 'cargo', '航空货运站', -30, 0);
-    // Tiered Glass Operations Control Center GLB & Multi-Deck Solar Parking Deck GLB
-    addFacilityGlb('fac-ops-hq', 505, 80, 'ops-hq', '运行控制中心', -32, 0);
-    addFacilityGlb('fac-parking', 525, -140, 'parking', undefined);
+  /* ------------------------------ 飞行区 ------------------------------ */
+  private buildAirfield() {
+    const half = ZPBS_ARP.runwayLengthM / 2;
+    const w = ZPBS_ARP.runwayWidthM / 2;
+    this.layers.runway.entities.add({
+      polygon: {
+        hierarchy: [this.rw(-w, -half), this.rw(w, -half), this.rw(w, half), this.rw(-w, half)],
+        material: this.color("#05080c", 0.34),
+        height: 0.3,
+      },
+    });
+    for (const s of [-w, w]) this.line("runway", [this.rw(s, -half, 1), this.rw(s, half, 1)], "#eef4fa", 0.85, 1.5);
+    this.line("runway", [this.rw(0, -half + 90, 1), this.rw(0, half - 90, 1)], "#eef4fa", 0.8, 1.2, 18);
+    for (const [name, end] of [["01", RUNWAY_ENDS[1]], ["19", RUNWAY_ENDS[0]]] as const)
+      this.label("runway", this.ll(end, 6), tag(`RWY ${name}`, "", "#eef4fa"), 14000);
+    for (const sign of [-1, 1])
+      for (let i = 1; i <= 8; i++)
+        this.layers.runway.entities.add({
+          position: this.rw(0, sign * (half + i * 55), 2),
+          point: { pixelSize: 3, color: this.color("#f4f1e6", 0.85), distanceDisplayCondition: new this.Cesium.DistanceDisplayCondition(0, 9000) },
+        });
+    for (const pts of Object.values(TAXIWAYS)) this.line("runway", pts.map((p) => this.ll(p, 1)), "#e9bd5b", 0.7, 1.2, 0, 9000);
+    for (const pts of Object.values(APRONS))
+      this.line("runway", [...pts, pts[0]].map((p) => this.ll(p, 1)), TITANIUM, 0.4, 1, 0, 9000);
 
-    // Aviation Fuel Depot (3 cylindrical white tanks)
-    for (let i = 0; i < 3; i++) {
-      const g = enuToGeo(runwayToEnu(435, -830 + i * 42, 7.5));
-      ds.entities.add({
-        id: `fac-fuel-tank-${i}`,
-        position: Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 7.5),
-        cylinder: {
-          length: 14,
-          topRadius: 13,
-          bottomRadius: 13,
-          material: Cesium.Color.fromCssColorString('#c7d4e2'),
+    const ring3 = AIRFIELD_BOUNDARY.map((p) => this.ll(p));
+    ring3.push(ring3[0]);
+    this.layers.perimeter.entities.add({
+      wall: { positions: ring3, maximumHeights: ring3.map(() => 12), minimumHeights: ring3.map(() => 0), material: this.color(ICE, 0.09) },
+    });
+    this.line("perimeter", AIRFIELD_BOUNDARY.concat([AIRFIELD_BOUNDARY[0]]).map((p) => this.ll(p, 12)), ICE, 0.55, 1.2);
+  }
+
+  /** 建筑体量：轮廓取自影像，高度为示意值 */
+  private buildStructures() {
+    const Cesium = this.Cesium;
+    for (const b of BUILDINGS) {
+      const hero = b.id.startsWith("t1");
+      this.layers[hero ? "terminal" : "facilities"].entities.add({
+        id: `building:${b.id}`,
+        polygon: {
+          hierarchy: b.ring.map((p) => this.ll(p)),
+          height: 0,
+          extrudedHeight: b.id === "t1" ? b.height - 4 : b.height,
+          material: this.color(b.id === "t1" ? "#34495c" : hero ? "#dfe5ec" : "#8b98a8", hero ? 0.94 : 0.62),
           outline: true,
-          outlineColor: Cesium.Color.fromCssColorString('#f59e0b').withAlpha(0.55),
-        },
-        label:
-          i === 1
-            ? {
-                text: '航空油库',
-                font: '500 10px "Noto Sans SC", sans-serif',
-                fillColor: Cesium.Color.fromCssColorString('#fde68a'),
-                outlineColor: Cesium.Color.fromCssColorString('#050a12'),
-                outlineWidth: 2,
-                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-                pixelOffset: new Cesium.Cartesian2(0, -20),
-                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 1650),
-              }
-            : undefined,
-      });
-    }
-  }
-
-  private buildPerimeterAndRoads() {
-    const Cesium = this.Cesium;
-    const ds = this.layers.perimeter;
-    const fencePts = [
-      runwayToEnu(-330, -1380, 2),
-      runwayToEnu(590, -1380, 2),
-      runwayToEnu(615, 760, 2),
-      runwayToEnu(490, 1380, 2),
-      runwayToEnu(-330, 1380, 2),
-      runwayToEnu(-330, -1380, 2),
-    ].map((p) => {
-      const g = enuToGeo(p);
-      return Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 2.5);
-    });
-
-    ds.entities.add({
-      id: 'airport-perimeter-fence',
-      polyline: {
-        positions: fencePts,
-        width: 2.2,
-        material: new Cesium.PolylineDashMaterialProperty({
-          color: Cesium.Color.fromCssColorString('#38bdf8').withAlpha(0.75),
-          dashLength: 14,
-        }),
-      },
-    });
-
-    // West & East perimeter patrol roads
-    for (const [name, cross] of [
-      ['west', -160],
-      ['east', 205],
-    ] as const) {
-      const r1 = enuToGeo(runwayToEnu(cross, -1240, 0.8));
-      const r2 = enuToGeo(runwayToEnu(cross, 1240, 0.8));
-      ds.entities.add({
-        id: `service-road-${name}`,
-        polyline: {
-          positions: [
-            Cesium.Cartesian3.fromDegrees(r1.lon, r1.lat, 0.8),
-            Cesium.Cartesian3.fromDegrees(r2.lon, r2.lat, 0.8),
-          ],
-          width: 3,
-          material: Cesium.Color.fromCssColorString('#64748b').withAlpha(0.75),
+          outlineColor: this.color(hero ? "#f2f6fa" : "#b8c4d1", hero ? 0.75 : 0.4),
         },
       });
     }
-
-    // Approach highway feeding terminal east side
-    const hwyPts = [
-      runwayToEnu(570, -1100, 1),
-      runwayToEnu(555, -180, 1),
-      runwayToEnu(475, 0, 1),
-      runwayToEnu(555, 220, 1),
-      runwayToEnu(580, 920, 1),
-    ].map((p) => {
-      const g = enuToGeo(p);
-      return Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 1.0);
-    });
-    ds.entities.add({
-      id: 'terminal-access-road',
-      polyline: {
-        positions: hwyPts,
-        width: 5,
-        material: Cesium.Color.fromCssColorString('#334155').withAlpha(0.9),
+    /* 航站楼分层：深色玻璃幕墙之上是钛银屋面 */
+    const t1 = BUILDINGS.find((b) => b.id === "t1")!;
+    this.layers.terminal.entities.add({
+      id: "building:t1-roof",
+      polygon: {
+        hierarchy: t1.ring.map((p) => this.ll(p)),
+        height: t1.height - 4,
+        extrudedHeight: t1.height,
+        material: this.color("#c9d3de"),
+        outline: true,
+        outlineColor: this.color("#f4f8fb", 0.9),
       },
     });
+    for (const p of SKYLIGHTS)
+      this.layers.terminal.entities.add({
+        position: this.ll(p, 16.4),
+        ellipse: { semiMajorAxis: 9, semiMinorAxis: 9, height: 16.4, material: this.color("#24485c", 0.95) },
+      });
+    this.label("terminal", this.ll(SKYLIGHTS[1], 34), tag("T1 航站楼", "", ICE), 9000);
+
+    STAND_POINTS.forEach((p, i) => {
+      const id = `S0${i + 1}`;
+      const s = geoToEnu({ lon: p[0], lat: p[1], alt: 0 });
+      const h = (ZPBS_ARP.runwayHeadingDeg * Math.PI) / 180;
+      /* 廊桥：自机头向西延伸至航站楼立面 */
+      const at = (d: number): LonLat => {
+        const g = enuToGeo({ east: s.east - Math.cos(h) * d, north: s.north + Math.sin(h) * d, up: 0 });
+        return [g.lon, g.lat];
+      };
+      this.layers.terminal.entities.add({
+        corridor: { positions: [this.ll(at(20)), this.ll(at(50))], width: 4, height: 4, extrudedHeight: 7.5, material: this.color(TITANIUM, 0.95) },
+      });
+      this.label("terminal", this.ll(at(-24), 2), tag(id), 1500);
+    });
+
+    const [lon, lat] = TOWER_POINT;
+    this.layers.facilities.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(lon, lat, 17),
+      cylinder: { length: 34, topRadius: 3.2, bottomRadius: 4.5, material: this.color(TITANIUM) },
+    });
+    this.layers.facilities.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(lon, lat, 37),
+      cylinder: { length: 6, topRadius: 8, bottomRadius: 6, material: this.color("#2c5a70") },
+    });
+    this.label("facilities", Cesium.Cartesian3.fromDegrees(lon, lat, 46), tag("塔台 · 位置待核实", "", TITANIUM), 3400);
   }
 
-  private buildRiskZones() {
-    const Cesium = this.Cesium;
-    const ds = this.layers.riskZones;
-
-    // North RWY 19 approach clearance funnel & bird high-risk intrusion corridor
-    const northZonePts = [
-      runwayToEnu(-130, 620, 0),
-      runwayToEnu(130, 620, 0),
-      runwayToEnu(420, 1780, 0),
-      runwayToEnu(-420, 1780, 0),
-    ].map((p) => {
-      const g = enuToGeo(p);
-      return Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 2);
-    });
-    ds.entities.add({
-      id: 'risk-zone-north-bird',
-      polygon: {
-        hierarchy: new Cesium.PolygonHierarchy(northZonePts),
-        material: Cesium.Color.fromCssColorString('#ef4444').withAlpha(0.16),
-        outline: true,
-        outlineColor: Cesium.Color.fromCssColorString('#ef4444').withAlpha(0.75),
-        outlineWidth: 2,
-        height: 2,
-      },
-    });
-
-    // West UAV geofence warning buffer
-    const westRing = buildRingPolygon(runwayToEnu(-520, 180, 0), 340, 32).map((g) =>
-      Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 3)
-    );
-    ds.entities.add({
-      id: 'risk-zone-west-uav',
-      polygon: {
-        hierarchy: new Cesium.PolygonHierarchy(westRing),
-        material: Cesium.Color.fromCssColorString('#f59e0b').withAlpha(0.13),
-        outline: true,
-        outlineColor: Cesium.Color.fromCssColorString('#f59e0b').withAlpha(0.7),
-        outlineWidth: 1.5,
-        height: 3,
-      },
-    });
-
-    // South wetland caution buffer
-    const southRing = buildRingPolygon(runwayToEnu(-200, -1080, 0), 320, 28).map((g) =>
-      Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 2)
-    );
-    ds.entities.add({
-      id: 'risk-zone-south-wetland',
-      polygon: {
-        hierarchy: new Cesium.PolygonHierarchy(southRing),
-        material: Cesium.Color.fromCssColorString('#f59e0b').withAlpha(0.1),
-        outline: true,
-        outlineColor: Cesium.Color.fromCssColorString('#f59e0b').withAlpha(0.55),
-        height: 2,
-      },
-    });
+  /** 净空与保护区（示意范围，非公布的净空限制面） */
+  private buildZones() {
+    const zone = (pts: [number, number][], css: string, fill: number, edge: number, dash = 14) => {
+      const ring3 = pts.map(([c, a]) => this.rw(c, a, 1.5));
+      if (fill)
+        this.layers.riskZones.entities.add({ polygon: { hierarchy: ring3, height: 0.8, material: this.color(css, fill) } });
+      this.line("riskZones", [...ring3, ring3[0]], css, edge, 1.2, dash);
+    };
+    zone([[-150, -1330], [150, -1330], [150, 1330], [-150, 1330]], AMBER, 0, 0.55);
+    for (const s of [-1, 1])
+      zone([[-150, s * 1330], [150, s * 1330], [480, s * 3300], [-480, s * 3300]], ICE, 0.05, 0.55);
+    this.label("riskZones", this.rw(0, 2350, 4), tag("19 端进近保护区 · 示意", "", ICE), 14000, 1500);
+    this.label("riskZones", this.rw(0, -2350, 4), tag("01 端进近保护区 · 示意", "", ICE), 14000, 1500);
   }
 
   private buildSensors() {
     const Cesium = this.Cesium;
-    const ds = this.layers.sensors;
-    for (const dev of INITIAL_DEVICES) {
-      const g = enuToGeo({ east: dev.east, north: dev.north, up: dev.heightM });
-      const baseColor =
-        dev.status === 'online'
-          ? Cesium.Color.fromCssColorString('#38bdf8')
-          : Cesium.Color.fromCssColorString('#f59e0b');
-
-      // Sculpted 3D Radar / EO Pedestal Tower GLB
-      const towerPos = Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 0.4);
-      ds.entities.add({
-        id: dev.id,
-        position: towerPos,
-        orientation: this.getModelOrientation(towerPos, 0),
-        model: {
-          uri: dev.status === 'online' ? this.modelUrls['radar-online'] : this.modelUrls['radar-warn'],
-          scale: Math.max(0.65, dev.heightM / 28),
-        },
-        label: {
-          text: dev.code,
-          font: '600 9px "IBM Plex Mono", monospace',
-          fillColor: Cesium.Color.fromCssColorString('#bae6fd'),
-          outlineColor: Cesium.Color.fromCssColorString('#050a12'),
-          outlineWidth: 2,
-          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          pixelOffset: new Cesium.Cartesian2(0, -34),
-          distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 2800),
-        },
-      });
-
-      // Translucent coverage ring on ground
-      ds.entities.add({
-        id: `dev-ring-${dev.id}`,
-        position: Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 1.5),
-        ellipse: {
-          semiMajorAxis: dev.coverageRadiusM * 0.45,
-          semiMinorAxis: dev.coverageRadiusM * 0.45,
-          material: baseColor.withAlpha(0.025),
-          outline: true,
-          outlineColor: baseColor.withAlpha(0.2),
-          outlineWidth: 1.5,
-          height: 1.5,
-        },
-      });
-    }
-  }
-
-  private buildTargetsAndTrajectories() {
-    const Cesium = this.Cesium;
-    for (const target of INITIAL_TARGETS) {
-      const layerKey =
-        target.category === 'bird'
-          ? 'birds'
-          : target.category === 'aircraft'
-          ? 'aircraft'
-          : target.category === 'vehicle'
-          ? 'vehicles'
-          : target.category === 'personnel'
-          ? 'personnel'
-          : target.category === 'uav'
-          ? 'birds' // keep UAV visible under dynamic airspace/threat monitoring
-          : 'facilities';
-
-      const ds = this.layers[layerKey];
-      const initState = interpolateWaypoints(target.waypoints, DEFAULT_SIM_MINUTE, target.headingDeg);
-      const pos = Cesium.Cartesian3.fromDegrees(initState.geo.lon, initState.geo.lat, initState.alt);
-      const isSelected = target.id === this.selectedTargetId;
-      const isHeroLabel =
-        target.id === 'bird-flock-01' ||
-        target.id === 'uav-01' ||
-        target.id === 'ac-mu5723';
-
-      const use3dModel =
-        target.category === 'aircraft' ||
-        target.category === 'vehicle' ||
-        target.category === 'uav' ||
-        target.category === 'bird';
-
-      const modelUri =
-        target.category === 'aircraft'
-          ? target.callsign.startsWith('MU')
-            ? this.modelUrls['ac-red']
-            : target.callsign.startsWith('CA') || target.callsign.startsWith('3U')
-            ? this.modelUrls['ac-amber']
-            : target.callsign.startsWith('CZ')
-            ? this.modelUrls['ac-blue']
-            : this.modelUrls['ac-cyan']
-          : target.category === 'vehicle'
-          ? target.id.includes('arff')
-            ? this.modelUrls['veh-fire']
-            : target.id.includes('fuel')
-            ? this.modelUrls['veh-fuel']
-            : target.id.includes('fme')
-            ? this.modelUrls['veh-follow']
-            : this.modelUrls['veh-patrol']
-          : target.category === 'uav'
-          ? this.modelUrls.drone
-          : target.risk === 'high'
-          ? this.modelUrls['bird-high']
-          : this.modelUrls['bird-med'];
-
-      const modelScale =
-        target.category === 'aircraft'
-          ? 1.08
-          : target.category === 'vehicle'
-          ? 1.65
-          : target.category === 'uav'
-          ? 4.2
-          : target.risk === 'high'
-          ? 2.8
-          : 1.5;
-
-      const labelOffset =
-        target.id === 'bird-flock-01'
-          ? new Cesium.Cartesian2(-86, -44)
-          : target.id === 'ac-mu5723'
-          ? new Cesium.Cartesian2(82, -26)
-          : new Cesium.Cartesian2(-64, -28);
-
-      const entity = ds.entities.add({
-        id: target.id,
-        position: pos,
-        orientation: use3dModel
-          ? this.getModelOrientation(
-              pos,
-              initState.headingDeg,
-              target.id === 'ac-mu5723' ? -4 : target.id === 'ac-ca4182' ? 9 : 0
-            )
-          : undefined,
-        model: use3dModel
-          ? {
-              uri: modelUri,
-              scale: modelScale,
-              minimumPixelSize:
-                target.category === 'aircraft'
-                  ? 34
-                  : target.category === 'vehicle'
-                  ? 22
-                  : target.category === 'uav'
-                  ? 28
-                  : target.risk === 'high'
-                  ? 30
-                  : 14,
-              maximumScale: target.category === 'aircraft' ? 120 : 60,
-            }
-          : undefined,
-        billboard: !use3dModel
-          ? {
-              image: getTargetIconDataUrl(target.category, target.risk, isSelected),
-              width: 22,
-              height: 22,
-              verticalOrigin: Cesium.VerticalOrigin.CENTER,
-              disableDepthTestDistance: Number.POSITIVE_INFINITY,
-            }
-          : {
-              // Subtle marker visible only when zoomed far out (regional/global scale)
-              image: getTargetIconDataUrl(target.category, target.risk, isSelected),
-              width: target.risk === 'high' ? 32 : 20,
-              height: target.risk === 'high' ? 32 : 20,
-              verticalOrigin: Cesium.VerticalOrigin.CENTER,
-              disableDepthTestDistance: Number.POSITIVE_INFINITY,
-              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(4200, Number.POSITIVE_INFINITY),
-            },
-        label: isHeroLabel
-          ? {
-              text:
-                target.id === 'bird-flock-01'
-                  ? 'FLK-N01  鸟群 ×38'
-                  : target.id === 'ac-mu5723'
-                  ? `${target.callsign}  进近 RWY19`
-                  : 'UAV-X01  低空目标',
-              font: '600 10.5px "Noto Sans SC", sans-serif',
-              fillColor:
-                target.risk === 'high'
-                  ? Cesium.Color.fromCssColorString('#fecaca')
-                  : target.risk === 'medium'
-                  ? Cesium.Color.fromCssColorString('#fde68a')
-                  : Cesium.Color.fromCssColorString('#e0f2fe'),
-              showBackground: true,
-              backgroundColor:
-                target.risk === 'high'
-                  ? Cesium.Color.fromCssColorString('#450a0a').withAlpha(0.90)
-                  : target.risk === 'medium'
-                  ? Cesium.Color.fromCssColorString('#451a03').withAlpha(0.88)
-                  : Cesium.Color.fromCssColorString('#07172a').withAlpha(0.88),
-              backgroundPadding: new Cesium.Cartesian2(7, 4),
-              pixelOffset: labelOffset,
-              disableDepthTestDistance: Number.POSITIVE_INFINITY,
-              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 18000),
-            }
-          : undefined,
-      });
-      this.targetEntities.set(target.id, entity);
-
-      // Vertical altitude drop line for airborne objects
-      if (target.altitudeMaxM > 20) {
-        const dropLine = ds.entities.add({
-          id: `drop-${target.id}`,
-          polyline: {
-            positions: [
-              Cesium.Cartesian3.fromDegrees(initState.geo.lon, initState.geo.lat, 1),
-              pos,
-            ],
-            width: target.risk === 'high' ? 1.8 : 1.0,
-            material: new Cesium.PolylineDashMaterialProperty({
-              color:
-                target.risk === 'high'
-                  ? Cesium.Color.fromCssColorString('#ef4444').withAlpha(0.65)
-                  : target.category === 'aircraft'
-                  ? Cesium.Color.fromCssColorString('#38bdf8').withAlpha(0.5)
-                  : Cesium.Color.fromCssColorString('#f59e0b').withAlpha(0.45),
-              dashLength: 10,
-            }),
-          },
-        });
-        this.targetDropLines.set(target.id, dropLine);
-      }
-
-      // Full 3D flight/movement trajectory polyline in `trajectories` layer
-      if (target.waypoints.length >= 2) {
-        const trajPositions = target.waypoints.map((w) => {
-          const g = enuToGeo({ east: w.east, north: w.north, up: w.alt });
-          return Cesium.Cartesian3.fromDegrees(g.lon, g.lat, Math.max(w.alt, 2));
-        });
-        const isMajor =
-          target.id === 'ac-mu5723' ||
-          target.id === 'ac-ca4182' ||
-          target.id === 'bird-flock-01' ||
-          target.id === 'bird-flock-02' ||
-          target.id === 'uav-01';
-
-        this.layers.trajectories.entities.add({
-          id: `trail-${target.id}`,
-          polyline: {
-            positions: trajPositions,
-            width: target.id === 'ac-mu5723' ? 3.2 : target.id === 'bird-flock-01' ? 2.6 : 1.6,
-            material: isMajor
-              ? new Cesium.PolylineDashMaterialProperty({
-                  color:
-                    target.category === 'bird'
-                      ? Cesium.Color.fromCssColorString(target.risk === 'high' ? '#ef4444' : '#f59e0b').withAlpha(0.88)
-                      : target.category === 'uav'
-                      ? Cesium.Color.fromCssColorString('#f59e0b').withAlpha(0.82)
-                      : Cesium.Color.fromCssColorString('#38bdf8').withAlpha(0.92),
-                  dashLength: 16,
-                })
-              : Cesium.Color.fromCssColorString(
-                  target.category === 'bird'
-                    ? '#f87171'
-                    : target.category === 'vehicle'
-                    ? '#34d399'
-                    : '#7dd3fc'
-                ).withAlpha(0.32),
-          },
-        });
-      }
-
-      // Multi-bird 3D flock formation + volumetric crimson risk cone for high-risk bird intrusion
-      if (target.id === 'bird-flock-01' || target.id === 'bird-flock-02') {
-        const isHigh = target.id === 'bird-flock-01';
-        const coneEntity = this.layers.birds.entities.add({
-          id: `flock-cone-${target.id}`,
-          position: Cesium.Cartesian3.fromDegrees(initState.geo.lon, initState.geo.lat, initState.alt / 2),
-          cylinder: {
-            length: Math.max(initState.alt, 120),
-            topRadius: isHigh ? 195 : 130,
-            bottomRadius: isHigh ? 38 : 28,
-            material: Cesium.Color.fromCssColorString(isHigh ? '#ef4444' : '#f59e0b').withAlpha(
-              isHigh ? 0.22 : 0.14
-            ),
-            outline: true,
-            outlineColor: Cesium.Color.fromCssColorString(isHigh ? '#f87171' : '#fbbf24').withAlpha(0.55),
-          },
-        });
-        this.flockConeEntities.set(target.id, coneEntity);
-
-        // Sculpted 3D gliding birds flying in swirling formation inside the intrusion envelope
-        const subCount = isHigh ? 14 : 7;
-        for (let i = 0; i < subCount; i++) {
-          const angle = (i / subCount) * Math.PI * 2;
-          const r = 38 + (i % 4) * 32;
-          const entity = this.layers.birds.entities.add({
-            id: `subbird-${target.id}:${i}`,
-            position: pos,
-            orientation: this.getModelOrientation(pos, initState.headingDeg),
-            model: {
-              uri: isHigh ? this.modelUrls['bird-high'] : this.modelUrls['bird-med'],
-              scale: isHigh ? 1.85 + (i % 3) * 0.35 : 1.45,
-              minimumPixelSize: 12,
-            },
-          });
-          this.birdSubEntities.push({
-            flockId: target.id,
-            entity,
-            offsetEast: Math.cos(angle) * r,
-            offsetNorth: Math.sin(angle) * r,
-            offsetAlt: ((i % 3) - 1) * 34,
-            phase: i * 0.85,
-          });
-        }
-      }
-
-      // Sensor tracking sightline for key targets
-      if (target.sensorId && (target.risk === 'high' || target.risk === 'medium')) {
-        const dev = this.devicesById.get(target.sensorId);
-        if (dev) {
-          const devGeo = enuToGeo({ east: dev.east, north: dev.north, up: dev.heightM });
-          const line = this.layers.alerts.entities.add({
-            id: `trackline-${target.id}`,
-            polyline: {
-              positions: [
-                Cesium.Cartesian3.fromDegrees(devGeo.lon, devGeo.lat, dev.heightM),
-                pos,
-              ],
-              width: 1.4,
-              material: new Cesium.PolylineDashMaterialProperty({
-                color: Cesium.Color.fromCssColorString(
-                  target.risk === 'high' ? '#ef4444' : '#f59e0b'
-                ).withAlpha(0.7),
-                dashLength: 12,
-              }),
-            },
-          });
-          this.trackingLineEntities.set(target.id, line);
-        }
-      }
-    }
-  }
-
-  /** 5G-A 通感基站：实体塔 + 旋转扫描扇面 + 扩散波纹 */
-  private buildBaseStations() {
-    const Cesium = this.Cesium;
-    const ds = this.layers.sensors;
-    const cyan = Cesium.Color.fromCssColorString('#4cc9ff');
-    BASE_STATIONS.forEach((bs, idx) => {
+    const ds = this.layers.sensors.entities;
+    BASE_STATIONS.forEach((bs, i) => {
       const g = schematicToGeo(bs.pos);
-      const center = Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 0.5);
-      const frame = Cesium.Transforms.eastNorthUpToFixedFrame(center);
-      const radius = 420;
-      const sector = () => {
-        const t = (performance.now() / 1000) * 0.9 + idx * 2.1;
-        const pts = [new Cesium.Cartesian3(0, 0, 3)];
-        for (let i = 0; i <= 10; i++) {
-          const a = -t + (i / 10) * 0.75;
-          pts.push(new Cesium.Cartesian3(Math.cos(a) * radius, Math.sin(a) * radius, 3));
-        }
-        return new Cesium.PolygonHierarchy(
-          pts.map((p) => Cesium.Matrix4.multiplyByPoint(frame, p, new Cesium.Cartesian3()))
-        );
-      };
-      ds.entities.add({
-        id: `station-sweep:${bs.code}`,
-        polygon: {
-          hierarchy: new Cesium.CallbackProperty(sector, false),
-          material: cyan.withAlpha(0.16),
-          perPositionHeight: true,
-        },
-      });
-      const ring = Array.from({ length: 73 }, (_, i) => {
-        const a = (i / 72) * Math.PI * 2;
-        return Cesium.Matrix4.multiplyByPoint(
-          frame,
-          new Cesium.Cartesian3(Math.cos(a) * radius, Math.sin(a) * radius, 3),
-          new Cesium.Cartesian3()
-        );
-      });
-      ds.entities.add({
-        id: `station-ring:${bs.code}`,
-        polyline: { positions: ring, width: 1.2, material: cyan.withAlpha(0.45) },
-      });
-      ds.entities.add({
+      const base: LonLat = [g.lon, g.lat];
+      this.line("sensors", [this.ll(base), this.ll(base, 45)], ICE, 0.9, 2);
+      ds.add({
         id: `station:${bs.code}`,
-        position: Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 34),
-        polyline: {
-          positions: [center, Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 34)],
-          width: 3,
-          material: new Cesium.PolylineGlowMaterialProperty({ color: cyan, glowPower: 0.25 }),
-        },
-        point: {
-          pixelSize: 8,
-          color: Cesium.Color.WHITE,
-          outlineColor: cyan,
-          outlineWidth: 3,
-        },
-        label: {
-          text: `5G-A · ${bs.code.slice(-2)}`,
-          font: '600 11px "Barlow Semi Condensed", sans-serif',
-          fillColor: Cesium.Color.fromCssColorString('#d6f3ff'),
-          showBackground: true,
-          backgroundColor: Cesium.Color.fromCssColorString('#061426').withAlpha(0.82),
-          backgroundPadding: new Cesium.Cartesian2(7, 4),
-          pixelOffset: new Cesium.Cartesian2(0, -22),
-          distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 5200),
-        },
+        position: this.ll(base, 45),
+        billboard: this.sprite(marker("sensor", ICE, "round"), { scale: 0.42 }),
       });
+      this.label("sensors", this.ll(base, 62), tag(`5G-A 0${i + 1}`, "", ICE), 2600);
+      const circle = Array.from({ length: 73 }, (_, k) => {
+        const a = (k / 72) * Math.PI * 2;
+        const e = geoToEnu(g);
+        const p = enuToGeo({ east: e.east + Math.cos(a) * 420, north: e.north + Math.sin(a) * 420, up: 0 });
+        return Cesium.Cartesian3.fromDegrees(p.lon, p.lat, 1);
+      });
+      this.line("sensors", circle, ICE, 0.24, 1);
     });
+    for (const d of INITIAL_DEVICES) {
+      const g = enuToGeo({ east: d.east, north: d.north, up: 0 });
+      const position = Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 0);
+      ds.add({
+        id: `device:${d.id}`,
+        position,
+        model: { uri: this.urls[d.status === "online" ? "radar" : "radar-warn"], minimumPixelSize: 20, maximumScale: 6 },
+      });
+    }
   }
 
-  /** 飞行区全息电子围栏 + 跑道辉光轮廓 */
-  private buildHoloBoundary() {
+  /* ------------------------------ 动态目标 ------------------------------ */
+  private orientation(position: CesiumNS.Cartesian3, headingDeg: number, pitch = 0) {
     const Cesium = this.Cesium;
-    const ds = this.layers.perimeter;
-    const ring = (w: number, l: number, h: number) =>
-      [
-        [-w, -l],
-        [w, -l],
-        [w, l],
-        [-w, l],
-        [-w, -l],
-      ].map(([x, y]) => {
-        const g = enuToGeo(runwayToEnu(x + 40, y, h));
-        return Cesium.Cartesian3.fromDegrees(g.lon, g.lat, h);
-      });
-    const positions = ring(540, 1420, 0);
-    ds.entities.add({
-      id: 'holo-wall',
-      wall: {
-        positions,
-        minimumHeights: positions.map(() => 0),
-        maximumHeights: positions.map(() => 36),
-        material: Cesium.Color.fromCssColorString('#4cc9ff').withAlpha(0.07),
-        outline: true,
-        outlineColor: Cesium.Color.fromCssColorString('#4cc9ff').withAlpha(0.35),
-      },
-    });
-    ds.entities.add({
-      id: 'holo-runway',
-      polyline: {
-        positions: ring(30, 1205, 2).map((p) => p),
-        width: 7,
-        material: new Cesium.PolylineGlowMaterialProperty({
-          color: Cesium.Color.fromCssColorString('#4cc9ff').withAlpha(0.7),
-          glowPower: 0.18,
-        }),
-      },
-    });
+    return Cesium.Transforms.headingPitchRollQuaternion(
+      position,
+      new Cesium.HeadingPitchRoll(Cesium.Math.toRadians(headingDeg - 90), Cesium.Math.toRadians(pitch), 0),
+    );
   }
 
-  private alertPosition(alert: AlertItem, up: number) {
-    const g = schematicToGeo(alert.pos, up);
-    return this.Cesium.Cartesian3.fromDegrees(g.lon, g.lat, up);
+  private buildTargets() {
+    const Cesium = this.Cesium;
+    for (const t of INITIAL_TARGETS) {
+      const layer = this.layers[layerOf(t)];
+      const position = Cesium.Cartesian3.ZERO;
+      let entity: CesiumNS.Entity.ConstructorOptions = { id: t.id, position };
+      if (t.category === "aircraft") {
+        entity.model = { uri: this.urls[t.risk === "low" && isAirborne(t) ? "ac" : "ac-alt"], minimumPixelSize: isAirborne(t) ? 48 : 28, maximumScale: 40 };
+      } else if (t.category === "vehicle") {
+        const key = t.id.includes("arff") ? "fire" : t.id.includes("fuel") ? "fuel" : t.id.includes("fme") ? "follow" : "patrol";
+        entity.model = { uri: this.urls[key], scale: 1.4, minimumPixelSize: 18, maximumScale: 30 };
+      } else if (t.category === "uav") {
+        entity.model = { uri: this.urls.drone, scale: 3, minimumPixelSize: 30, maximumScale: 40 };
+        entity.billboard = this.sprite(marker("drone", targetColor(t), "round"), { pixelOffset: new Cesium.Cartesian2(0, -24), scale: 0.45 });
+      } else if (t.category === "bird") {
+        entity.point = {
+          pixelSize: t.risk === "low" ? 4 : 6,
+          color: this.color(targetColor(t), t.risk === "low" ? 0.75 : 1),
+          outlineColor: this.color("#080b10", 0.8),
+          outlineWidth: 1,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        };
+      } else {
+        entity.billboard = this.sprite(marker(TARGET_GLYPH[t.category], ICE, "round"), { scale: 0.34 });
+      }
+      this.targets.set(t.id, layer.entities.add(entity));
+
+      if (t.waypoints.length > 1) {
+        const css = targetColor(t);
+        const past = this.layers.trajectories.entities.add({ polyline: { positions: [], width: 2, material: this.color(css, 0.85) } });
+        const next = this.layers.trajectories.entities.add({
+          polyline: { positions: [], width: 1.2, material: new Cesium.PolylineDashMaterialProperty({ color: this.color(css, 0.6), dashLength: 10 }) },
+        });
+        this.trails.set(t.id, { past, next });
+      }
+
+      if (t.category === "bird" && t.id.startsWith("bird-flock")) {
+        const count = t.risk === "high" ? 16 : 8;
+        for (let i = 0; i < count; i++) {
+          const a = i * 2.4;
+          const r = 22 + Math.sqrt(i) * 30;
+          this.flock.push({
+            flockId: t.id,
+            entity: this.layers.birds.entities.add({
+              id: `subbird:${t.id}:${i}`,
+              position,
+              model: { uri: this.urls.bird, scale: 0.7, minimumPixelSize: 11, maximumScale: 20, color: this.color(targetColor(t)), colorBlendMode: Cesium.ColorBlendMode.MIX, colorBlendAmount: 0.45 },
+            }),
+            east: Math.cos(a) * r,
+            north: Math.sin(a) * r,
+            up: ((i % 3) - 1) * 22,
+            phase: i * 0.8,
+          });
+        }
+      }
+    }
   }
 
-  /** 以后台告警数据为唯一来源重建三维告警信标 */
-  public setAlerts(alerts: AlertItem[], selectedId: string | null) {
+  private sample(t: AirportTarget, minute: number) {
+    const s = interpolateWaypoints(t.waypoints, minute, t.headingDeg);
+    return { s, pos: this.Cesium.Cartesian3.fromDegrees(s.geo.lon, s.geo.lat, Math.max(s.alt, 1.5)) };
+  }
+
+  public updateDynamicPositions(minute: number) {
     if (this.destroyed) return;
     const Cesium = this.Cesium;
-    const ds = this.layers.alerts;
-    for (const id of this.alertEntityIds) ds.entities.removeById(id);
-    this.alertEntityIds = [];
-    this.alertsById.clear();
-    const add = (e: CesiumNS.Entity.ConstructorOptions) => {
-      ds.entities.add(e);
-      this.alertEntityIds.push(String(e.id));
-    };
+    this.minute = minute;
+    const refreshTrails = Math.abs(minute - this.trailMinute) > 0.5;
+    if (refreshTrails) this.trailMinute = minute;
 
-    alerts.forEach((alert, idx) => {
-      this.alertsById.set(alert.id, alert);
-      const sel = alert.id === selectedId;
-      const color = Cesium.Color.fromCssColorString(alert.closed ? '#6f86a6' : RISK_COLOR[alert.risk]);
-      const top = alert.altitude ?? (alert.closed ? 30 : alert.risk === 'high' ? 110 : 70);
-      const base = this.alertPosition(alert, 4);
-      const head = this.alertPosition(alert, top);
-      const radius = alert.risk === 'high' ? 90 : 60;
-
-      if (!alert.closed) {
-        add({
-          id: `alert-zone:${alert.id}`,
-          position: base,
-          ellipse: {
-            semiMajorAxis: radius,
-            semiMinorAxis: radius,
-            material: color.withAlpha(sel ? 0.26 : 0.12),
-            outline: true,
-            outlineColor: color.withAlpha(0.85),
-            height: 4,
-          },
-        });
-        add({
-          id: `alert-pulse:${alert.id}`,
-          position: head,
-          billboard: {
-            image: ringImage(RISK_COLOR[alert.risk]),
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
-            scale: new Cesium.CallbackProperty(
-              () => 0.35 + ((performance.now() / 1600 + idx * 0.17) % 1) * 0.75,
-              false
-            ),
-            color: new Cesium.CallbackProperty(
-              () => Cesium.Color.WHITE.withAlpha(1 - ((performance.now() / 1600 + idx * 0.17) % 1)),
-              false
-            ),
-          },
-        });
+    for (const t of INITIAL_TARGETS) {
+      const entity = this.targets.get(t.id)!;
+      const { s, pos } = this.sample(t, minute);
+      this.positions.set(t.id, pos);
+      entity.position = new Cesium.ConstantPositionProperty(pos);
+      if (entity.model) {
+        const pitch = t.id === "ac-mu5723" && s.alt > 20 ? -3 : t.id === "ac-ca4182" && s.alt > 20 ? 8 : 0;
+        entity.orientation = new Cesium.ConstantProperty(this.orientation(pos, s.headingDeg, pitch));
       }
+      if (refreshTrails) this.updateTrail(t);
+    }
 
-      add({
-        id: `alert:${alert.id}`,
-        position: head,
-        polyline: {
-          positions: [base, head],
-          width: sel ? 7 : alert.closed ? 1 : 4,
-          material: new Cesium.PolylineGlowMaterialProperty({ color, glowPower: 0.22 }),
-        },
-        billboard: {
-          image: markerImage(alert.closed ? '#6f86a6' : RISK_COLOR[alert.risk], sel),
-          scale: sel ? 0.72 : alert.closed ? 0.32 : 0.5,
-          disableDepthTestDistance: Number.POSITIVE_INFINITY,
-        },
-        label: sel
-          ? {
-              text: `${alert.title} · ${alert.status}\n${alert.area}`,
-              font: '600 12px "PingFang SC", "Microsoft YaHei", sans-serif',
-              fillColor: Cesium.Color.WHITE,
-              showBackground: true,
-              backgroundColor: Cesium.Color.fromCssColorString('#07162a').withAlpha(0.92),
-              backgroundPadding: new Cesium.Cartesian2(10, 7),
-              pixelOffset: new Cesium.Cartesian2(0, -48),
-              disableDepthTestDistance: Number.POSITIVE_INFINITY,
-            }
-          : undefined,
+    const time = performance.now() / 1000;
+    for (const b of this.flock) {
+      const t = INITIAL_TARGETS.find((x) => x.id === b.flockId)!;
+      const { s } = this.sample(t, minute);
+      const g = enuToGeo({
+        east: s.east + b.east + Math.sin(time * 0.6 + b.phase) * 14,
+        north: s.north + b.north + Math.cos(time * 0.5 + b.phase) * 14,
+        up: s.alt + b.up,
       });
-    });
+      const pos = Cesium.Cartesian3.fromDegrees(g.lon, g.lat, g.alt);
+      b.entity.position = new Cesium.ConstantPositionProperty(pos);
+      b.entity.orientation = new Cesium.ConstantProperty(this.orientation(pos, s.headingDeg));
+    }
+    this.updateSelection();
   }
 
-  public focusAlert(alertId: string) {
-    const alert = this.alertsById.get(alertId);
-    if (!alert || this.destroyed) return;
+  /** 实线 = 已发生航迹；虚线 = 预测航迹。仅关键目标与当前选中目标显示 */
+  private updateTrail(t: AirportTarget) {
+    const trail = this.trails.get(t.id);
+    if (!trail) return;
+    const show = t.id === this.selectedId || (t.risk !== "low" && isAirborne(t)) || (t.category === "aircraft" && isAirborne(t));
+    trail.past.show = show;
+    trail.next.show = show;
+    if (!show) return;
+    const at = (m: number) => this.sample(t, m).pos;
+    const marks = t.waypoints.map((w) => w.minute);
+    const from = t.id === this.selectedId ? marks[0] : Math.max(marks[0], this.minute - 24);
+    const to = t.id === this.selectedId ? marks[marks.length - 1] : this.minute + 18;
+    const path = (a: number, b: number) =>
+      b <= a ? [] : [at(a), ...marks.filter((m) => m > a && m < b).map(at), at(b)];
+    trail.past.polyline!.positions = new this.Cesium.ConstantProperty(path(from, this.minute));
+    trail.next.polyline!.positions = new this.Cesium.ConstantProperty(path(this.minute, to));
+  }
+
+  /** 关键目标标签 + 选中框 */
+  private updateSelection() {
     const Cesium = this.Cesium;
-    this.cancelTour();
-    this.viewer.trackedEntity = undefined;
-    this.trackedTargetId = null;
-    this.viewer.camera.flyToBoundingSphere(
-      new Cesium.BoundingSphere(this.alertPosition(alert, (alert.altitude ?? 20) * 0.6), 60),
-      {
-        offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(318), Cesium.Math.toRadians(-31), 920),
-        duration: 1.5,
+    const wanted = new Set(["bird-flock-01", "uav-01", "ac-mu5723"]);
+    if (this.selectedId) wanted.add(this.selectedId);
+    for (const t of INITIAL_TARGETS) {
+      const id = `focus:${t.id}`;
+      const e = this.overlay.entities.getById(id);
+      if (!wanted.has(t.id) || !this.layers[layerOf(t)].show) {
+        if (e) this.overlay.entities.remove(e);
+        continue;
       }
+      const pos = this.positions.get(t.id)!;
+      const st = interpolateWaypoints(t.waypoints, this.minute, t.headingDeg);
+      const sel = t.id === this.selectedId;
+      const sub = st.alt > 20 ? `高度 ${Math.round(st.alt / 5) * 5} m · ${Math.round((st.speedMps * 3.6) / 10) * 10} km/h` : t.status;
+      const title = t.flockSize && t.risk !== "low" ? `${t.callsign}  鸟群 ×${t.flockSize}` : t.callsign;
+      this.place(id, pos, tag(title, sub, targetColor(t)), {
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
+        pixelOffset: new Cesium.Cartesian2(20, -16),
+      });
+      if (sel) this.place("reticle", pos, reticle(targetColor(t)));
+    }
+    if (!this.selectedId) this.overlay.entities.removeById("reticle");
+  }
+
+  /** 逐帧只移动位置；贴图变化时才重建图元 */
+  private place(id: string, position: CesiumNS.Cartesian3, image: HTMLCanvasElement, extra: CesiumNS.BillboardGraphics.ConstructorOptions = {}) {
+    const C = this.Cesium;
+    const e = this.overlay.entities.getById(id) ?? this.overlay.entities.add({ id, position });
+    e.position = new C.ConstantPositionProperty(position);
+    if (!e.billboard || this.images.get(e) !== image) {
+      this.images.set(e, image);
+      e.billboard = new C.BillboardGraphics(this.sprite(image, extra));
+    }
+  }
+
+  public setSelectedTarget(id: string | null) {
+    this.selectedId = id;
+    this.trailMinute = this.minute;
+    for (const t of INITIAL_TARGETS) this.updateTrail(t);
+    this.updateSelection();
+  }
+
+  /* ------------------------------ 告警 ------------------------------ */
+  private alertPoint(a: AlertItem, up: number) {
+    const g = schematicToGeo(a.pos);
+    return this.Cesium.Cartesian3.fromDegrees(g.lon, g.lat, up);
+  }
+  private alertHead(a: AlertItem) {
+    return a.altitude ?? (a.risk === "high" ? 90 : 60);
+  }
+
+  /** 以后台告警数据为唯一来源同步告警标记；仅重建发生变化的条目，避免整体闪烁 */
+  public setAlerts(alerts: AlertItem[], selectedId: string | null) {
+    if (this.destroyed) return;
+    this.alertsById.clear();
+    const keep = new Set<string>();
+    alerts.forEach((a, i) => {
+      this.alertsById.set(a.id, a);
+      const sel = a.id === selectedId;
+      keep.add(a.id);
+      this.syncMarks(a.id, `${a.status}|${a.risk}|${a.closed}|${sel}`, (add) => this.drawAlert(a, sel, i, add));
+    });
+    const open = alerts.filter((a) => !a.closed);
+    const high = open.some((a) => a.risk === "high");
+    keep.add("summary");
+    this.syncMarks("summary", `${open.length}|${high}`, (add) =>
+      add("airport-summary", {
+        position: this.rw(0, 0, 60),
+        billboard: this.sprite(tag("保山云瑞机场 · ZPBS", `${open.length} 条未闭环告警`, high ? RED : ICE), {
+          verticalOrigin: this.Cesium.VerticalOrigin.BOTTOM,
+          distanceDisplayCondition: new this.Cesium.DistanceDisplayCondition(NEAR, 40_000_000),
+        }),
+      }),
     );
+    for (const [key, mark] of this.marks)
+      if (!keep.has(key)) {
+        mark.ids.forEach((id) => this.layers.alerts.entities.removeById(id));
+        this.marks.delete(key);
+      }
+  }
+
+  private syncMarks(key: string, signature: string, draw: (add: (kind: string, e: CesiumNS.Entity.ConstructorOptions) => void) => void) {
+    const ds = this.layers.alerts.entities;
+    const old = this.marks.get(key);
+    if (old?.signature === signature) return;
+    old?.ids.forEach((id) => ds.removeById(id));
+    const ids: string[] = [];
+    const revision = ++this.revision;
+    draw((kind, e) => {
+      /* 实体 ID 带版本号：避免同名实体删除后立即复用导致的图元丢失 */
+      const id = `${kind}#${revision}`;
+      ds.add({ ...e, id });
+      ids.push(id);
+    });
+    this.marks.set(key, { signature, ids });
+  }
+
+  private drawAlert(a: AlertItem, sel: boolean, i: number, add: (kind: string, e: CesiumNS.Entity.ConstructorOptions) => void) {
+    const Cesium = this.Cesium;
+      if (a.closed && !sel) {
+        add(`alert:${a.id}`, { position: this.alertPoint(a, 4), point: { pixelSize: 5, color: this.color("#8391a3", 0.8), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, NEAR) } });
+        return;
+      }
+      const css = a.closed ? "#57c79a" : RISK_COLOR[a.risk];
+      const top = this.alertHead(a);
+      const head = this.alertPoint(a, top);
+      add(`alert:${a.id}`, {
+        position: head,
+        polyline: { positions: [this.alertPoint(a, 1), head], width: sel ? 2 : 1, material: this.color(css, 0.9), distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, NEAR) },
+        billboard: this.sprite(marker(ALERT_GLYPH[a.type] ?? "anomaly", css, "diamond", sel), { scale: sel ? 0.62 : a.risk === "high" ? 0.48 : 0.42 }),
+      });
+      if (a.risk === "high" || sel)
+        add(`alert-zone:${a.id}`, {
+          position: this.alertPoint(a, 1),
+          ellipse: { semiMajorAxis: sel ? 90 : 48, semiMinorAxis: sel ? 90 : 48, height: 1.2, material: this.color(css, sel ? 0.22 : 0.14), outline: true, outlineColor: this.color(css, 0.9) },
+        });
+      if (sel) {
+        add(`alert-pulse:${a.id}`, {
+          position: head,
+          billboard: this.sprite(ring(css), {
+            scale: new Cesium.CallbackProperty(() => 0.45 + ((performance.now() / 1800 + i) % 1) * 0.8, false),
+            color: new Cesium.CallbackProperty(() => Cesium.Color.WHITE.withAlpha(1 - ((performance.now() / 1800 + i) % 1)), false),
+          }),
+        });
+        add(`alert-tag:${a.id}`, {
+          position: head,
+          billboard: this.sprite(tag(`${a.title} · ${a.status}`, `${a.area} · ${a.time.slice(11, 16)}`, css), {
+            verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+            pixelOffset: new Cesium.Cartesian2(0, -30),
+          }),
+        });
+      }
+  }
+
+  /* ------------------------------ 相机 ------------------------------ */
+  private stopMotion() {
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+    this.followId = null;
+    this.viewer.trackedEntity = undefined;
+    this.viewer.camera.cancelFlight();
+  }
+
+  private flyTo(center: CesiumNS.Cartesian3, headingDeg: number, pitchDeg: number, range: number, duration = 1.5) {
+    /* 2D→3D 过渡初期 scene.mode 尚未变化，须以自身状态判断 */
+    if (this.morphDone) return;
+    const C = this.Cesium;
+    const offset = new C.HeadingPitchRange(C.Math.toRadians(headingDeg), C.Math.toRadians(pitchDeg), range);
+    const mode = this.viewer.scene.mode;
+    if (mode === C.SceneMode.SCENE2D) {
+      const c = C.Cartographic.fromCartesian(center);
+      this.viewer.camera.flyTo({ destination: C.Cartesian3.fromRadians(c.longitude, c.latitude, range * 1.3), duration });
+    } else this.viewer.camera.flyToBoundingSphere(new C.BoundingSphere(center, 1), { offset, duration });
+  }
+
+  public flyToPreset(preset: CameraPresetKey, instant = false) {
+    /* 模式切换进行中时不打断，切换结束后会自动取景 */
+    if (this.destroyed || this.morphDone) return;
+    this.stopMotion();
+    const d = instant ? 0 : 1.6;
+    switch (preset) {
+      case "overview":
+        return this.flyTo(this.rw(120, 140), 296, -24, 3500, d);
+      case "runway":
+        return this.flyTo(this.rw(0, -350), 11.8, -20, 1900, d);
+      case "terminal":
+        return this.flyTo(this.rw(380, -220), 278, -28, 820, d);
+      case "birds":
+        this.flyTo(this.positions.get("bird-flock-01")!, 318, -18, 1500, d);
+        return this.setSelectedTarget("bird-flock-01");
+      case "regional":
+        return this.flyTo(this.rw(200, 0), 320, -32, 15000, d);
+      case "global":
+        this.viewer.camera.flyTo({ destination: this.Cesium.Cartesian3.fromDegrees(ZPBS_ARP.lon, ZPBS_ARP.lat, 16_000_000), duration: instant ? 0 : 2.2 });
+    }
+  }
+
+  public playGlobalToAirportTour() {
+    this.flyToPreset("global");
+    this.timers.push(
+      window.setTimeout(() => this.flyTo(this.rw(200, 0), 320, -40, 15000, 3), 2600),
+      window.setTimeout(() => this.flyToPreset("overview"), 6200),
+    );
+  }
+
+  public focusAlert(id: string) {
+    const a = this.alertsById.get(id);
+    if (!a || this.destroyed) return;
+    this.stopMotion();
+    this.flyTo(this.alertPoint(a, this.alertHead(a) * 0.5), 298, -28, 900);
   }
 
   public focusStation(code: string) {
     const bs = BASE_STATIONS.find((b) => b.code === code);
     if (!bs || this.destroyed) return;
-    const Cesium = this.Cesium;
-    this.cancelTour();
-    this.viewer.trackedEntity = undefined;
+    this.stopMotion();
     const g = schematicToGeo(bs.pos);
-    this.viewer.camera.flyToBoundingSphere(
-      new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 20), 200),
-      {
-        offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(325), Cesium.Math.toRadians(-36), 1300),
-        duration: 1.4,
-      }
-    );
+    this.flyTo(this.Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 20), 298, -34, 1400);
   }
 
-  public updateDynamicPositions(simMinute: number) {
-    const Cesium = this.Cesium;
+  public focusDevice(id: string) {
+    const d = INITIAL_DEVICES.find((x) => x.id === id);
+    if (!d || this.destroyed) return;
+    this.stopMotion();
+    const g = enuToGeo({ east: d.east, north: d.north, up: 12 });
+    this.flyTo(this.Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 12), 298, -28, 520);
+  }
+
+  public focusTarget(id: string) {
+    const pos = this.positions.get(id);
+    if (!pos || this.destroyed) return;
+    this.stopMotion();
+    this.setSelectedTarget(id);
+    const t = INITIAL_TARGETS.find((x) => x.id === id)!;
+    this.flyTo(pos, 298, -25, t.category === "aircraft" ? 950 : t.category === "bird" ? 850 : 460);
+  }
+
+  public setFollowTarget(id: string | null) {
     if (this.destroyed) return;
-    this.currentSimMinute = simMinute;
-
-    for (const target of INITIAL_TARGETS) {
-      const entity = this.targetEntities.get(target.id);
-      if (!entity) continue;
-      const st = interpolateWaypoints(target.waypoints, simMinute, target.headingDeg);
-      const pos = Cesium.Cartesian3.fromDegrees(st.geo.lon, st.geo.lat, st.alt);
-      entity.position = new Cesium.ConstantPositionProperty(pos);
-
-      if (entity.model) {
-        entity.orientation = new Cesium.ConstantProperty(
-          this.getModelOrientation(
-            pos,
-            st.headingDeg,
-            target.id === 'ac-mu5723' ? -4 : target.id === 'ac-ca4182' ? 9 : 0
-          )
-        );
-      }
-
-      if (entity.label && target.id === 'ac-mu5723') {
-        entity.label.text = new Cesium.ConstantProperty(
-          `航班 ${target.callsign}\nH: ${Math.round(st.alt)}m  V: ${Math.round(st.speedMps * 3.6)}km/h`
-        );
-      }
-
-      const dropLine = this.targetDropLines.get(target.id);
-      if (dropLine?.polyline) {
-        dropLine.polyline.positions = new Cesium.ConstantProperty([
-          Cesium.Cartesian3.fromDegrees(st.geo.lon, st.geo.lat, 1),
-          pos,
-        ]);
-      }
-
-      const cone = this.flockConeEntities.get(target.id);
-      if (cone) {
-        cone.position = new Cesium.ConstantPositionProperty(
-          Cesium.Cartesian3.fromDegrees(st.geo.lon, st.geo.lat, st.alt / 2)
-        );
-      }
-
-      const trackLine = this.trackingLineEntities.get(target.id);
-      if (trackLine?.polyline && target.sensorId) {
-        const dev = this.devicesById.get(target.sensorId);
-        if (dev) {
-          const devGeo = enuToGeo({ east: dev.east, north: dev.north, up: dev.heightM });
-          trackLine.polyline.positions = new Cesium.ConstantProperty([
-            Cesium.Cartesian3.fromDegrees(devGeo.lon, devGeo.lat, dev.heightM),
-            pos,
-          ]);
-        }
-      }
-    }
-
-    // Animate flock satellite birds in gentle swirling motion
-    const phaseTime = simMinute * 0.85;
-    for (const sub of this.birdSubEntities) {
-      const parent = this.targetsById.get(sub.flockId);
-      if (!parent) continue;
-      const st = interpolateWaypoints(parent.waypoints, simMinute, parent.headingDeg);
-      const dx = sub.offsetEast + Math.sin(phaseTime + sub.phase) * 26;
-      const dy = sub.offsetNorth + Math.cos(phaseTime * 1.2 + sub.phase) * 22;
-      const dz = sub.offsetAlt + Math.sin(phaseTime * 1.6 + sub.phase) * 14;
-      const g = enuToGeo({ east: st.east + dx, north: st.north + dy, up: Math.max(25, st.alt + dz) });
-      const birdPos = Cesium.Cartesian3.fromDegrees(g.lon, g.lat, g.alt);
-      sub.entity.position = new Cesium.ConstantPositionProperty(birdPos);
-      sub.entity.orientation = new Cesium.ConstantProperty(
-        this.getModelOrientation(
-          birdPos,
-          st.headingDeg + Math.cos(phaseTime + sub.phase) * 28,
-          Math.sin(phaseTime * 1.6 + sub.phase) * 8,
-          Math.sin(phaseTime * 1.2 + sub.phase) * 18
-        )
-      );
-    }
-
-    if (this.trackedTargetId) {
-      const tracked = this.targetEntities.get(this.trackedTargetId);
-      if (tracked && this.viewer.trackedEntity !== tracked) {
-        this.viewer.trackedEntity = tracked;
-      }
-    }
-  }
-
-  public setSelectedTarget(targetId: string | null) {
-    const Cesium = this.Cesium;
-    if (this.selectedTargetId && this.targetEntities.has(this.selectedTargetId)) {
-      const prev = this.targetsById.get(this.selectedTargetId);
-      const prevEnt = this.targetEntities.get(this.selectedTargetId);
-      if (prev && prevEnt?.billboard) {
-        prevEnt.billboard.image = new Cesium.ConstantProperty(
-          getTargetIconDataUrl(prev.category, prev.risk, false)
-        );
-      }
-    }
-    this.selectedTargetId = targetId;
-    if (targetId && this.targetEntities.has(targetId)) {
-      const next = this.targetsById.get(targetId);
-      const nextEnt = this.targetEntities.get(targetId);
-      if (next && nextEnt?.billboard) {
-        nextEnt.billboard.image = new Cesium.ConstantProperty(
-          getTargetIconDataUrl(next.category, next.risk, true)
-        );
-      }
-    }
-  }
-
-  public setLayerVisibility(layers: Record<LayerKey, boolean>) {
-    if (this.destroyed) return;
-    (Object.keys(layers) as LayerKey[]).forEach((key) => {
-      if (this.layers[key]) {
-        this.layers[key].show = layers[key];
-      }
-    });
-  }
-
-  public setSceneMode(mode: SceneViewMode) {
-    if (this.destroyed) return;
-    this.viewer.trackedEntity = undefined;
-    this.trackedTargetId = null;
-    if (mode === '2D') {
-      this.viewer.scene.morphTo2D(0.9);
-    } else if (mode === '2.5D') {
-      this.viewer.scene.morphToColumbusView(0.9);
-    } else {
-      this.viewer.scene.morphTo3D(0.9);
-    }
-  }
-
-  public setImageryMode(mode: ImageryMode) {
-    if (this.destroyed) return;
-    const provider = createImageryProvider(mode);
-    if (this.baseImageryLayer) {
-      this.viewer.imageryLayers.remove(this.baseImageryLayer, true);
-    }
-    this.baseImageryLayer = this.viewer.imageryLayers.addImageryProvider(provider, 0);
-    if (mode === 'dark') {
-      this.baseImageryLayer.brightness = 1.15;
-      this.baseImageryLayer.contrast = 1.18;
-    } else if (mode === 'satellite') {
-      this.baseImageryLayer.brightness = 0.7;
-      this.baseImageryLayer.contrast = 1.24;
-      this.baseImageryLayer.saturation = 0.36;
-      this.baseImageryLayer.gamma = 0.94;
-    }
-    provider.errorEvent.addEventListener(() => {
-      if (!this.destroyed) {
-        this.callbacks.onImageryError?.('当前在线底图不可达，已保持本地可用视图');
-      }
-    });
-  }
-
-  public setAtmosphereEnabled(enabled: boolean) {
-    if (this.destroyed) return;
-    if (this.viewer.scene.skyAtmosphere) {
-      this.viewer.scene.skyAtmosphere.show = enabled;
-    }
-    this.viewer.scene.fog.enabled = enabled;
-  }
-
-  public setFollowTarget(targetId: string | null) {
-    if (this.destroyed) return;
-    this.trackedTargetId = targetId;
-    if (!targetId) {
-      this.viewer.trackedEntity = undefined;
-      return;
-    }
-    const entity = this.targetEntities.get(targetId);
+    this.stopMotion();
+    this.followId = id;
+    const entity = id ? this.targets.get(id) : undefined;
     if (entity) {
+      entity.viewFrom = new this.Cesium.ConstantPositionProperty(new this.Cesium.Cartesian3(420, -260, 260));
       this.viewer.trackedEntity = entity;
     }
   }
 
-  public focusTarget(targetId: string, instant = false) {
-    const Cesium = this.Cesium;
-    if (this.destroyed) return;
-    const target = this.targetsById.get(targetId);
-    if (!target) return;
-    this.cancelTour();
-    this.viewer.trackedEntity = undefined;
-    this.trackedTargetId = null;
-    this.setSelectedTarget(targetId);
-    const st = interpolateWaypoints(target.waypoints, this.currentSimMinute, target.headingDeg);
-    const range =
-      target.id === 'bird-flock-01'
-        ? 1150
-        : target.category === 'aircraft'
-        ? 1050
-        : target.category === 'uav'
-        ? 720
-        : 650;
-    const dest = Cesium.Cartesian3.fromDegrees(st.geo.lon, st.geo.lat, Math.max(st.alt, 8));
-    this.viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(dest, range * 0.25), {
-      offset: new Cesium.HeadingPitchRange(
-        Cesium.Math.toRadians(target.id === 'bird-flock-01' ? 235 : 220),
-        Cesium.Math.toRadians(-32),
-        range
-      ),
-      duration: instant ? 0 : 1.35,
-    });
+  /** 画面中心的地理位置，用于 2D / 3D 切换时保持视野一致 */
+  private viewCenter() {
+    const { camera, scene } = this.viewer;
+    const c = new this.Cesium.Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2);
+    return camera.pickEllipsoid(c) ?? this.rw(120, -40);
   }
 
-  public focusDevice(deviceId: string) {
-    const Cesium = this.Cesium;
+  public setSceneMode(mode: SceneViewMode) {
     if (this.destroyed) return;
-    const dev = this.devicesById.get(deviceId);
-    if (!dev) return;
-    this.cancelTour();
-    this.viewer.trackedEntity = undefined;
-    const g = enuToGeo({ east: dev.east, north: dev.north, up: dev.heightM });
-    const dest = Cesium.Cartesian3.fromDegrees(g.lon, g.lat, dev.heightM);
-    this.viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(dest, 120), {
-      offset: new Cesium.HeadingPitchRange(
-        Cesium.Math.toRadians(225),
-        Cesium.Math.toRadians(-34),
-        680
-      ),
-      duration: 1.2,
-    });
+    const C = this.Cesium;
+    const { scene } = this.viewer;
+    this.morphDone?.();
+    this.morphDone = undefined;
+    if (scene.mode === C.SceneMode.MORPHING) scene.completeMorph();
+    const target = mode === "3D" ? C.SceneMode.SCENE3D : mode === "2D" ? C.SceneMode.SCENE2D : C.SceneMode.COLUMBUS_VIEW;
+    if (!this.morphDone && scene.mode === target) return;
+    const center = C.Cartographic.fromCartesian(this.viewCenter());
+    const at = C.Cartesian3.fromRadians(center.longitude, center.latitude, 0);
+    const following = this.followId;
+    this.stopMotion();
+    const finish = () => {
+      if (this.destroyed) return;
+      if (mode === "2D") this.viewer.camera.setView({ destination: C.Cartesian3.fromRadians(center.longitude, center.latitude, 3600) });
+      else this.flyTo(at, mode === "3D" ? 296 : 0, mode === "3D" ? -23 : -56, mode === "3D" ? 3600 : 3200, 0.6);
+      if (following) this.setFollowTarget(following);
+    };
+    const done = (this.morphDone = scene.morphComplete.addEventListener(() => {
+      done();
+      this.morphDone = undefined;
+      /* 等引擎写回切换后的相机，再设定视角 */
+      this.timers.push(window.setTimeout(finish, 60));
+    }));
+    if (mode === "3D") scene.morphTo3D(0.8);
+    else if (mode === "2D") scene.morphTo2D(0.8);
+    else scene.morphToColumbusView(0.8);
+  }
+
+  public zoom(direction: 1 | -1) {
+    const { camera } = this.viewer;
+    const amount = Math.max(80, camera.positionCartographic.height * 0.35);
+    if (direction > 0) camera.zoomIn(amount);
+    else camera.zoomOut(amount);
   }
 
   public resetNorth() {
-    if (this.destroyed) return;
-    const cam = this.viewer.camera;
-    cam.flyTo({
-      destination: cam.positionWC.clone(),
-      orientation: {
-        heading: 0,
-        pitch: cam.pitch,
-        roll: 0,
-      },
-      duration: 0.8,
-    });
+    if (this.destroyed || this.viewer.scene.mode === this.Cesium.SceneMode.MORPHING) return;
+    const center = this.viewCenter();
+    const range = this.Cesium.Cartesian3.distance(this.viewer.camera.positionWC, center);
+    this.stopMotion();
+    this.flyTo(center, 0, this.Cesium.Math.toDegrees(this.viewer.camera.pitch), Math.min(Math.max(range, 500), 30000), 0.8);
   }
 
-  public flyToPreset(preset: CameraPresetKey, instant = false) {
+  public setLayerVisibility(layers: Record<LayerKey, boolean>) {
+    for (const k of LAYER_KEYS) this.layers[k].show = layers[k];
+    this.updateSelection();
+  }
+
+  public setImageryMode(mode: ImageryMode) {
+    if (this.destroyed) return;
+    this.viewer.imageryLayers.removeAll();
+    const layer = this.viewer.imageryLayers.addImageryProvider(this.imagery(mode));
+    if (mode === "satellite") this.grade(layer);
+  }
+
+  public setAtmosphereEnabled(on: boolean) {
+    const { scene } = this.viewer;
+    scene.fog.enabled = on;
+    scene.globe.showGroundAtmosphere = on;
+    if (scene.skyAtmosphere) scene.skyAtmosphere.show = on;
+  }
+
+  /* ------------------------------ 输入 ------------------------------ */
+  private describe(id: string): { title: string; subtitle: string; risk?: string } | null {
+    const [kind, key] = id.split("#")[0].split(":");
+    if (kind.startsWith("alert")) {
+      const a = this.alertsById.get(key);
+      return a ? { title: a.title, subtitle: `${a.area} · ${a.status}`, risk: a.risk } : null;
+    }
+    if (kind === "station") {
+      const b = BASE_STATIONS.find((x) => x.code === key);
+      return b ? { title: b.name, subtitle: `${b.code} · ${b.targets} 目标 · ${b.latency} ms（模拟）` } : null;
+    }
+    if (kind === "device") {
+      const d = INITIAL_DEVICES.find((x) => x.id === key);
+      return d ? { title: d.name, subtitle: `${d.code} · 在线率 ${d.uptimePct}%（模拟）` } : null;
+    }
+    const tid = kind === "focus" || kind === "subbird" ? key : kind;
+    const t = INITIAL_TARGETS.find((x) => x.id === tid);
+    return t ? { title: `${t.callsign} · ${t.name}`, subtitle: `${t.zone} · ${t.status}`, risk: t.risk } : null;
+  }
+
+  private wireInput() {
     const Cesium = this.Cesium;
-    if (this.destroyed) return;
-    this.cancelTour();
-    this.viewer.trackedEntity = undefined;
-    this.trackedTargetId = null;
-    const duration = instant ? 0 : 1.5;
-
-    const targetView = (
-      lon: number,
-      lat: number,
-      alt: number,
-      headingDeg: number,
-      pitchDeg: number
-    ) => {
-      this.viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(lon, lat, alt),
-        orientation: {
-          heading: Cesium.Math.toRadians(headingDeg),
-          pitch: Cesium.Math.toRadians(pitchDeg),
-          roll: 0,
-        },
-        duration,
-      });
+    const { scene, camera } = this.viewer;
+    const pickId = (p: CesiumNS.Cartesian2) => {
+      const hit = scene.pick(p);
+      return hit?.id instanceof Cesium.Entity ? (hit.id as CesiumNS.Entity).id : null;
     };
-
-    switch (preset) {
-      case 'global':
-        targetView(99.16833, 25.05333, 14500000, 0, -90);
-        break;
-      case 'regional':
-        targetView(99.16833, 24.84, 34000, 4, -46);
-        break;
-      case 'overview':
-        // Sweeping aerospace hero angle showing terminal east, runway center, north bird zone, and valley backdrop
-        targetView(99.1935, 25.0372, 1500, 315, -27);
-        break;
-      case 'runway':
-        targetView(99.1665, 25.0385, 340, 14, -15);
-        break;
-      case 'terminal': {
-        // Airside west-southwest hero framing: apron stands, parked A320s, boarding bridges, gull-wing T1 facade & ATC tower
-        const camGeo = enuToGeo(runwayToEnu(-75, -350, 182));
-        targetView(camGeo.lon, camGeo.lat, camGeo.alt, 57, -17);
-        break;
+    this.handler.setInputAction((e: { position: CesiumNS.Cartesian2 }) => {
+      const id = pickId(e.position);
+      if (!id) return;
+      const [kind, key] = id.split("#")[0].split(":");
+      if (kind.startsWith("alert")) this.callbacks.onSelectAlert?.(key);
+      else if (kind === "station") this.callbacks.onSelectStation?.(key);
+      else if (kind === "device") this.callbacks.onSelectDevice?.(key);
+      else {
+        const tid = kind === "focus" || kind === "subbird" ? key : kind;
+        if (this.targets.has(tid)) this.callbacks.onSelectTarget?.(tid);
       }
-      case 'birds':
-        this.focusTarget('bird-flock-01', instant);
-        break;
-    }
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+    let last = 0;
+    this.handler.setInputAction((e: { endPosition: CesiumNS.Cartesian2 }) => {
+      const now = performance.now();
+      if (now - last < 60) return;
+      last = now;
+      const id = pickId(e.endPosition);
+      const info = id ? this.describe(id) : null;
+      scene.canvas.style.cursor = info ? "pointer" : "";
+      this.callbacks.onHoverInfo?.(info ? { ...info, x: e.endPosition.x, y: e.endPosition.y } : null);
+      const ray = camera.getPickRay(e.endPosition);
+      const ground = scene.mode === Cesium.SceneMode.SCENE3D && ray ? scene.globe.pick(ray, scene) : camera.pickEllipsoid(e.endPosition);
+      const c = ground && Cesium.Cartographic.fromCartesian(ground);
+      this.callbacks.onCursor?.(c ? { lon: Cesium.Math.toDegrees(c.longitude), lat: Cesium.Math.toDegrees(c.latitude) } : null);
+    }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
   }
 
-  /** Plays the continuous 3-tier cinematic flight: Level 01 Earth -> Level 02 Baoshan -> Level 03 Airport */
-  public playGlobalToAirportTour() {
-    if (this.destroyed) return;
-    this.cancelTour();
-    this.flyToPreset('global', false);
-    const t1 = window.setTimeout(() => {
-      if (!this.destroyed) this.flyToPreset('regional', false);
-    }, 2200);
-    const t2 = window.setTimeout(() => {
-      if (!this.destroyed) this.flyToPreset('overview', false);
-    }, 4500);
-    this.tourTimerIds.push(t1, t2);
-  }
-
-  private cancelTour() {
-    for (const id of this.tourTimerIds) {
-      window.clearTimeout(id);
-    }
-    this.tourTimerIds = [];
-  }
+  private emitTelemetry = () => {
+    const C = this.Cesium;
+    const { camera, scene } = this.viewer;
+    if (this.destroyed || scene.mode === C.SceneMode.MORPHING) return;
+    const x = scene.canvas.clientWidth / 2;
+    const y = scene.canvas.clientHeight / 2;
+    const a = camera.pickEllipsoid(new C.Cartesian2(x - 50, y));
+    const b = camera.pickEllipsoid(new C.Cartesian2(x + 50, y));
+    this.callbacks.onCameraTelemetry?.({
+      altitudeM: Math.round(camera.positionCartographic.height),
+      headingDeg: C.Math.toDegrees(camera.heading),
+      metersPer100px: a && b ? C.Cartesian3.distance(a, b) : null,
+    });
+  };
 
   public destroy() {
+    if (this.destroyed) return;
     this.destroyed = true;
-    this.cancelTour();
+    this.timers.forEach(clearTimeout);
     this.handler.destroy();
-    if (!this.viewer.isDestroyed()) {
-      this.viewer.destroy();
-    }
-    for (const url of this.blobUrlsToRevoke) {
-      URL.revokeObjectURL(url);
-    }
-    this.blobUrlsToRevoke.length = 0;
+    this.viewer.destroy();
+    Object.values(this.urls).forEach((u) => URL.revokeObjectURL(u));
   }
 }
 
-function createImageryProvider(mode: ImageryMode): CesiumNS.ImageryProvider {
-  const Cesium = getCesium();
-  if (mode === 'offline') {
-    return new Cesium.SingleTileImageryProvider({
-      url: createOfflineEarthDataUrl(),
-      rectangle: Cesium.Rectangle.fromDegrees(-180, -90, 180, 90),
-    });
-  }
-  if (mode === 'dark') {
-    return new Cesium.UrlTemplateImageryProvider({
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      credit: 'Esri Dark Gray Canvas',
-      maximumLevel: 16,
-    });
-  }
-  return new Cesium.UrlTemplateImageryProvider({
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    credit: 'Esri World Imagery',
-    maximumLevel: 18,
-  });
-}
-
-function detectSoftwareWebGL(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl =
-      canvas.getContext('webgl2') ||
-      canvas.getContext('webgl') ||
-      canvas.getContext('experimental-webgl');
-    if (!gl) return true;
-    const ext = (gl as WebGLRenderingContext).getExtension('WEBGL_debug_renderer_info');
-    if (!ext) return false;
-    const renderer = String((gl as WebGLRenderingContext).getParameter(ext.UNMASKED_RENDERER_WEBGL));
-    return /swiftshader|llvmpipe|software/i.test(renderer);
-  } catch {
-    return false;
-  }
-}
-
-const imageCache = new Map<string, string>();
-function drawImage(key: string, size: number, paint: (c: CanvasRenderingContext2D) => void) {
-  let url = imageCache.get(key);
-  if (!url) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    paint(canvas.getContext('2d')!);
-    url = canvas.toDataURL();
-    imageCache.set(key, url);
-  }
-  return url;
-}
-
-function ringImage(color: string) {
-  return drawImage(`ring${color}`, 96, (c) => {
-    c.strokeStyle = color;
-    c.lineWidth = 4;
-    c.beginPath();
-    c.arc(48, 48, 44, 0, Math.PI * 2);
-    c.stroke();
-  });
-}
-
-function markerImage(color: string, selected: boolean) {
-  return drawImage(`mk${color}${selected}`, 64, (c) => {
-    c.translate(32, 32);
-    if (selected) {
-      c.strokeStyle = '#ffffff';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.arc(0, 0, 29, 0, Math.PI * 2);
-      c.stroke();
-    }
-    c.rotate(Math.PI / 4);
-    c.fillStyle = 'rgba(5,14,28,0.92)';
-    c.fillRect(-16, -16, 32, 32);
-    c.strokeStyle = color;
-    c.lineWidth = 4;
-    c.strokeRect(-16, -16, 32, 32);
-    c.fillStyle = color;
-    c.fillRect(-7, -7, 14, 14);
-  });
+function isSoftwareGl() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl) return true;
+  const ext = gl.getExtension("WEBGL_debug_renderer_info");
+  return !!ext && /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)));
 }

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Check, Crosshair, LocateFixed, Route, Search } from "lucide-react";
+import { Crosshair, Link2, LocateFixed, Route, Search } from "lucide-react";
 import { alertTimeline, type AlertItem } from "../../data/mock";
 import { useApp } from "../../store";
 import { CATEGORY_LABELS, INITIAL_TARGETS } from "../data/baoshanAirport";
-import { RISK_COLOR, RISK_TEXT, STEPS, disposalActions, schematicToGeo, sortByUrgency, stepIndex } from "../model";
+import { RISK_COLOR, RISK_TEXT, STEPS, disposalActions, nearestTarget, nearbyAlerts, schematicToGeo, sortByUrgency, stepIndex } from "../model";
 import type { AirportTarget, TargetCategory } from "../types";
 import { formatCoord, interpolateWaypoints } from "../utils/geospatial";
 
@@ -16,6 +16,8 @@ const FILTERS: [AlertFilter, string][] = [
   ["air", "空中"],
   ["ground", "地面"],
 ];
+
+const targetRisk = (t: AirportTarget) => (t.risk === "high" ? "var(--bad)" : t.risk === "medium" ? "var(--warn)" : "#a3b0c0");
 
 export function RightRail({
   alerts,
@@ -48,7 +50,7 @@ export function RightRail({
 }) {
   const open = alerts.filter((a) => !a.closed).length;
   return (
-    <section className="ck-panel ck-right">
+    <>
       <div className="ck-tabs" role="tablist">
         {(
           [
@@ -64,12 +66,14 @@ export function RightRail({
         ))}
       </div>
       {tab === "alerts" && (
-        <AlertsTab alerts={alerts} filter={filter} onFilter={onFilter} selected={selected} onSelect={onSelectAlert} />
+        <AlertsTab alerts={alerts} filter={filter} onFilter={onFilter} selected={selected} onSelect={onSelectAlert} trajMinute={trajMinute} onTarget={onSelectTarget} />
       )}
       {tab === "targets" && (
         <TargetsTab
+          alerts={alerts}
           targetId={targetId}
           onSelect={onSelectTarget}
+          onAlert={onSelectAlert}
           trajMinute={trajMinute}
           following={following}
           onFollow={onFollow}
@@ -77,7 +81,7 @@ export function RightRail({
         />
       )}
       {tab === "records" && <RecordsTab onSelect={onSelectAlert} />}
-    </section>
+    </>
   );
 }
 
@@ -87,21 +91,19 @@ function AlertsTab({
   onFilter,
   selected,
   onSelect,
+  trajMinute,
+  onTarget,
 }: {
   alerts: AlertItem[];
   filter: AlertFilter;
   onFilter: (f: AlertFilter) => void;
   selected: AlertItem | null;
   onSelect: (a: AlertItem) => void;
+  trajMinute: number;
+  onTarget: (id: string) => void;
 }) {
   const list = sortByUrgency(alerts).filter((a) =>
-    filter === "all"
-      ? true
-      : filter === "open"
-        ? !a.closed
-        : filter.startsWith("type:")
-          ? a.type === filter.slice(5)
-          : a.kind === filter,
+    filter === "all" ? true : filter === "open" ? !a.closed : filter.startsWith("type:") ? a.type === filter.slice(5) : a.kind === filter,
   );
   return (
     <>
@@ -116,23 +118,23 @@ function AlertsTab({
             按类型 ×
           </button>
         )}
-        <span>{list.length} 条</span>
+        <span>{list.length} 条 · 按紧急度</span>
       </div>
-      <div className="ck-scroll ck-alerts">
+      <div className="ck-scroll ck-list">
         {list.map((a) => (
           <button
             type="button"
             key={a.id}
-            className={`ck-alert ${selected?.id === a.id ? "is-on" : ""} ${a.closed ? "is-closed" : ""}`}
-            style={{ ["--c" as string]: a.closed ? "#5d7496" : RISK_COLOR[a.risk] }}
+            className={`ck-item ${selected?.id === a.id ? "is-on" : ""} ${a.closed ? "is-closed" : ""}`}
+            style={{ ["--c" as string]: a.closed ? "#66758a" : RISK_COLOR[a.risk] }}
             onClick={() => onSelect(a)}
           >
-            <span className="ck-alert-risk">{RISK_TEXT[a.risk]}</span>
-            <span className="ck-alert-main">
+            <span className="ck-badge">{RISK_TEXT[a.risk]}</span>
+            <span>
               <b>{a.title}</b>
               <small>{a.area}</small>
             </span>
-            <span className="ck-alert-meta">
+            <span className="meta">
               <b>{a.time.slice(11, 16)}</b>
               <small>{a.status}</small>
             </span>
@@ -140,22 +142,23 @@ function AlertsTab({
         ))}
         {!list.length && <div className="ck-empty">当前筛选下暂无告警</div>}
       </div>
-      {selected && <AlertDetail a={selected} />}
+      {selected && <AlertDetail a={selected} trajMinute={trajMinute} onTarget={onTarget} />}
     </>
   );
 }
 
-function AlertDetail({ a }: { a: AlertItem }) {
+function AlertDetail({ a, trajMinute, onTarget }: { a: AlertItem; trajMinute: number; onTarget: (id: string) => void }) {
   const { updateAlert, toast } = useApp();
   const step = stepIndex(a);
   const geo = schematicToGeo(a.pos);
-  const last = alertTimeline(a).at(-1)!;
+  const near = nearestTarget(a, trajMinute);
   return (
-    <div className="ck-detail" key={a.id} style={{ ["--c" as string]: a.closed ? "#3ee6a8" : RISK_COLOR[a.risk] }}>
-      <div className="ck-detail-head">
-        <h3>{a.title}</h3>
+    <div className="ck-detail" key={a.id} style={{ ["--c" as string]: a.closed ? "#5fc49a" : RISK_COLOR[a.risk] }}>
+      <div className="ck-kicker">
+        <b>{a.closed ? "已闭环" : `${RISK_TEXT[a.risk]}风险 · ${a.status}`}</b>
         <code>{a.id}</code>
       </div>
+      <h3>{a.title}</h3>
       <p>{a.desc}</p>
       <dl>
         <div>
@@ -167,29 +170,42 @@ function AlertDetail({ a }: { a: AlertItem }) {
           <dd>{a.altitude ? `${a.altitude} m` : "地面"}</dd>
         </div>
         <div>
-          <dt>来源</dt>
-          <dd>{a.sourceCode}</dd>
-        </div>
-        <div>
-          <dt>负责人</dt>
+          <dt>责任人</dt>
           <dd>{a.owner}</dd>
         </div>
         <div className="wide">
-          <dt>坐标</dt>
-          <dd>{formatCoord(geo.lon, geo.lat)}</dd>
+          <dt>
+            {a.area} · {a.sourceCode}
+          </dt>
+          <dd className="num" title="由态势示意图坐标换算，待核验">
+            {formatCoord(geo.lon, geo.lat)}
+          </dd>
         </div>
       </dl>
+      {near && (
+        <button type="button" className="ck-link" onClick={() => onTarget(near.target.id)}>
+          <Link2 size={14} strokeWidth={1.5} />
+          邻近目标 <b>{near.target.callsign}</b>
+          <small>约 {near.distance} m · 空间推算</small>
+        </button>
+      )}
       <ol className="ck-steps">
         {STEPS.map((s, i) => (
           <li key={s} className={i < step || a.closed ? "done" : i === step ? "now" : ""}>
-            <i>{i < step || a.closed ? <Check size={11} strokeWidth={3} /> : i + 1}</i>
             {s}
           </li>
         ))}
       </ol>
-      <div className="ck-last">
-        {last.time.slice(11, 16)} · {last.text}
-      </div>
+      <ul className="ck-events">
+        {alertTimeline(a)
+          .slice(-2)
+          .map((e) => (
+            <li key={e.text}>
+              <time>{e.time.slice(11, 16)}</time>
+              <span>{e.text}</span>
+            </li>
+          ))}
+      </ul>
       <div className="ck-actions">
         {disposalActions(a).map((x) => (
           <button
@@ -210,15 +226,19 @@ function AlertDetail({ a }: { a: AlertItem }) {
 }
 
 function TargetsTab({
+  alerts,
   targetId,
   onSelect,
+  onAlert,
   trajMinute,
   following,
   onFollow,
   onTrajectory,
 }: {
+  alerts: AlertItem[];
   targetId: string;
   onSelect: (id: string) => void;
+  onAlert: (a: AlertItem) => void;
   trajMinute: number;
   following: boolean;
   onFollow: () => void;
@@ -230,9 +250,8 @@ function TargetsTab({
   const live = interpolateWaypoints(t.waypoints, trajMinute, t.headingDeg);
   const cats = [...new Set(INITIAL_TARGETS.map((x) => x.category))];
   const query = q.trim().toLowerCase();
-  const list = INITIAL_TARGETS.filter(
-    (x) => (!cat || x.category === cat) && (!query || `${x.callsign}${x.name}${x.zone}`.toLowerCase().includes(query)),
-  );
+  const list = INITIAL_TARGETS.filter((x) => (!cat || x.category === cat) && (!query || `${x.callsign}${x.name}${x.zone}`.toLowerCase().includes(query)));
+  const related = nearbyAlerts(t, alerts, trajMinute);
   return (
     <>
       <div className="ck-search">
@@ -246,36 +265,32 @@ function TargetsTab({
           </button>
         ))}
       </div>
-      <div className="ck-scroll ck-alerts">
+      <div className="ck-scroll ck-list">
         {list.map((x) => (
-          <button
-            type="button"
-            key={x.id}
-            className={`ck-alert ${x.id === t.id ? "is-on" : ""}`}
-            style={{ ["--c" as string]: RISK_COLOR[x.risk === "medium" ? "mid" : x.risk] }}
-            onClick={() => onSelect(x.id)}
-          >
-            <span className="ck-alert-risk">{CATEGORY_LABELS[x.category].slice(0, 1)}</span>
-            <span className="ck-alert-main">
+          <button type="button" key={x.id} className={`ck-item ${x.id === t.id ? "is-on" : ""}`} style={{ ["--c" as string]: targetRisk(x) }} onClick={() => onSelect(x.id)}>
+            <span className="ck-badge">{CATEGORY_LABELS[x.category].slice(0, 1)}</span>
+            <span>
               <b>{x.callsign}</b>
               <small>{x.name}</small>
             </span>
-            <span className="ck-alert-meta">
+            <span className="meta">
               <b>{x.altitudeLabel}</b>
               <small>{x.status}</small>
             </span>
           </button>
         ))}
+        {!list.length && <div className="ck-empty">没有匹配的目标</div>}
       </div>
-      <div className="ck-detail" style={{ ["--c" as string]: "#4cc9ff" }}>
-        <div className="ck-detail-head">
-          <h3>{t.callsign}</h3>
-          <code>模拟轨迹</code>
+      <div className="ck-detail" style={{ ["--c" as string]: targetRisk(t) }}>
+        <div className="ck-kicker">
+          <b>{CATEGORY_LABELS[t.category]}</b>
+          <code>SIMULATED · {t.source}</code>
         </div>
+        <h3>{t.callsign}</h3>
         <p>{t.description}</p>
         <dl>
           <div>
-            <dt>实时高度</dt>
+            <dt>高度</dt>
             <dd>{Math.round(live.alt)} m</dd>
           </div>
           <div>
@@ -286,23 +301,32 @@ function TargetsTab({
             <dt>航向</dt>
             <dd>{Math.round(live.headingDeg)}°</dd>
           </div>
-          <div>
-            <dt>传感器</dt>
-            <dd>{t.source}</dd>
-          </div>
           <div className="wide">
-            <dt>坐标</dt>
-            <dd>{formatCoord(live.geo.lon, live.geo.lat)}</dd>
+            <dt>{t.zone}</dt>
+            <dd className="num">{formatCoord(live.geo.lon, live.geo.lat)}</dd>
           </div>
         </dl>
+        {related.length ? (
+          related.slice(0, 2).map(({ alert, distance }) => (
+            <button type="button" className="ck-link" key={alert.id} onClick={() => onAlert(alert)}>
+              <Link2 size={14} strokeWidth={1.5} />
+              {alert.title} · {alert.status}
+              <small>约 {distance} m</small>
+            </button>
+          ))
+        ) : (
+          <div className="ck-link">
+            <small style={{ margin: 0 }}>600 m 范围内暂无未闭环告警</small>
+          </div>
+        )}
         <div className="ck-actions">
-          <button type="button" className="ghost" onClick={() => onSelect(t.id)}>
+          <button type="button" onClick={() => onSelect(t.id)}>
             <LocateFixed size={14} />
             定位
           </button>
-          <button type="button" className="ghost" onClick={onTrajectory}>
+          <button type="button" onClick={onTrajectory}>
             <Route size={14} />
-            轨迹
+            历史轨迹
           </button>
           <button type="button" className="primary" onClick={onFollow}>
             <Crosshair size={14} />
@@ -320,22 +344,20 @@ function RecordsTab({ onSelect }: { onSelect: (a: AlertItem) => void }) {
   return (
     <>
       <div className="ck-chips">
-        <span style={{ marginLeft: 0 }}>与后台「系统日志」实时同步</span>
-        <a href="#/logs">全部日志 →</a>
+        <span style={{ marginLeft: 0 }}>最近 {logs.length} 条操作与系统记录</span>
+        <a href="#/logs">全部日志</a>
       </div>
-      <div className="ck-scroll ck-logs">
+      <div className="ck-scroll ck-list ck-logs">
         {logs.map((l) => {
-          const a = alerts.find((x) => x.id === l.object);
+          const hit = alerts.find((a) => a.id === l.object);
           return (
-            <button type="button" key={l.id} disabled={!a} onClick={() => a && onSelect(a)} className={l.result === "失败" ? "fail" : ""}>
+            <button type="button" key={l.id} disabled={!hit} className={l.result === "失败" ? "fail" : ""} onClick={() => hit && onSelect(hit)}>
               <time>{l.time.slice(11, 16)}</time>
               <span>
                 <b>{l.action}</b>
-                <small>
-                  {l.user} · {l.object}
-                </small>
+                <small>{l.object}</small>
               </span>
-              <em>{l.type}</em>
+              <em>{l.user}</em>
             </button>
           );
         })}

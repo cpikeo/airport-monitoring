@@ -15,11 +15,12 @@ export const ZPBS_ARP = {
   iata: 'BSD',
   nameZh: '保山云瑞机场',
   nameEn: 'Baoshan Yunrui Airport',
-  lon: 99.16833,
-  lat: 25.05333,
+  /* 跑道几何中心与真方位：卫星影像目视量测（PROVISIONAL，见 data/baoshanSurvey.ts） */
+  lon: 99.1676,
+  lat: 25.05206,
   elevationMsl: 1662,
-  runwayHeadingDeg: 8, // Runway 01 / 19 approximate true bearing
-  runwayLengthM: 2400,
+  runwayHeadingDeg: 11.83, // 01 / 19 跑道真方位（影像量测）
+  runwayLengthM: 2500,
   runwayWidthM: 45,
 } as const;
 
@@ -45,6 +46,9 @@ export function geoToEnu(geo: GeoPoint, origin = ZPBS_ARP): LocalENU {
 /**
  * Rotates runway-aligned coordinates (x = across runway positive East, y = along runway positive North-01)
  * into local ENU meters centered on ARP.
+ *
+ * 业务约定：横向偏移为正 = 航站楼一侧（与后台态势示意图一致）。
+ * 实地航站楼位于跑道西侧，故在此唯一处取反，避免各数据源分别换算。
  */
 export function runwayToEnu(
   crossTrackEastM: number,
@@ -55,6 +59,7 @@ export function runwayToEnu(
   const rad = (headingDeg * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
+  crossTrackEastM = -crossTrackEastM;
   return {
     east: crossTrackEastM * cos + alongTrackNorthM * sin,
     north: -crossTrackEastM * sin + alongTrackNorthM * cos,

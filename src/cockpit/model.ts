@@ -1,5 +1,7 @@
 import type { AlertItem, Risk } from "../data/mock";
-import { enuToGeo, runwayToEnu } from "./utils/geospatial";
+import { INITIAL_TARGETS } from "./data/baoshanAirport";
+import type { AirportTarget } from "./types";
+import { enuToGeo, geoToEnu, interpolateWaypoints, runwayToEnu } from "./utils/geospatial";
 
 /* ----------------------------- 设计色 ----------------------------- */
 export const RISK_COLOR: Record<Risk, string> = { high: "#ff5a5f", mid: "#ffb547", low: "#4cc9ff" };
@@ -13,9 +15,9 @@ export const RISK_TEXT: Record<Risk, string> = { high: "高", mid: "中", low: "
 export function schematicToRunway([x, y]: [number, number]) {
   if (y > 300 && x >= 500) {
     // 机坪区域单独映射到 T1 前方机坪
-    return { along: (x - 620) * 2.5, cross: 232 + (y - 300) * 0.9 };
+    return { along: (x - 620) * 1.4 - 230, cross: 270 + (y - 300) * 0.9 };
   }
-  return { along: (x - 400) * (2400 / 620), cross: (y - 206) * 2.2 };
+  return { along: (x - 400) * (2500 / 620), cross: (y - 206) * 2.2 };
 }
 
 export function schematicToGeo(pos: [number, number], upM = 0) {
@@ -100,4 +102,33 @@ export function disposalActions(a: AlertItem): DisposalAction[] {
     default:
       return [{ label: "重新打开", tone: "ghost", patch: { status: "待复核", closed: false }, msg: () => "已重新打开，转待复核", action: "重新打开告警" }];
   }
+}
+
+/* ----------------------------- 空间关联 ----------------------------- */
+/** 关联仅按水平距离推算，不代表业务系统中的确认关系 */
+const ASSOCIATE_M = 600;
+const CATEGORY_OF_TYPE: Record<string, string> = { drone: "uav", bird: "bird", person: "personnel", vehicle: "vehicle" };
+
+function distanceTo(target: AirportTarget, alert: AlertItem, minute: number) {
+  const t = interpolateWaypoints(target.waypoints, minute, target.headingDeg);
+  const a = geoToEnu({ ...schematicToGeo(alert.pos), alt: 0 });
+  return Math.round(Math.hypot(t.east - a.east, t.north - a.north) / 10) * 10;
+}
+
+export function nearestTarget(alert: AlertItem, minute: number) {
+  const category = CATEGORY_OF_TYPE[alert.type];
+  return (
+    INITIAL_TARGETS.filter((t) => !category || t.category === category)
+      .map((target) => ({ target, distance: distanceTo(target, alert, minute) }))
+      .filter((x) => x.distance <= ASSOCIATE_M)
+      .sort((a, b) => a.distance - b.distance)[0] ?? null
+  );
+}
+
+export function nearbyAlerts(target: AirportTarget, alerts: AlertItem[], minute: number) {
+  return alerts
+    .filter((a) => !a.closed)
+    .map((alert) => ({ alert, distance: distanceTo(target, alert, minute) }))
+    .filter((x) => x.distance <= ASSOCIATE_M)
+    .sort((a, b) => a.distance - b.distance);
 }

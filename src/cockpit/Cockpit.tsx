@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PanelLeft, PanelRight } from "lucide-react";
+import { PanelLeft, PanelRight, WifiOff } from "lucide-react";
 import type { AlertItem } from "../data/mock";
 import { useApp } from "../store";
-import { CameraDock, SceneDock } from "./components/SceneTools";
+import { ObjectBar, SceneDock, ViewBar } from "./components/SceneTools";
 import { Header } from "./components/Header";
 import { LeftRail } from "./components/LeftRail";
 import { RightRail, type AlertFilter, type RightTab } from "./components/RightRail";
 import { ResourceStrip, Timeline } from "./components/Dock";
-import { DEFAULT_LAYERS, DEFAULT_SIM_MINUTE, INITIAL_TARGETS } from "./data/baoshanAirport";
-import type { BaoshanCesiumEngine } from "./engine/engine";
+import { DEFAULT_LAYERS, DEFAULT_SIM_MINUTE } from "./data/baoshanAirport";
+import type { BaoshanCesiumEngine, CameraTelemetry } from "./engine/engine";
 import { loadCesium } from "./loadCesium";
 import { WINDOW_MS, parseTime, safetyPosture, sortByUrgency, timeWindow } from "./model";
 import type { CameraPresetKey, ImageryMode, LayerKey, SceneViewMode } from "./types";
+import { ZPBS_ARP, formatCoord } from "./utils/geospatial";
 import "./cockpit.css";
 
 const SPEEDS = [1, 2, 5, 10];
@@ -31,8 +32,14 @@ function useStage() {
   return stage;
 }
 
+/** 比例尺取整到 1 / 2 / 5 序列 */
+function ruler(metersPer100px: number) {
+  const base = 10 ** Math.floor(Math.log10(metersPer100px));
+  const nice = [5, 2, 1].map((k) => k * base).find((v) => v <= metersPer100px) ?? base;
+  return { width: (nice / metersPer100px) * 100, label: nice >= 1000 ? `${nice / 1000} km` : `${nice} m` };
+}
+
 interface Hover {
-  id: string;
   title: string;
   subtitle: string;
   risk?: string;
@@ -53,8 +60,9 @@ export default function Cockpit() {
   const [attempt, setAttempt] = useState(0);
   const [warning, setWarning] = useState<string | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
-  const [heading, setHeading] = useState(315);
-  const [altitude, setAltitude] = useState(1500);
+  const [camera, setCamera] = useState<CameraTelemetry>({ altitudeM: 1000, headingDeg: 298, metersPer100px: null });
+  const [pointer, setPointer] = useState<{ lon: number; lat: number } | null>(null);
+  const [online, setOnline] = useState(() => navigator.onLine);
 
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>(DEFAULT_LAYERS);
   const [sceneMode, setSceneMode] = useState<SceneViewMode>("3D");
@@ -102,25 +110,27 @@ export default function Cockpit() {
         if (cancelled || !viewportRef.current) return;
         engineRef.current = new mod.BaoshanCesiumEngine(viewportRef.current, {
           onSelectTarget: (id) => {
-            if (!id) return;
             setTargetId(id);
             setTab("targets");
             setDrawer("right");
+            setPreset(null);
+            engineRef.current?.setSelectedTarget(id);
           },
           onSelectAlert: (id) => {
             setAlertId(id);
             setTab("alerts");
             setFilter("all");
             setDrawer("right");
+            setPreset(null);
+            engineRef.current?.setSelectedTarget(null);
             engineRef.current?.focusAlert(id);
           },
           onSelectStation: (code) => engineRef.current?.focusStation(code),
+          onSelectDevice: (id) => engineRef.current?.focusDevice(id),
           onHoverInfo: setHover,
-          onCameraTelemetry: (t) => {
-            setHeading(t.headingDeg);
-            setAltitude(t.altitudeM);
-          },
-          onImageryError: setWarning,
+          onCursor: setPointer,
+          onCameraTelemetry: setCamera,
+          onSceneIssue: setWarning,
         });
         setReady(true);
       })
@@ -207,11 +217,13 @@ export default function Cockpit() {
     if (a.closed) setFilter("all");
     setFollowing(false);
     setPreset(null);
+    engineRef.current?.setSelectedTarget(null);
     engineRef.current?.focusAlert(a.id);
   }, []);
 
   const selectTarget = (id: string) => {
     setTargetId(id);
+    setTab("targets");
     setFollowing(false);
     setPreset(null);
     engineRef.current?.focusTarget(id);
@@ -221,6 +233,7 @@ export default function Cockpit() {
     setPreset(p);
     setFollowing(false);
     setAutoTour(false);
+    engineRef.current?.setSelectedTarget(null);
     engineRef.current?.flyToPreset(p);
     if (p === "birds") setTargetId("bird-flock-01");
   }, []);
@@ -230,6 +243,7 @@ export default function Cockpit() {
     engineRef.current?.setSceneMode("3D");
     applyPreset("overview");
   }, [applyPreset]);
+
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -277,19 +291,33 @@ export default function Cockpit() {
     };
   }, [home, togglePlay, toggleFullscreen]);
 
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+
+  const toggleLayer = (k: LayerKey) => setLayers((l) => ({ ...l, [k]: !l[k] }));
+  const scaleBar = camera.metersPer100px ? ruler(camera.metersPer100px * stage.scale) : null;
+  const altitude = camera.altitudeM;
+
   const showLeft = !immersive && (!narrow || drawer === "left");
   const showRight = !immersive && (!narrow || drawer === "right");
 
   return (
     <div className={`ck ${narrow ? "is-narrow" : ""} ${compactHead ? "is-compact" : ""} ${immersive ? "is-immersive" : ""}`}>
       <div ref={viewportRef} className="ck-viewport" data-testid="cesium-viewport" onPointerDown={() => setAutoTour(false)} />
-      <div className="ck-vignette" />
+      <div className="ck-shade" />
 
       {!ready && !error && (
         <div className="ck-boot">
-          <div className="ck-radar" />
           <b>正在构建数字孪生场景</b>
-          <span>LOADING 3D GEOSPATIAL ENGINE</span>
+          <div className="ck-progress" />
+          <span>IMAGERY · TERRAIN · AIRFIELD</span>
         </div>
       )}
       {error && (
@@ -301,7 +329,7 @@ export default function Cockpit() {
       )}
 
       {hover && (
-        <div className="ck-tip" style={{ left: Math.min(hover.x + 16, window.innerWidth - 260), top: hover.y + 16 }}>
+        <div className="ck-tip" style={{ left: Math.min(hover.x + 16, window.innerWidth - 280), top: hover.y + 16 }}>
           <b className={hover.risk === "high" ? "high" : ""}>{hover.title}</b>
           <span>{hover.subtitle}</span>
         </div>
@@ -322,11 +350,10 @@ export default function Cockpit() {
           onHome={home}
         />
 
-        <aside className={`ck-col ck-col-left ${showLeft ? "" : "is-hidden"}`} inert={!showLeft}>
+        <aside className={`ck-col ck-col-left ${showLeft ? "" : "is-hidden"}`} inert={!showLeft} aria-label="安全决策">
           <LeftRail
             alerts={visible}
             now={new Date(cursor ?? now.getTime())}
-            compact={stage.h < 990}
             onStation={(code) => {
               setPreset(null);
               engineRef.current?.focusStation(code);
@@ -343,7 +370,7 @@ export default function Cockpit() {
           />
         </aside>
 
-        <aside className={`ck-col ck-col-right ${showRight ? "" : "is-hidden"}`} inert={!showRight}>
+        <aside className={`ck-col ck-col-right ${showRight ? "" : "is-hidden"}`} inert={!showRight} aria-label="事件处置">
           <RightRail
             alerts={visible}
             tab={tab}
@@ -359,80 +386,106 @@ export default function Cockpit() {
             onFollow={() => {
               const next = !following;
               setFollowing(next);
+              setPreset(null);
+              engineRef.current?.setSelectedTarget(targetId);
               engineRef.current?.setFollowTarget(next ? targetId : null);
             }}
             onTrajectory={() => {
               setLayers((l) => ({ ...l, trajectories: true }));
-              selectTarget(INITIAL_TARGETS.find((t) => t.id === targetId)?.id ?? targetId);
+              selectTarget(targetId);
             }}
           />
         </aside>
 
         {narrow && !immersive && (
-          <div className="ck-drawer-toggles">
-            <button type="button" onClick={() => setDrawer(drawer === "left" ? null : "left")} aria-label="态势面板">
+          <div className="ck-drawers">
+            <button type="button" onClick={() => setDrawer(drawer === "left" ? null : "left")} aria-label="态势面板" style={{ marginLeft: drawer === "left" ? 340 : 0 }}>
               <PanelLeft size={18} />
             </button>
-            <button type="button" onClick={() => setDrawer(drawer === "right" ? null : "right")} aria-label="告警面板">
+            <button type="button" onClick={() => setDrawer(drawer === "right" ? null : "right")} aria-label="告警面板" style={{ marginRight: drawer === "right" ? 384 : 0 }}>
               <PanelRight size={18} />
             </button>
           </div>
         )}
 
-        <CameraDock
-          active={preset}
-          onPreset={applyPreset}
-          onTour={() => {
-            setSceneMode("3D");
-            setPreset(null);
-            engineRef.current?.playGlobalToAirportTour();
-          }}
-        />
-        <SceneDock
-          sceneMode={sceneMode}
-          onSceneMode={(m) => {
-            setSceneMode(m);
-            setFollowing(false);
-            engineRef.current?.setSceneMode(m);
-          }}
-          layers={layers}
-          onToggleLayer={(k) => setLayers((l) => ({ ...l, [k]: !l[k] }))}
-          onLayerPreset={(p) => {
-            const on: LayerKey[] =
-              p === "birds"
-                ? ["runway", "terminal", "perimeter", "sensors", "aircraft", "birds", "riskZones", "trajectories", "alerts"]
-                : ["runway", "terminal", "aircraft", "birds", "alerts"];
-            setLayers(
-              p === "all"
-                ? { ...DEFAULT_LAYERS }
-                : (Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((k) => [k, on.includes(k as LayerKey)])) as Record<LayerKey, boolean>),
-            );
-          }}
-          imagery={imagery}
-          onImagery={(m) => {
-            setImagery(m);
-            setWarning(null);
-            engineRef.current?.setImageryMode(m);
-          }}
-          atmosphere={atmosphere}
-          onAtmosphere={() => {
-            setAtmosphere(!atmosphere);
-            engineRef.current?.setAtmosphereEnabled(!atmosphere);
-          }}
-          heading={heading}
-          onNorth={() => engineRef.current?.resetNorth()}
-        />
+        <div className="ck-mapframe">
+          <ViewBar
+            active={preset}
+            onPreset={applyPreset}
+            onTour={() => {
+              setSceneMode("3D");
+              engineRef.current?.setSceneMode("3D");
+              setPreset(null);
+              engineRef.current?.playGlobalToAirportTour();
+            }}
+          />
+          <SceneDock
+            sceneMode={sceneMode}
+            onSceneMode={(m) => {
+              setSceneMode(m);
+              setFollowing(false);
+              setPreset(null);
+              engineRef.current?.setSceneMode(m);
+            }}
+            layers={layers}
+            onToggleLayer={toggleLayer}
+            onLayerPreset={(p) => {
+              const on: LayerKey[] =
+                p === "birds"
+                  ? ["runway", "terminal", "perimeter", "sensors", "aircraft", "birds", "riskZones", "trajectories", "alerts"]
+                  : ["runway", "terminal", "aircraft", "birds", "alerts"];
+              setLayers(
+                p === "all"
+                  ? { ...DEFAULT_LAYERS }
+                  : (Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((k) => [k, on.includes(k as LayerKey)])) as Record<LayerKey, boolean>),
+              );
+            }}
+            imagery={imagery}
+            onImagery={(m) => {
+              setImagery(m);
+              setWarning(null);
+              engineRef.current?.setImageryMode(m);
+            }}
+            atmosphere={atmosphere}
+            onAtmosphere={() => {
+              setAtmosphere(!atmosphere);
+              engineRef.current?.setAtmosphereEnabled(!atmosphere);
+            }}
+            heading={camera.headingDeg}
+            onNorth={() => engineRef.current?.resetNorth()}
+            onZoom={(d) => engineRef.current?.zoom(d)}
+          />
 
-        <div className="ck-coords">
-          <span>25.0533°N 99.1683°E</span>
-          <span>场高 1662 m</span>
-          <span>视高 {altitude >= 10000 ? `${Math.round(altitude / 1000)} km` : `${altitude} m`}</span>
-          <span>航向 {String(Math.round(heading)).padStart(3, "0")}°</span>
-          <span className="sim">演示数据 · 设备与 GIS 为模拟适配器</span>
-          {warning && <span className="warn">{warning}</span>}
+          {(!online || warning) && (
+            <div className="ck-alarm" role="status">
+              <WifiOff size={14} />
+              {!online ? "网络已断开 · OFFLINE，在线影像与地形停止更新" : warning}
+            </div>
+          )}
+
+          {cursor !== null && !warning && online && (
+            <div className="ck-alarm" role="status">
+              历史回放 · 告警与航迹按时间回溯；处置状态与底部运行指标仍为当前值
+            </div>
+          )}
+
+          <ObjectBar layers={layers} onToggle={toggleLayer} openAlerts={visible.filter((a) => !a.closed).length} />
+
+          <div className="ck-readout">
+            <span>{pointer ? formatCoord(pointer.lon, pointer.lat) : `ARP ${formatCoord(ZPBS_ARP.lon, ZPBS_ARP.lat)}`} · WGS84</span>
+            <span>视高 {altitude >= 10000 ? `${Math.round(altitude / 1000)} km` : `${altitude} m`}</span>
+            <span>航向 {String(Math.round(camera.headingDeg) % 360).padStart(3, "0")}°</span>
+            {scaleBar && (
+              <span className="ck-ruler">
+                <i style={{ width: scaleBar.width }} />
+                {scaleBar.label}
+              </span>
+            )}
+            <span className="sim">影像 © Esri · 目标与设备为模拟数据</span>
+          </div>
         </div>
 
-        <div className="ck-bottom">
+        <div className="ck-dock">
           <ResourceStrip />
           <Timeline
             start={win.start}

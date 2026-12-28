@@ -1,4 +1,4 @@
-import { Pause, Play, Radio } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import type { AlertItem } from "../../data/mock";
 import { useApp } from "../../store";
 import { RISK_COLOR, WINDOW_MS, hm, parseTime } from "../model";
@@ -11,7 +11,7 @@ export function ResourceStrip() {
   const items = [
     {
       href: "#/runway",
-      label: "跑道侵入态势",
+      label: "跑道侵入",
       value: occupying.length,
       total: "占用",
       note: illegal ? `${illegal} 项异常` : "授权作业",
@@ -66,8 +66,8 @@ export function ResourceStrip() {
           <b>
             {i.value}
             <em>{i.total}</em>
+            <small className={i.bad ? "bad" : ""}>{i.note}</small>
           </b>
-          <small className={i.bad ? "bad" : ""}>{i.note}</small>
         </a>
       ))}
     </nav>
@@ -106,7 +106,7 @@ export function Timeline({
   return (
     <div className="ck-timeline">
       <button type="button" className="ck-play" onClick={onPlay} aria-label={playing ? "暂停回放" : "开始回放"}>
-        {playing ? <Pause size={17} /> : <Play size={17} style={{ marginLeft: 2 }} />}
+        {playing ? <Pause size={15} /> : <Play size={15} style={{ marginLeft: 2 }} />}
       </button>
       <div className="ck-time-read">
         <b data-testid="sim-clock">{hm(at)}</b>
@@ -127,7 +127,7 @@ export function Timeline({
               style={{
                 left: `${pos(t)}%`,
                 height: a.risk === "high" ? 24 : a.risk === "mid" ? 17 : 11,
-                color: a.closed ? "#5d7496" : RISK_COLOR[a.risk],
+                color: a.closed ? "#66758a" : RISK_COLOR[a.risk],
                 opacity: t > at ? 0.3 : 1,
               }}
               onClick={() => onMarker(a)}
@@ -156,7 +156,7 @@ export function Timeline({
         {speed}×
       </button>
       <button type="button" className={`ck-live ${cursor === null ? "is-on" : ""}`} onClick={onLive}>
-        <Radio size={14} />
+        <i />
         实时
       </button>
     </div>
