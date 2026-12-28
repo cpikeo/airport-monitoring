@@ -14,6 +14,8 @@ import { createOfflineEarthDataUrl } from "../utils/proceduralAssets";
 import { ALERT_GLYPH, marker, reticle, ring, tag } from "./sprites";
 import { createHillshade, createTerrain } from "./terrain";
 import { SUN, World } from "./world";
+import { Airfield } from "./airfield";
+import { Atmosphere, LOOKS, type LightingMode } from "./atmosphere";
 
 export interface CameraTelemetry {
   altitudeM: number;
@@ -89,6 +91,16 @@ export class BaoshanCesiumEngine {
   private readonly layers = {} as Record<LayerKey, CesiumNS.CustomDataSource>;
   private readonly overlay: CesiumNS.CustomDataSource;
   private readonly world: World;
+  private readonly airfield: Airfield;
+  private readonly atmosphere: Atmosphere;
+  private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private frozen = false;
+  /** 目标群体扰动的时间基准；冻结时停止推进 */
+  private motionClock = 0;
+  private motionAt = performance.now();
+  private linkAlertId: string | null = null;
+  private imageryMode: ImageryMode = "satellite";
+  private look = LOOKS.dusk;
   private readonly actors = new Map<string, Actor>();
   private readonly positions = new Map<string, CesiumNS.Cartesian3>();
   private readonly trails = new Map<string, { past: CesiumNS.Polyline; next: CesiumNS.Polyline }>();
@@ -187,7 +199,9 @@ export class BaoshanCesiumEngine {
     this.lines = scene.primitives.add(new Cesium.PolylineCollection()) as CesiumNS.PolylineCollection;
     this.groundPoints = scene.primitives.add(new Cesium.PointPrimitiveCollection()) as CesiumNS.PointPrimitiveCollection;
 
-    this.world.lights();
+    this.airfield = new Airfield(Cesium, this.viewer, this.world);
+    this.atmosphere = new Atmosphere(Cesium, this.viewer);
+    this.setLighting("dusk");
     this.buildAnnotations();
     this.buildZones();
     this.buildSensors();
@@ -219,9 +233,9 @@ export class BaoshanCesiumEngine {
 
   /* ------------------------------ 基础 ------------------------------ */
   private grade(layer: CesiumNS.ImageryLayer) {
-    layer.brightness = 0.82;
+    layer.brightness = this.look?.ground ?? 0.94;
     layer.contrast = 1.14;
-    layer.saturation = 0.7;
+    layer.saturation = 0.74;
     layer.gamma = 0.95;
   }
 
@@ -503,7 +517,7 @@ export class BaoshanCesiumEngine {
       m.model.silhouetteColor = this.color(targetColor(t));
     }
     if (a.members.length) {
-      const time = performance.now() / 1000;
+      const time = this.motionClock;
       const h = C.Math.toRadians(heading);
       const [sin, cos] = [Math.sin(h), Math.cos(h)];
       for (const b of a.members) {
@@ -539,6 +553,9 @@ export class BaoshanCesiumEngine {
     if (this.destroyed) return;
     const C = this.Cesium;
     this.minute = minute;
+    const at = performance.now();
+    if (!this.frozen) this.motionClock += Math.min(0.25, (at - this.motionAt) / 1000);
+    this.motionAt = at;
     const refreshTrails = Math.abs(minute - this.trailMinute) > 0.25;
     if (refreshTrails) this.trailMinute = minute;
     for (const actor of this.actors.values()) {
@@ -736,6 +753,9 @@ export class BaoshanCesiumEngine {
       this.syncMarks(a.id, `${a.status}|${a.risk}|${a.closed}|${sel}`, (add) => this.drawAlert(a, sel, i, add));
     });
     const open = alerts.filter((a) => !a.closed);
+    this.airfield.setIncursion(open.some((a) => a.area.includes("跑道")));
+    this.linkAlertId = selectedId;
+    this.updateLink();
     const high = open.some((a) => a.risk === "high");
     keep.add("summary");
     this.syncMarks("summary", `${open.length}|${high}`, (add) =>
@@ -819,6 +839,7 @@ export class BaoshanCesiumEngine {
   private flyTo(center: CesiumNS.Cartesian3, headingDeg: number, pitchDeg: number, range: number, duration = 1.8, complete?: () => void) {
     /* 2D→3D 过渡初期 scene.mode 尚未变化，须以自身状态判断 */
     if (this.morphDone) return;
+    if (this.reducedMotion.matches) duration = 0;
     const C = this.Cesium;
     const offset = new C.HeadingPitchRange(C.Math.toRadians(headingDeg), C.Math.toRadians(pitchDeg), range);
     const mode = this.viewer.scene.mode;
@@ -836,7 +857,7 @@ export class BaoshanCesiumEngine {
     const d = instant ? 0 : 2;
     switch (preset) {
       case "overview":
-        return this.flyTo(this.rw(170, 40, 0), 303, -21, 1650, d);
+        return this.flyTo(this.rw(150, -20, 0), 303, -22, 1360, d);
       case "airport":
         return this.flyTo(this.rw(80, 150, 0), 24, -27, 3100, d);
       case "runway":
@@ -859,6 +880,7 @@ export class BaoshanCesiumEngine {
   }
 
   public playGlobalToAirportTour() {
+    if (this.reducedMotion.matches) return this.flyToPreset("overview", true);
     this.flyToPreset("global");
     this.timers.push(
       window.setTimeout(() => this.flyTo(this.rw(200, 0), 320, -40, 15000, 3), 2600),
@@ -942,6 +964,7 @@ export class BaoshanCesiumEngine {
       else this.flyTo(at, mode === "3D" ? 296 : 0, mode === "3D" ? -23 : -56, mode === "3D" ? 3600 : 3200, 0.6);
       if (following) this.setFollowTarget(following);
     };
+    this.atmosphere.flat = mode === "2D";
     const done = (this.morphDone = scene.morphComplete.addEventListener(() => {
       done();
       this.morphDone = undefined;
@@ -978,17 +1001,38 @@ export class BaoshanCesiumEngine {
 
   public setImageryMode(mode: ImageryMode) {
     if (this.destroyed) return;
+    this.imageryMode = mode;
     this.viewer.imageryLayers.removeAll();
     const layer = this.viewer.imageryLayers.addImageryProvider(this.imagery(mode));
     if (mode === "satellite") this.grade(layer);
     if (mode !== "offline") this.addHillshade();
   }
 
+  /** 空气透视与天空；关闭后呈现原始影像 */
   public setAtmosphereEnabled(on: boolean) {
-    const { scene } = this.viewer;
-    scene.fog.enabled = on;
-    scene.globe.showGroundAtmosphere = on;
-    if (scene.skyAtmosphere) scene.skyAtmosphere.show = on;
+    this.atmosphere.enabled = on;
+  }
+
+  public setLighting(mode: LightingMode) {
+    if (this.destroyed) return;
+    const look = (this.look = this.atmosphere.apply(mode));
+    this.airfield.setIntensity(look.lamps);
+    if (this.imageryMode === "satellite") this.viewer.imageryLayers.get(0).brightness = look.ground;
+  }
+
+  /** 冻结全部场景动态（目标扰动与模型动画），不影响相机操作 */
+  public setFrozen(on: boolean) {
+    if (this.destroyed) return;
+    this.frozen = on;
+    this.viewer.clock.shouldAnimate = !on;
+  }
+
+  private updateLink() {
+    const a = this.linkAlertId ? this.alertsById.get(this.linkAlertId) : undefined;
+    const station = a && !a.closed ? BASE_STATIONS.find((b) => b.code === a.sourceCode) : undefined;
+    if (!a || !station) return this.airfield.setLink(null);
+    const g = schematicToGeo(station.pos);
+    this.airfield.setLink(this.Cesium.Cartesian3.fromDegrees(g.lon, g.lat, 22), this.alertPoint(a, 4));
   }
 
   /* ------------------------------ 输入 ------------------------------ */

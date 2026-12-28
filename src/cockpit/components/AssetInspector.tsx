@@ -167,7 +167,7 @@ function facts(assetId: string) {
   return { d, tris: s.tris, lod1, size: x ? `${fmt(z)} × ${fmt(x)} × ${fmt(y)} m` : "实例原型" };
 }
 
-export function AssetCard({ assetId, title, lines, onClose, onLibrary }: { assetId: string; title: string; lines: [string, string][]; onClose: () => void; onLibrary: () => void }) {
+export function AssetCard({ assetId, title, lines, link, onClose, onLibrary }: { assetId: string; title: string; lines: [string, string][]; link?: { href: string; label: string }; onClose: () => void; onLibrary: () => void }) {
   const f = useMemo(() => facts(assetId), [assetId]);
   return (
     <section className="ck-card" aria-label="目标三维详情">
@@ -192,6 +192,12 @@ export function AssetCard({ assetId, title, lines, onClose, onLibrary }: { asset
           </div>
         ))}
       </dl>
+      {link && (
+        <a className="ck-link ck-admin-link ck-card-link" href={link.href}>
+          进入后台{link.label}
+          <small>原有页面 →</small>
+        </a>
+      )}
     </section>
   );
 }

@@ -6,6 +6,8 @@ import { CATEGORY_LABELS, INITIAL_TARGETS } from "../data/baoshanAirport";
 import { RISK_COLOR, RISK_TEXT, STEPS, disposalActions, nearestTarget, nearbyAlerts, schematicToGeo, sortByUrgency, stepIndex } from "../model";
 import type { AirportTarget, TargetCategory } from "../types";
 import { formatCoord, interpolateWaypoints } from "../utils/geospatial";
+import { chainage, lateral } from "../datum";
+import { alertDatum } from "./AirspaceSection";
 
 export type RightTab = "alerts" | "targets" | "records";
 export type AlertFilter = "open" | "all" | "air" | "ground" | `type:${string}`;
@@ -152,6 +154,7 @@ function AlertDetail({ a, trajMinute, onTarget }: { a: AlertItem; trajMinute: nu
   const step = stepIndex(a);
   const geo = schematicToGeo(a.pos);
   const near = nearestTarget(a, trajMinute);
+  const at = alertDatum(a);
   return (
     <div className="ck-detail" key={a.id} style={{ ["--c" as string]: a.closed ? "#5fc49a" : RISK_COLOR[a.risk] }}>
       <div className="ck-kicker">
@@ -181,7 +184,17 @@ function AlertDetail({ a, trajMinute, onTarget }: { a: AlertItem; trajMinute: nu
             {formatCoord(geo.lon, geo.lat)}
           </dd>
         </div>
+        <div className="wide">
+          <dt>跑道基准</dt>
+          <dd className="num">
+            {chainage(at.along)} · 侧距 {lateral(at.west)}
+          </dd>
+        </div>
       </dl>
+      <a className="ck-link ck-admin-link" href="#/alerts">
+        进入后台告警管理处置
+        <small>原有流程 →</small>
+      </a>
       {near && (
         <button type="button" className="ck-link" onClick={() => onTarget(near.target.id)}>
           <Link2 size={14} strokeWidth={1.5} />

@@ -1,5 +1,8 @@
 import { useCallback, useState } from "react";
 import { useDismiss } from "./parts";
+import type { AlertItem } from "../../data/mock";
+import { useApp } from "../../store";
+import { INITIAL_DEVICES } from "../data/baoshanAirport";
 import { CloudSun, Database, Maximize2, Minimize2, Orbit, PanelsTopLeft, Settings2 } from "lucide-react";
 
 const WEEK = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
@@ -17,6 +20,7 @@ const SOURCES: [string, string, string][] = [
 ];
 
 export function Header({
+  alerts,
   now,
   replaying,
   level,
@@ -29,6 +33,7 @@ export function Header({
   onFullscreen,
   onHome,
 }: {
+  alerts: AlertItem[];
   now: Date;
   replaying: boolean;
   level: string;
@@ -45,31 +50,59 @@ export function Header({
   const close = useCallback(() => setOpen(false), []);
   useDismiss("data", open, close);
   const p = (n: number) => String(n).padStart(2, "0");
+  const { data } = useApp();
+  const openAlerts = alerts.filter((a) => !a.closed);
+  const occupying = data.runway.filter((r) => r.status !== "已离开");
+  const illegal = occupying.filter((r) => r.status !== "进行中").length;
+  const air = openAlerts.filter((a) => a.kind === "air");
+  const ground = openAlerts.filter((a) => a.kind === "ground");
+  const online = INITIAL_DEVICES.filter((d) => d.status === "online").length;
+  const overview = [
+    { href: "#/runway", label: "跑道占用", value: occupying.length, note: illegal ? `${illegal} 项异常` : "授权作业", tone: illegal ? "bad" : "" },
+    { href: "#/alerts", label: "空中威胁", value: air.length, note: `高风险 ${air.filter((a) => a.risk === "high").length}`, tone: air.some((a) => a.risk === "high") ? "bad" : "" },
+    { href: "#/alerts", label: "场面威胁", value: ground.length, note: `高风险 ${ground.filter((a) => a.risk === "high").length}`, tone: ground.some((a) => a.risk === "high") ? "bad" : "" },
+    { href: "", label: "感知在线", value: online, note: `/ ${INITIAL_DEVICES.length} 台 · 模拟`, tone: online < INITIAL_DEVICES.length ? "warn" : "" },
+  ];
   return (
     <>
       <header className="ck-header">
         <div className="ck-brand">
           <button type="button" className="ck-logo" onClick={onHome} aria-label="回到机场全景">
-            <svg viewBox="0 0 40 32" width="34" height="27" aria-hidden="true">
-              <path d="M2 28L20 4l6 8-12 16z" fill="#eef2f6" />
-              <path d="M18 28l9-13 11 13H28l-4-6-2 6z" fill="#8e9cad" />
-            </svg>
+            <span className="ck-icao">
+              ZPBS<small>BSD</small>
+            </span>
             <span>
-              <b>保山云瑞机场</b>
-              <small>ZPBS · BSD · BAOSHAN YUNRUI</small>
+              <h1>空地一体化数字孪生指挥中心</h1>
+              <small>保山云瑞机场 · BAOSHAN YUNRUI · RWY 01/19</small>
             </span>
           </button>
-          <span className="ck-level" style={{ color: levelColor }}>
-            <i />
-            {level}
-          </span>
-          <span className={`ck-mode ${replaying ? "is-replay" : ""}`}>{replaying ? "历史回放" : "实时视图"}</span>
         </div>
 
-        <div className="ck-title">
-          <h1>空地一体化数字孪生可视化指挥中心</h1>
-          <p>AIR–GROUND DIGITAL TWIN COMMAND</p>
-        </div>
+        <nav className="ck-overview" aria-label="运行总览">
+          <div className="ck-ov-level" style={{ color: levelColor }}>
+            <b>
+              <i />
+              {level}
+            </b>
+            <small className={replaying ? "is-replay" : ""}>{replaying ? "历史回放" : "实时视图 · 演示"}</small>
+          </div>
+          {overview.map((o) => {
+            const body = (
+              <>
+                <span>{o.label}</span>
+                <b className={o.tone}>{o.value}</b>
+                <small>{o.note}</small>
+              </>
+            );
+            return o.href ? (
+              <a key={o.label} href={o.href}>
+                {body}
+              </a>
+            ) : (
+              <div key={o.label}>{body}</div>
+            );
+          })}
+        </nav>
 
         <div className="ck-head-right">
           <button type="button" data-pop="data" className="ck-head-cell ck-data" onClick={() => setOpen(!open)} aria-expanded={open} title="数据来源与可信状态">

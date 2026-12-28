@@ -2,6 +2,7 @@
  * 动态目标与设备资产：民航客机、多旋翼无人机、四类鸟、场务车辆、人员、感知设备、树木。
  * 尺寸按公开的典型机型 / 物种体量比例建模（概念模型，非特定编号实物扫描）。
  */
+import { addSculta } from "./sculta";
 import { Node, add, lerp, type V3 } from "./kit";
 import type { MatKey } from "./materials";
 
@@ -357,6 +358,10 @@ function lattice(n: Node, h: number, base: number, top: number, lod: number) {
 
 export function sensor(kind: SensorKind, status: "statusOk" | "statusWarn", lod: 0 | 1 = 0) {
   const root = new Node(`sensor-${kind}`);
+  if (kind === "bs5g" && !lod) {
+    addSculta(root.child("mount"), "bs5g");
+    return root;
+  }
   const b = root.child("mount");
   b.lathe("concrete", [[3, 0], [3, 0.3], [0.01, 0.31]], [0, 0, 0], lod ? 8 : 20);
   b.box("tankWhite", [2, 0.95, 0], [0.9, 1.3, 1.3]);

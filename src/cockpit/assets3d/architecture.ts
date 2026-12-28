@@ -9,6 +9,7 @@ import { ZPBS_ARP, geoToEnu } from "../utils/geospatial";
 import { Node, add, lerp, mul, sub, type V3 } from "./kit";
 import type { MatKey } from "./materials";
 import { tree } from "./aviation";
+import { addSculta } from "./sculta";
 
 /** 地球曲率下沉量（相对 ARP 切平面） */
 const drop = (e: number, n: number) => (e * e + n * n) / (2 * 6_378_137);
@@ -307,32 +308,19 @@ export function terminal(lod: 0 | 1 = 0) {
 export function tower(lod: 0 | 1 = 0) {
   const n = new Node("atc-tower");
   const c = M(...enuOf(TOWER_POINT));
-  const seg = lod ? 8 : 24;
-  n.lathe("stucco", [[5.2, 0], [5, 4.2], [4.4, 4.4]], c, 8);
-  n.lathe("membrane", [[3.7, 4.4], [3.15, 24], [3.6, 25], [5.2, 26.4]], c, seg);
-  n.lathe("steel", [[5.2, 26.4], [6.6, 26.5], [6.6, 27], [5.1, 27.05]], c, seg);
-  /* 管制室：外倾 15° 观察玻璃 */
-  n.lathe("steelDark", [[4.4, 27], [4.4, 27.8]], c, 12);
-  n.lathe("towerGlass", [[4.5, 27.8], [5.5, 31.4]], c, 12);
-  n.lathe("roofEdge", [[5.6, 31.4], [6.5, 31.6], [6.4, 32.3], [3.2, 33.2], [0.05, 33.3]], c, seg);
-  n.lathe("warm", [[3, 27.3], [3, 28.1], [0.05, 28.2]], c, 12);
   if (!lod) {
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const at = (r: number, y: number) => add(c, [Math.cos(-a) * r, y, Math.sin(-a) * r]);
-      n.cyl("steelDark", at(4.52, 27.8), at(5.52, 31.4), 0.09, 0.09, 4, false);
-      n.cyl("steel", at(6.45, 27), at(6.45, 28.2), 0.05, 0.05, 4);
-      n.cyl("steel", at(6.45, 28.2), add(c, [Math.cos(-a - Math.PI / 6) * 6.45, 28.2, Math.sin(-a - Math.PI / 6) * 6.45]), 0.05, 0.05, 4, false);
-    }
-    /* 竖向采光缝 */
-    for (let y = 7; y < 23; y += 3.4) n.box("glass", add(c, [-3.55 + (y - 4.4) * 0.028, y, 0]), [0.14, 2.2, 0.8]);
-    for (const [x, z, h] of [[1.8, 1, 4.6], [-1.6, -1.2, 3.4], [0.4, -2.2, 2.4]]) n.cyl("steel", add(c, [x, 33, z]), add(c, [x, 33 + h, z]), 0.07, 0.03, 6);
-    n.lathe("steel", [[0.3, 33.2], [0.2, 35]], c, 8);
+    /* HERO 层级：Sculta 建模的塔身、外倾管制室、走马廊与天线组 */
+    addSculta(n, "tower", c);
+    const radar = n.child("surface-radar", add(c, [0, 42.4, 0]));
+    radar.anim = { axis: [0, 1, 0], period: 4, spin: true };
+    radar.box("tankWhite", [0, 0, 0], [3.2, 0.45, 0.3]);
+  } else {
+    n.lathe("stucco", [[9, 0], [9, 4.2], [4.1, 4.4]], c, 8);
+    n.lathe("stucco", [[4.1, 4.4], [3.15, 28.8]], c, 8);
+    n.lathe("titanium", [[3.4, 28.6], [5.6, 31.6], [6.7, 33.6], [6.7, 34]], c, 8);
+    n.lathe("glass", [[4.45, 34], [5.35, 38]], c, 12);
+    n.lathe("roofEdge", [[5.9, 38], [5.9, 38.45], [4.2, 39.2], [0.05, 39.3]], c, 8);
   }
-  const radar = n.child("tower-antenna", add(c, [0, 35.3, 0]));
-  radar.anim = { axis: [0, 1, 0], period: 4, spin: true };
-  radar.box("tankWhite", [0, 0, 0], [3.2, 0.55, 0.35]);
-  n.box("lampRed", add(c, [1.8, 37.8, 1]), [0.45, 0.45, 0.45]);
   /* 附属业务用房 */
   n.box("facade", add(c, [1, 3.2, -22]), [8, 6.4, 26], { yaw: -0.206 });
   n.box("roofFlat", add(c, [1, 6.55, -22]), [8.6, 0.3, 26.6], { yaw: -0.206 });

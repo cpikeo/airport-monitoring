@@ -6,7 +6,10 @@ import { ObjectBar, SceneDock, ViewBar } from "./components/SceneTools";
 import { Header } from "./components/Header";
 import { LeftRail } from "./components/LeftRail";
 import { RightRail, type AlertFilter, type RightTab } from "./components/RightRail";
-import { ResourceStrip, Timeline } from "./components/Dock";
+import { Timeline } from "./components/Dock";
+import { AirspaceSection } from "./components/AirspaceSection";
+import { LIGHTING_LABEL, type LightingMode } from "./engine/atmosphere";
+import { boundRecord } from "./binding";
 import { DEFAULT_LAYERS, DEFAULT_SIM_MINUTE, INITIAL_TARGETS } from "./data/baoshanAirport";
 import { AssetCard, AssetLibrary } from "./components/AssetInspector";
 import { assetDef, targetAsset } from "./assets3d/catalog";
@@ -18,6 +21,10 @@ import { ZPBS_ARP, formatCoord, interpolateWaypoints } from "./utils/geospatial"
 import "./cockpit.css";
 
 const SPEEDS = [1, 2, 5, 10];
+const RAIL_L = 268;
+const RAIL_R = 340;
+const BAND = { header: 58, section: 156, timeline: 50 };
+const prefersStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** 数字键 1–8 快捷视角 */
 const VIEW_KEYS: CameraPresetKey[] = ["overview", "airport", "runway", "terminal", "airspace", "incident", "birds", "regional"];
 
@@ -52,10 +59,15 @@ interface Hover {
 }
 
 export default function Cockpit() {
-  const { alerts, now } = useApp();
+  const { alerts, now, data } = useApp();
   const stage = useStage();
   const narrow = stage.w < 1280;
   const compactHead = stage.w < 1760;
+  const [lighting, setLighting] = useState<LightingMode>("dusk");
+  /* 减少动态偏好下默认冻结场景，用户可手动恢复 */
+  const [frozen, setFrozen] = useState(prefersStill);
+  const [sectionOpen, setSectionOpen] = useState(true);
+  const [focus, setFocus] = useState<"alert" | "target">("alert");
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<BaoshanCesiumEngine | null>(null);
@@ -112,6 +124,8 @@ export default function Cockpit() {
   );
   const selected = visible.find((a) => a.id === alertId) ?? sortByUrgency(visible)[0] ?? null;
   const posture = safetyPosture(visible);
+  const frozenRef = useRef(frozen);
+  frozenRef.current = frozen;
 
   /* ---------------------------- 引擎初始化 ---------------------------- */
   useEffect(() => {
@@ -125,6 +139,7 @@ export default function Cockpit() {
             if (!/airfield|roads|vegetation/.test(id)) setCard(id);
           },
           onSelectTarget: (id) => {
+            setFocus("target");
             setCard(`target:${id}`);
             setTargetId(id);
             setTab("targets");
@@ -133,6 +148,7 @@ export default function Cockpit() {
             engineRef.current?.setSelectedTarget(id);
           },
           onSelectAlert: (id) => {
+            setFocus("alert");
             setAlertId(id);
             setTab("alerts");
             setFilter("all");
@@ -168,6 +184,14 @@ export default function Cockpit() {
     if (ready) engineRef.current?.setLayerVisibility(layers);
   }, [layers, ready]);
 
+  useEffect(() => {
+    if (ready) engineRef.current?.setLighting(lighting);
+  }, [lighting, ready]);
+
+  useEffect(() => {
+    if (ready) engineRef.current?.setFrozen(frozen);
+  }, [frozen, ready]);
+
   /* 仅当告警集合或状态变化时重建三维信标 */
   const signature = visible.map((a) => `${a.id}${a.status}${a.risk}`).join("|");
   const visibleRef = useRef<AlertItem[]>(visible);
@@ -189,7 +213,7 @@ export default function Cockpit() {
       let minute: number;
       const c = cursorRef.current;
       if (c === null) {
-        phase = (phase + dt / 6) % 30;
+        if (!frozenRef.current) phase = (phase + dt / 6) % 30;
         minute = 70 + phase;
       } else {
         const { start, end } = winRef.current;
@@ -231,6 +255,7 @@ export default function Cockpit() {
 
   /* ---------------------------- 交互 ---------------------------- */
   const selectAlert = useCallback((a: AlertItem) => {
+    setFocus("alert");
     setAlertId(a.id);
     setTab("alerts");
     if (a.closed) setFilter("all");
@@ -241,6 +266,7 @@ export default function Cockpit() {
   }, []);
 
   const selectTarget = (id: string) => {
+    setFocus("target");
     setTargetId(id);
     setCard(`target:${id}`);
     setTab("targets");
@@ -305,6 +331,9 @@ export default function Cockpit() {
       else if (k === "h") setImmersive((v) => !v);
       else if (k === "f") toggleFullscreen();
       else if (k === "p") setShowPerf((v) => !v);
+      else if (k === "m") setFrozen((v) => !v);
+      else if (k === "v") setSectionOpen((v) => !v);
+      else if (k === "l") setLighting((v) => (v === "day" ? "dusk" : v === "dusk" ? "night" : "day"));
       else if (VIEW_KEYS[Number(k) - 1]) applyPreset(VIEW_KEYS[Number(k) - 1]);
       else if (k === "escape") {
         setAutoTour(false);
@@ -347,13 +376,28 @@ export default function Cockpit() {
 
   const cardTarget = card?.startsWith("target:") ? INITIAL_TARGETS.find((t) => t.id === card.slice(7)) : undefined;
   const cardState = cardTarget && interpolateWaypoints(cardTarget.waypoints, trajMinute, cardTarget.headingDeg);
+  const bound = cardTarget ? boundRecord(cardTarget, data) : null;
   const cardAsset = cardTarget ? targetAsset(cardTarget, (cardState?.alt ?? 0) > 6) : card && !card.startsWith("target:") ? card : null;
 
   const showLeft = !immersive && (narrow ? drawer === "left" : leftOpen);
   const showRight = !immersive && (narrow ? drawer === "right" : rightOpen);
 
+  const colL = showLeft && !narrow ? RAIL_L : 0;
+  const colR = showRight && !narrow ? RAIL_R : 0;
+  const bandHeight = immersive ? 0 : BAND.timeline + (sectionOpen ? BAND.section : 0);
+  const sectionWidth = Math.round(stage.w - colL - colR);
+  const layoutVars = {
+    "--s": stage.scale,
+    "--col-l": `${RAIL_L}px`,
+    "--col-r": `${RAIL_R}px`,
+    "--view-l": `${colL * stage.scale}px`,
+    "--view-r": `${colR * stage.scale}px`,
+    "--band": `${bandHeight}px`,
+    "--view-b": `${(immersive ? 0 : BAND.timeline) * stage.scale}px`,
+  } as React.CSSProperties;
+
   return (
-    <div className={`ck ${narrow ? "is-narrow" : ""} ${compactHead ? "is-compact" : ""} ${immersive ? "is-immersive" : ""} ${leftOpen ? "" : "no-left"} ${rightOpen ? "" : "no-right"}`}>
+    <div style={layoutVars} className={`ck ${narrow ? "is-narrow" : ""} ${compactHead ? "is-compact" : ""} ${immersive ? "is-immersive" : ""} ${leftOpen ? "" : "no-left"} ${rightOpen ? "" : "no-right"}`}>
       <div ref={viewportRef} className="ck-viewport" data-testid="cesium-viewport" onPointerDown={() => setAutoTour(false)} />
       <div className="ck-shade" />
 
@@ -383,6 +427,7 @@ export default function Cockpit() {
 
       <div className="ck-hud" style={{ width: stage.w, height: stage.h, transform: `scale(${stage.scale})` }}>
         <Header
+          alerts={visible}
           now={now}
           replaying={cursor !== null}
           level={posture.level}
@@ -475,9 +520,11 @@ export default function Cockpit() {
                   ? [
                       ["高度 / 速度", `${Math.round(cardState.alt)} m · ${Math.round(cardState.speedMps * 3.6)} km/h`],
                       ["来源", `${cardTarget.source} · SIMULATED`],
+                      ...(bound?.rows ?? []),
                     ]
                   : [["建模依据", assetDef(cardAsset).basis]]
               }
+              link={bound ?? undefined}
               onClose={() => setCard(null)}
               onLibrary={() => setLibrary(cardAsset)}
             />
@@ -499,6 +546,16 @@ export default function Cockpit() {
               engineRef.current?.playGlobalToAirportTour();
             }}
           />
+          <div className="ck-look" role="group" aria-label="场景光照与动态">
+            {(Object.keys(LIGHTING_LABEL) as LightingMode[]).map((m) => (
+              <button type="button" key={m} className={lighting === m ? "is-on" : ""} aria-pressed={lighting === m} onClick={() => setLighting(m)}>
+                {LIGHTING_LABEL[m]}
+              </button>
+            ))}
+            <button type="button" className={`freeze ${frozen ? "is-on" : ""}`} aria-pressed={frozen} onClick={() => setFrozen((v) => !v)} title="冻结 / 恢复场景动态 (M)">
+              {frozen ? "已冻结" : "冻结动态"}
+            </button>
+          </div>
           <SceneDock
             sceneMode={sceneMode}
             onSceneMode={(m) => {
@@ -572,8 +629,32 @@ export default function Cockpit() {
           </div>
         </div>
 
-        <div className="ck-dock">
-          <ResourceStrip />
+        <div className="ck-dock" hidden={immersive}>
+          <button type="button" className="ck-sv-toggle" onClick={() => setSectionOpen((v) => !v)} aria-expanded={sectionOpen} title="收起 / 展开空地剖面 (V)">
+            {sectionOpen ? "收起剖面" : "展开空地剖面"}
+          </button>
+          {sectionOpen && !immersive && (
+            <AirspaceSection
+              width={sectionWidth}
+              height={BAND.section}
+              alerts={visible}
+              selectedAlert={selected}
+              targetId={targetId}
+              focus={focus}
+              minute={trajMinute}
+              layers={layers}
+              onAlert={selectAlert}
+              onTarget={selectTarget}
+              onStation={(code) => {
+                setPreset(null);
+                engineRef.current?.focusStation(code);
+              }}
+              onDevice={(id) => {
+                setPreset(null);
+                engineRef.current?.focusDevice(id);
+              }}
+            />
+          )}
           <Timeline
             start={win.start}
             nowMs={now.getTime()}

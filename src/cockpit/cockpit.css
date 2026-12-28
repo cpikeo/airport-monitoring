@@ -4,9 +4,9 @@
    琥珀与警示红仅用于真实风险。全部样式限定在 .ck 作用域内。
    ================================================================== */
 .ck {
-  --ink: #080b10;
-  --rail: rgba(10, 14, 20, 0.95);
-  --float: rgba(10, 14, 20, 0.88);
+  --ink: #060a12;
+  --rail: #0a101b;
+  --float: rgba(9, 15, 26, 0.9);
   --raise: rgba(196, 214, 236, 0.045);
   --hover: rgba(196, 214, 236, 0.085);
   --line: rgba(196, 210, 228, 0.1);
@@ -20,11 +20,8 @@
   --warn: #f0a23b;
   --bad: #f0525c;
   --num: "Barlow Semi Condensed", "DIN Alternate", "Roboto Condensed", "PingFang SC", sans-serif;
-  --col-l: 296px;
-  --col-r: 352px;
-  --head: 64px;
-  --dock: 132px;
-  position: fixed;
+    --head: 58px;
+    position: fixed;
   inset: 0;
   overflow: hidden;
   background: var(--ink);
@@ -49,13 +46,13 @@
 .ck .num { font-family: var(--num); }
 
 /* ---------- 场景 ---------- */
-.ck-viewport { position: absolute; inset: 0; cursor: grab; }
+.ck-viewport { position: absolute; top: 0; left: var(--view-l); right: var(--view-r); bottom: var(--view-b); cursor: grab; }
 .ck-viewport:active { cursor: grabbing; }
 .ck-viewport .cesium-viewer, .ck-viewport .cesium-widget, .ck-viewport canvas { width: 100%; height: 100%; }
 .ck .cesium-viewer-bottom { display: none; }
 .ck-shade {
   position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(8,11,16,.55) 0, transparent 20%, transparent 74%, rgba(8,11,16,.45) 100%);
+  background: linear-gradient(180deg, rgba(6,10,18,.5) 0, transparent 16%);
 }
 .ck-hud { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 .ck-hud > * { pointer-events: auto; }
@@ -63,20 +60,10 @@
 /* ---------- 顶栏 ---------- */
 .ck-header {
   position: absolute; left: 0; right: 0; top: 0; height: var(--head); z-index: 6;
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  background: rgba(10,14,20,.97); border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+  background: var(--rail); border-bottom: 1px solid var(--line);
 }
 .ck-brand { display: flex; align-items: center; height: 100%; min-width: 0; }
-.ck .ck-logo { display: flex; align-items: center; gap: 12px; width: var(--col-l); height: 100%; padding: 0 20px; text-align: left; border-right: 1px solid var(--line); }
-.ck-logo b { display: block; font-size: 15px; letter-spacing: .12em; line-height: 1.3; }
-.ck-logo small { display: block; font-family: var(--num); letter-spacing: .16em; }
-.ck-level { display: flex; align-items: center; gap: 8px; margin-left: 20px; font-size: 13px; font-weight: 600; letter-spacing: .08em; white-space: nowrap; }
-.ck-level i { width: 8px; height: 8px; transform: rotate(45deg); background: currentColor; }
-.ck-mode { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line-2); font-size: 12px; color: var(--text-2); white-space: nowrap; }
-.ck-mode.is-replay { color: var(--warn); }
-.ck-title { text-align: center; white-space: nowrap; padding: 0 16px; }
-.ck-title h1 { font-size: 22px; font-weight: 600; letter-spacing: .18em; margin-right: -.18em; line-height: 1.35; }
-.ck-title p { font-family: var(--num); font-size: 10px; letter-spacing: .46em; margin-right: -.46em; color: var(--text-3); }
 .ck-head-right { display: flex; align-items: center; justify-content: flex-end; height: 100%; }
 .ck-head-cell { display: flex; align-items: center; gap: 9px; height: 100%; padding: 0 16px; border-left: 1px solid var(--line); white-space: nowrap; }
 .ck-head-cell b { display: block; font-family: var(--num); font-size: 16px; line-height: 1.15; }
@@ -90,12 +77,6 @@
 .ck .ck-head-actions button:hover, .ck .ck-head-actions a:hover { background: var(--hover); color: #fff; }
 .ck .ck-head-actions .is-on { color: var(--ice); background: rgba(127,212,232,.12); }
 .ck .ck-head-actions .ck-admin { padding: 0 12px; font-size: 12px; white-space: nowrap; border: 1px solid var(--line-2); margin-left: 6px; }
-.ck.is-compact .ck-weather, .ck.is-compact .ck-mode, .ck.is-compact .ck-title p { display: none; }
-.ck.is-compact .ck-title h1 { font-size: 18px; letter-spacing: .12em; }
-.ck.is-compact .ck-logo { width: auto; }
-.ck.is-compact .ck-strip b em { font-size: 11px; margin-left: 2px; }
-.ck.is-compact .ck-strip b small { display: none; }
-.ck.is-compact .ck-strip a:has(small.bad) span::after { content: " ●"; color: var(--warn); font-size: 8px; vertical-align: 2px; }
 
 .ck-pop { position: absolute; z-index: 8; background: #0d131b; border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0,0,0,.45); animation: ck-fade .18s ease; }
 .ck-datapop { top: calc(var(--head) + 6px); right: calc(var(--col-r) + 56px); width: 360px; padding: 12px 16px; }
@@ -232,7 +213,7 @@
 .ck-logs .fail b { color: var(--bad); }
 
 /* ---------- 地图浮层 ---------- */
-.ck-mapframe { position: absolute; left: var(--col-l); right: var(--col-r); top: var(--head); bottom: var(--dock); pointer-events: none !important; z-index: 2; transition: left .45s, right .45s; }
+.ck-mapframe { position: absolute; left: var(--col-l); right: var(--col-r); top: var(--head); bottom: var(--band); pointer-events: none !important; z-index: 2; transition: left .45s, right .45s; }
 .ck-mapframe > * { pointer-events: auto; }
 .ck.is-narrow .ck-mapframe, .ck.is-immersive .ck-mapframe, .ck.is-narrow .ck-dock, .ck.is-immersive .ck-dock { left: 0; right: 0; }
 .ck-bar { display: flex; align-items: stretch; background: var(--float); border: 1px solid var(--line); border-radius: 3px; }
@@ -246,7 +227,6 @@
 .ck .ck-objects button.is-off svg { opacity: .4; }
 .ck-objects em { font-family: var(--num); font-size: 15px; color: var(--text); }
 .ck-objects .is-off em { color: var(--text-3); }
-.ck-modes { position: absolute; right: 14px; top: 14px; }
 .ck-stack { position: absolute; right: 14px; top: 58px; flex-direction: column; }
 .ck .ck-stack button { padding: 0; width: 34px; }
 .ck .ck-stack button.is-on { box-shadow: inset 2px 0 var(--ice); }
@@ -272,18 +252,11 @@
 .ck-alarm { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--float); border: 1px solid rgba(240,162,59,.5); color: var(--warn); font-size: 12px; white-space: nowrap; }
 
 /* ---------- 底部运行坞 ---------- */
-.ck-dock { position: absolute; left: var(--col-l); right: var(--col-r); bottom: 0; height: var(--dock); display: flex; flex-direction: column; background: var(--rail); border-top: 1px solid var(--line); z-index: 2; transition: left .45s, right .45s; }
-.ck-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); height: 78px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
-.ck .ck-strip a { display: flex; flex-direction: column; justify-content: center; padding: 0 8px 0 16px; white-space: nowrap; overflow: hidden; transition: background .15s; }
-.ck .ck-strip a + a { border-left: 1px solid var(--line); }
-.ck .ck-strip a:hover { background: var(--hover); }
-.ck-strip span { font-size: 11.5px; color: var(--text-2); }
-.ck-strip b { font-family: var(--num); font-size: 28px; font-weight: 500; line-height: 1.15; }
-.ck-strip b em { font-size: 13px; color: var(--text-3); margin-left: 4px; }
-.ck-strip b small { margin-left: 10px; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 400; }
-.ck-strip small.bad { color: var(--warn); }
+.ck-dock { position: absolute; left: var(--col-l); right: var(--col-r); bottom: 0; height: var(--band); display: flex; flex-direction: column; justify-content: flex-end; z-index: 3; pointer-events: none !important; transition: left .45s, right .45s; }
+.ck-dock > * { pointer-events: auto; }
+.ck-dock[hidden] { display: none; }
 
-.ck-timeline { flex: 1; display: flex; align-items: center; gap: 16px; padding: 0 16px; min-height: 0; }
+.ck-timeline { height: 50px; flex-shrink: 0; background: var(--rail); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 0 16px; min-height: 0; }
 .ck .ck-play { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid var(--line-2); border-radius: 50%; }
 .ck .ck-play:hover { background: var(--hover); }
 .ck-time-read { width: 50px; flex-shrink: 0; }
@@ -373,7 +346,105 @@
 .ck-views { max-width: calc(100% - 150px); overflow-x: auto; scrollbar-width: none; }
 .ck .ck-views button { padding: 0 10px; }
 
-.ck-tiles { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--float); border: 1px solid var(--line); font-size: 11.5px; color: var(--text-2); white-space: nowrap; pointer-events: none; }
+.ck-tiles { position: absolute; left: 50%; top: 100px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--float); border: 1px solid var(--line); font-size: 11.5px; color: var(--text-2); white-space: nowrap; pointer-events: none; }
 .ck-tiles i { width: 6px; height: 6px; transform: rotate(45deg); background: var(--ice); animation: ck-blink 1.2s ease-in-out infinite; }
 @keyframes ck-blink { 50% { opacity: .25; } }
-@media (max-width: 1500px) { .ck-tiles { bottom: 82px; } }
+
+/* ---------- 顶栏：机场身份 → 运行总览 → 时间与系统状态 ---------- */
+.ck-brand { display: flex; align-items: center; height: 100%; min-width: 0; }
+.ck .ck-logo { display: flex; align-items: center; gap: 16px; height: 100%; padding: 0 22px 0 20px; text-align: left; border-right: 1px solid var(--line); white-space: nowrap; }
+.ck-icao { font-family: var(--num); font-size: 27px; font-weight: 600; line-height: .9; letter-spacing: .04em; color: var(--text); }
+.ck-icao small { display: block; margin-top: 3px; font-size: 10px; letter-spacing: .62em; color: var(--ice); }
+.ck-logo h1 { font-size: 17px; font-weight: 600; letter-spacing: .1em; line-height: 1.4; }
+.ck-logo span > small { display: block; font-family: var(--num), "PingFang SC"; letter-spacing: .14em; }
+.ck-overview { display: flex; align-items: stretch; height: 100%; min-width: 0; overflow: hidden; }
+.ck-ov-level { display: flex; flex-direction: column; justify-content: center; padding: 0 22px; white-space: nowrap; }
+.ck-ov-level b { display: flex; align-items: center; gap: 8px; font-size: 15px; letter-spacing: .1em; }
+.ck-ov-level i { width: 8px; height: 8px; transform: rotate(45deg); background: currentColor; }
+.ck-ov-level small.is-replay { color: var(--warn); }
+.ck-overview > a, .ck-overview > div:not(.ck-ov-level) { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 9px; align-content: center; padding: 0 18px; border-left: 1px solid var(--line); white-space: nowrap; }
+.ck .ck-overview > a:hover { background: var(--hover); }
+.ck-overview span { font-size: 11.5px; color: var(--text-2); align-self: end; }
+.ck-overview > * > b:not(.ck-ov-level b) { grid-row: span 2; grid-column: 2; grid-row-start: 1; font-family: var(--num); font-size: 30px; font-weight: 500; line-height: 1; align-self: center; }
+.ck-overview b.bad { color: var(--bad); }
+.ck-overview b.warn { color: var(--warn); }
+.ck-overview > a > small, .ck-overview > div > small:not(.ck-ov-level small) { grid-column: 1; }
+.ck.is-compact .ck-weather, .ck.is-compact .ck-logo span > small, .ck.is-compact .ck-overview small { display: none; }
+.ck.is-compact .ck-logo h1 { font-size: 14px; letter-spacing: .04em; }
+.ck.is-compact .ck-overview > a, .ck.is-compact .ck-overview > div:not(.ck-ov-level) { padding: 0 10px; }
+.ck.is-compact .ck-ov-level { padding: 0 12px; }
+.ck.is-narrow .ck-overview > a, .ck.is-narrow .ck-overview > div:not(.ck-ov-level) { display: none; }
+
+/* ---------- 资源台账 ---------- */
+.ck-ledger { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 10px; }
+.ck .ck-ledger a { display: block; min-width: 0; padding-left: 9px; border-left: 1px solid var(--line-2); white-space: nowrap; }
+.ck .ck-ledger a:hover { background: var(--hover); }
+.ck-ledger span { display: block; font-size: 11px; color: var(--text-2); }
+.ck-ledger b { font-family: var(--num); font-size: 24px; font-weight: 500; line-height: 1.1; }
+.ck-ledger b em { font-size: 12px; color: var(--text-3); margin-left: 2px; }
+.ck-ledger small { display: block; line-height: 1.2; }
+.ck-ledger small.bad { color: var(--warn); }
+.ck .ck-col-left .ck-section { padding: 9px 16px 10px; }
+.ck-col-left .ck-head { margin-bottom: 6px; }
+.ck-col-left .ck-index > b { font-size: 62px; }
+.ck-col-left .ck-chart { height: 84px; }
+.ck .ck-col-left .ck-types button { height: 21px; }
+.ck-col-left .ck-risks span { font-size: 0; }
+.ck-col-left .ck-risks span::before { font-size: 11px; content: attr(data-short); }
+.ck .ck-col-left .ck-kpis { padding: 6px 8px; margin-top: 8px; }
+.ck-col-left .ck-kpis b { margin-left: 3px; }
+.ck-col-left .ck-row small { font-size: 10.5px; }
+.ck .ck-col-left .ck-row { height: 30px; min-height: 30px; }
+.ck-ledger { row-gap: 7px; }
+.ck-modes { position: absolute; right: 14px; top: 14px; }
+.ck .ck-readout { right: 112px; }
+.ck.is-compact .ck-modes { right: 14px; }
+
+/* ---------- 场景光照与冻结 ---------- */
+.ck-look { position: absolute; right: 168px; top: 14px; display: flex; background: var(--float); border: 1px solid var(--line); }
+.ck .ck-look button { padding: 0 11px; height: 32px; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.ck .ck-look button:hover { color: #fff; background: var(--hover); }
+.ck .ck-look button.is-on { color: var(--text); box-shadow: inset 0 -2px 0 var(--ice); }
+.ck .ck-look button.freeze { border-left: 1px solid var(--line-2); }
+.ck.is-compact .ck-look { top: 56px; right: 14px; }
+.ck.is-compact .ck-stack { top: 100px; }
+
+/* ---------- 空地剖面 ---------- */
+.ck .ck-sv-toggle { align-self: flex-end; margin: 0 10px 2px 0; padding: 1px 9px; font-size: 11px; color: var(--text-2); background: var(--float); border: 1px solid var(--line-2); }
+.ck .ck-sv-toggle:hover { color: #fff; }
+.ck-section-view { position: relative; flex-shrink: 0; background: linear-gradient(180deg, rgba(7,12,22,.74), rgba(7,12,22,.94) 45%); border-top: 1px solid var(--line-2); }
+.ck-section-view svg { display: block; font-family: var(--num), "PingFang SC"; font-size: 10.5px; }
+.ck-section-view text { fill: var(--text-3); }
+.ck-sv-head { position: absolute; left: 14px; right: 14px; top: 6px; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; overflow: hidden; }
+.ck-sv-head h2 { font-size: 13px; letter-spacing: .14em; }
+.ck-sv-head > span { font-family: var(--num), "PingFang SC"; font-size: 10px; letter-spacing: .18em; color: var(--text-3); }
+.ck-sv-head p { display: flex; gap: 12px; margin-left: 12px !important; padding-left: 12px !important; border-left: 1px solid var(--line-2); font-family: var(--num), "PingFang SC"; font-size: 12.5px; color: var(--ti); min-width: 0; overflow: hidden; }
+.ck-sv-head p em { color: var(--ice); }
+.ck-sv-head small { margin-left: auto; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+.ck.is-compact .ck-sv-head > span, .ck.is-compact .ck-sv-head small { display: none; }
+.ck-sv-grid line { stroke: rgba(196,210,228,.09); }
+.ck-sv-ridge { fill: none; stroke: rgba(143,170,205,.34); stroke-width: 1; }
+.ck-sv-land { fill: rgba(74,100,138,.2); stroke: rgba(150,180,215,.55); stroke-width: 1; }
+.ck-sv-surface path { fill: none; stroke: rgba(143,216,234,.55); stroke-dasharray: 5 4; }
+.ck-section-view .ck-sv-surface text { fill: rgba(143,216,234,.7); }
+.ck-sv-runway { stroke: #dfe6ee; stroke-width: 4; }
+.ck-sv-end line { stroke: #dfe6ee; stroke-width: 2; }
+.ck-section-view .ck-sv-end text { fill: var(--text); font-weight: 600; }
+.ck-sv-cover, .ck-sv-station, .ck-sv-target, .ck-sv-alert { cursor: pointer; outline: none; }
+.ck-sv-cover line { stroke: rgba(143,216,234,.32); stroke-width: 2; }
+.ck-sv-cover.warn line { stroke: rgba(240,162,59,.55); }
+.ck-sv-cover:hover line, .ck-sv-cover:focus-visible line { stroke: var(--ice); }
+.ck-sv-station path { fill: none; stroke: var(--ice); stroke-width: 1.5; }
+.ck-sv-target .hit { fill: transparent; stroke: none; }
+.ck-sv-target circle, .ck-sv-target rect { fill: currentColor; }
+.ck-sv-target line, .ck-sv-target .stroke { stroke: currentColor; stroke-width: 1; fill: none; opacity: .7; }
+.ck-sv-target .stroke { stroke-width: 2; opacity: 1; }
+.ck-sv-target .ring { fill: none; stroke: #fff; stroke-width: 1.2; }
+.ck-section-view .ck-sv-target text { fill: currentColor; font-size: 10.5px; }
+.ck-sv-alert path { fill: rgba(10,16,27,.9); stroke: currentColor; stroke-width: 1.6; }
+.ck-sv-alert.is-on path { fill: currentColor; }
+.ck-sv-alert line { stroke: currentColor; stroke-width: 1; opacity: .5; }
+.ck-sv-target:hover .hit, .ck-sv-target:focus-visible .hit, .ck-sv-alert:focus-visible path { stroke: #fff; stroke-width: 1.5; }
+.ck .ck-admin-link { justify-content: space-between; }
+.ck .ck-admin-link small { margin-left: auto; }
+.ck .ck-card-link { display: flex; width: auto; margin: 0 12px 10px; }

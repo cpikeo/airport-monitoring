@@ -1,0 +1,77 @@
+[
+ {
+  "id": "E01 场景就绪",
+  "status": "PASS",
+  "evidence": "{\"fps\":2.1,\"models\":227,\"pending\":0,\"readyS\":13.940600000000092,\"heapMb\":138}"
+ },
+ {
+  "id": "E02 大屏处置→原后台流程",
+  "status": "PASS",
+  "evidence": "hash=#/alerts; 后台列表含“已确认”"
+ },
+ {
+  "id": "E03 路由往返 5 次资源释放",
+  "status": "PASS",
+  "evidence": "GC 后堆(MB)=92,93,93,93,93; 后台页残留 canvas=0"
+ },
+ {
+  "id": "E04 冻结动态",
+  "status": "PASS",
+  "evidence": "12 s 位移 0.000 m"
+ },
+ {
+  "id": "E05 恢复动态",
+  "status": "PASS",
+  "evidence": "15 s 位移 3.06 m（软件渲染低帧率）"
+ },
+ {
+  "id": "E06 剖面收起/展开",
+  "status": "PASS",
+  "evidence": "快捷键 V"
+ },
+ {
+  "id": "E07 剖面键盘操作",
+  "status": "PASS",
+  "evidence": "鸟类活动 K1+410 侧距 东 80 m 场高 40 m 低空"
+ },
+ {
+  "id": "E08 回放与返回实时",
+  "status": "PASS",
+  "evidence": "回放时钟 10:31"
+ },
+ {
+  "id": "E09 2D/3D 切换无异常",
+  "status": "PASS",
+  "evidence": "累计错误 0"
+ },
+ {
+  "id": "E10 reduced-motion 默认冻结",
+  "status": "PASS",
+  "evidence": "aria-pressed=true"
+ },
+ {
+  "id": "E11 1366×768 无页面滚动条",
+  "status": "PASS",
+  "evidence": "1366×768"
+ },
+ {
+  "id": "E12 影像/地形不可达降级",
+  "status": "PASS",
+  "evidence": "在线影像加载受限，可切换为离线底图"
+ },
+ {
+  "id": "E13 目标跟随与退出",
+  "status": "PASS",
+  "evidence": "取消跟随 → Esc → 锁定跟随"
+ },
+ {
+  "id": "E14 资产检视器显示 Sculta 塔台",
+  "status": "PASS",
+  "evidence": "截图 asset-tower.png（人工复核）"
+ },
+ {
+  "id": "E15 车辆对象→台账（演示绑定）→后台",
+  "status": "PASS",
+  "evidence": "云 M·XJ101 · 巡检车 → #/vehicles"
+ }
+]

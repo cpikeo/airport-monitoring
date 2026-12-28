@@ -1,3 +1,4 @@
+import { ResourceLedger } from "./ResourceLedger";
 import { RadioTower } from "lucide-react";
 import { ALERT_TYPE_LABEL, BASE_STATIONS, buildHourly, type AlertItem } from "../../data/mock";
 import { PENDING_STATUS } from "../../store";
@@ -61,7 +62,7 @@ export function LeftRail({
           ).map(([label, n, color]) => (
             <div key={label}>
               <b style={{ color: n ? color : "var(--text-3)" }}>{n}</b>
-              <span>{label}未闭环</span>
+              <span data-short={label} aria-label={`${label}未闭环`}>{label}未闭环</span>
             </div>
           ))}
         </div>
@@ -78,15 +79,7 @@ export function LeftRail({
         </a>
       </Section>
 
-      <Section
-        title="告警趋势"
-        en="24H"
-        extra={
-          <span className="ck-legend" title="00–10 时含模拟历史基线">
-            <i style={{ background: "#f0525c" }} />高<i style={{ background: "#f0a23b" }} />中<i style={{ background: "#7f93aa" }} />低
-          </span>
-        }
-      >
+      <Section title="告警趋势" en="24H" extra={<span title="00–10 时含模拟历史基线">按风险分级</span>}>
         <TrendBars data={buildHourly(alerts)} now={now.getHours()} />
       </Section>
 
@@ -106,6 +99,10 @@ export function LeftRail({
             </button>
           ))}
         </div>
+      </Section>
+
+      <Section title="资源台账" en="RESOURCES" extra="后台同源">
+        <ResourceLedger />
       </Section>
 
       <Section

@@ -20,7 +20,7 @@ export interface AssetDef {
   lod1?: boolean;
 }
 
-export const ASSET_VERSION = "2.0.0";
+export const ASSET_VERSION = "2.1.0";
 
 const def = (id: string, name: string, cls: AssetClass, trust: ModelTrust, basis: string, build: AssetDef["build"], lod1 = false): AssetDef =>
   ({ id, name, cls, trust, basis, build, lod1 });
@@ -32,7 +32,7 @@ const DEV = "通用设备构型，非厂商型号";
 
 export const CATALOG: AssetDef[] = [
   def("bld.terminal.t1", "T1 航站楼", "Hero", "参考重建", "Esri z18 影像：屋面轮廓、天窗、雨棚与廊桥位置；高度示意", (l) => terminal(l), true),
-  def("bld.tower", "管制塔台", "Hero", "参考重建", "影像识别圆形管制室位置；塔身形制为概念表达", (l) => tower(l), true),
+  def("bld.tower", "管制塔台", "Hero", "参考重建", "影像识别圆形管制室位置；形制为概念表达。LOD0 由 Sculta 建模（models-src/tower.sculta）", (l) => tower(l), true),
   def("air.a320.gear", "A320 级客机 · 地面", "Hero", "概念模型", TYPE, (l) => aircraft({ livery: "liveryBlue", gear: true, lod: l }), true),
   def("air.a320.air", "A320 级客机 · 空中", "Hero", "概念模型", TYPE, (l) => aircraft({ livery: "liveryRed", gear: false, lod: l }), true),
   def("air.a319.air", "A319 级客机 · 空中", "Hero", "概念模型", TYPE, (l) => aircraft({ livery: "liveryTeal", gear: false, length: 33.8, lod: l }), true),
@@ -52,7 +52,7 @@ export const CATALOG: AssetDef[] = [
   def("sen.adsb", "ADS-B 接收站", "Secondary", "概念模型", DEV, (l) => sensor("adsb", "statusOk", l), true),
   def("sen.acoustic", "定向声波驱鸟站", "Secondary", "概念模型", DEV, (l) => sensor("acoustic", "statusOk", l), true),
   def("sen.perimeter", "光纤周界节点", "Secondary", "概念模型", DEV, (l) => sensor("perimeter", "statusWarn", l), true),
-  def("sen.5ga", "5G-A 通感基站", "Secondary", "概念模型", DEV, (l) => sensor("bs5g", "statusOk", l), true),
+  def("sen.5ga", "5G-A 通感基站", "Secondary", "概念模型", "通用构型，非厂商型号；LOD0 由 Sculta 建模（models-src/bs5g.sculta）", (l) => sensor("bs5g", "statusOk", l), true),
   def("sen.wind", "风向标", "Environment", "概念模型", "通用助航气象设施", () => sensor("weather", "statusOk")),
   def("env.airfield", "飞行区道面与标志", "Environment", "参考重建", "OSM 滑行道 / 影像跑道端点；标志按通用民航道面样式", () => airfield()),
   def("env.facilities", "机场附属建筑群", "Environment", "参考重建", IMG, (l) => facilities(l), true),

@@ -1,10 +1,8 @@
 /**
- * 场景渲染基础：模型图元加载（LOD / 图层 / 光照）、助航灯光、净空边界与传感覆盖。
+ * 场景渲染基础：模型图元加载（LOD / 图层 / 光照）与静态场景装配。
  */
 import type * as CesiumNS from "cesium";
-import { RUNWAY_ENDS } from "../data/baoshanSurvey";
-import { OSM_TAXIWAYS } from "../data/surroundings";
-import { airfieldPoint, RWY_LEN, setGround } from "../assets3d/architecture";
+import { setGround } from "../assets3d/architecture";
 import { assetUrl, invalidateEnvironment } from "../assets3d/catalog";
 import { ZPBS_ARP, enuToGeo } from "../utils/geospatial";
 import type { LayerKey } from "../types";
@@ -130,43 +128,6 @@ export class World {
     await put("env.roads", "perimeter", { shadows: false });
     await put("env.buildings", "facilities", { far: 14000 });
     await put("env.vegetation", "facilities", { far: 9000, shadows: false });
-  }
-
-  /** 助航灯光（布局按通用规范示意） */
-  lights() {
-    const C = this.C;
-    const points = this.register("runway", this.viewer.scene.primitives.add(new C.PointPrimitiveCollection()) as CesiumNS.PointPrimitiveCollection);
-    const scale = new C.NearFarScalar(300, 1.3, 9000, 0.35);
-    const lamp = (lon: number, lat: number, css: string, size = 3.4, h = 0.8) =>
-      points.add({ position: C.Cartesian3.fromDegrees(lon, lat, h), color: C.Color.fromCssColorString(css), pixelSize: size, scaleByDistance: scale });
-    const at = (s: number, c: number, css: string, size?: number) => {
-      const [e, n] = airfieldPoint(s, c);
-      const g = enuToGeo({ east: e, north: n, up: 0 });
-      lamp(g.lon, g.lat, css, size);
-    };
-    const w = ZPBS_ARP.runwayWidthM / 2 + 1.5;
-    for (let s = 0; s <= RWY_LEN; s += 60)
-      for (const c of [-w, w]) at(s, c, s < 600 || s > RWY_LEN - 600 ? "#ffd27a" : "#fff6e2");
-    for (let c = -w; c <= w; c += 4) {
-      at(-1.5, c, "#43f0a0", 4);
-      at(RWY_LEN + 1.5, c, "#43f0a0", 4);
-    }
-    for (let d = 30; d <= 420; d += 30)
-      for (const s of [-d, RWY_LEN + d]) {
-        at(s, 0, "#fff6e2", 3);
-        if (d === 300) for (let c = -12; c <= 12; c += 3) at(s, c, "#fff6e2", 3);
-      }
-    for (const [s, side] of [[300, 1], [RWY_LEN - 300, -1]])
-      for (let i = 0; i < 4; i++) at(s, side * (w + 14 + i * 9), i < 2 ? "#ff4a40" : "#ffffff", 5);
-    for (const t of OSM_TAXIWAYS)
-      for (let i = 0; i + 3 < t.length; i += 2) {
-        const len = Math.hypot(t[i + 2] - t[i], t[i + 3] - t[i + 1]);
-        for (let d = 0; d < len; d += 30) {
-          const g = enuToGeo({ east: t[i] + ((t[i + 2] - t[i]) * d) / len, north: t[i + 1] + ((t[i + 3] - t[i + 1]) * d) / len, up: 0 });
-          lamp(g.lon, g.lat, "rgba(70,150,255,0.85)", 2.4);
-        }
-      }
-    return RUNWAY_ENDS;
   }
 
   destroy() {
