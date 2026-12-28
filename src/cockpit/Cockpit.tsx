@@ -11,6 +11,8 @@ import { AirspaceSection } from "./components/AirspaceSection";
 import { LIGHTING_LABEL, type LightingMode } from "./engine/atmosphere";
 import { boundRecord } from "./binding";
 import { DEFAULT_LAYERS, DEFAULT_SIM_MINUTE, INITIAL_TARGETS } from "./data/baoshanAirport";
+import { ThreatLegend } from "./components/ThreatMark";
+import { severityOf } from "./engine/threat/state";
 import { AssetCard, AssetLibrary } from "./components/AssetInspector";
 import { assetDef, targetAsset } from "./assets3d/catalog";
 import type { BaoshanCesiumEngine, CameraTelemetry } from "./engine/engine";
@@ -152,6 +154,7 @@ export default function Cockpit() {
             setAlertId(id);
             setTab("alerts");
             setFilter("all");
+            setCard(null);
             setDrawer("right");
             setPreset(null);
             engineRef.current?.setSelectedTarget(null);
@@ -197,8 +200,15 @@ export default function Cockpit() {
   const visibleRef = useRef<AlertItem[]>(visible);
   visibleRef.current = visible;
   useEffect(() => {
-    if (ready) engineRef.current?.setAlerts(visibleRef.current, alertId);
-  }, [signature, alertId, ready]);
+    if (!ready) return;
+    /* 列表筛选同步到三维：不匹配项退为低干扰标识，而非消失 */
+    const muted = new Set(
+      visibleRef.current
+        .filter((a) => !(filter === "all" || filter === "open" || (filter.startsWith("type:") ? a.type === filter.slice(5) : a.kind === filter)))
+        .map((a) => a.id),
+    );
+    engineRef.current?.setAlerts(visibleRef.current, alertId, muted);
+  }, [signature, alertId, filter, ready]);
 
   /* ---------------------------- 动态目标与回放 ---------------------------- */
   const speed = SPEEDS[speedIdx];
@@ -259,6 +269,7 @@ export default function Cockpit() {
     setAlertId(a.id);
     setTab("alerts");
     if (a.closed) setFilter("all");
+    setCard(null);
     setFollowing(false);
     setPreset(null);
     engineRef.current?.setSelectedTarget(null);
@@ -285,6 +296,7 @@ export default function Cockpit() {
       return;
     }
     setPreset(p);
+    setAlertId(null);
     setFollowing(false);
     setAutoTour(false);
     engineRef.current?.setSelectedTarget(null);
@@ -341,6 +353,8 @@ export default function Cockpit() {
         setDrawer(null);
         setCard(null);
         setLibrary(null);
+        setAlertId(null);
+        engineRef.current?.setSelectedTarget(null);
         engineRef.current?.setFollowTarget(null);
       }
     };
@@ -399,7 +413,7 @@ export default function Cockpit() {
 
   return (
     <div style={layoutVars} className={`ck ${narrow ? "is-narrow" : ""} ${compactHead ? "is-compact" : ""} ${stage.h < 1070 ? "is-short" : ""} ${immersive ? "is-immersive" : ""} ${leftOpen ? "" : "no-left"} ${rightOpen ? "" : "no-right"}`}>
-      <div ref={viewportRef} className="ck-viewport" data-testid="cesium-viewport" onPointerDown={() => setAutoTour(false)} />
+      <div ref={viewportRef} className="ck-viewport" data-testid="cesium-viewport" onPointerDown={() => setAutoTour(false)} onPointerLeave={() => setHover(null)} />
       <div className="ck-shade" />
 
       {!ready && !error && (
@@ -420,13 +434,24 @@ export default function Cockpit() {
       {library && <AssetLibrary initial={library} onClose={() => setLibrary(null)} />}
 
       {hover && (
-        <div className="ck-tip" style={{ left: Math.min(hover.x + 16, window.innerWidth - 280), top: hover.y + 16 }}>
+        <div className="ck-tip" style={{ left: Math.min(hover.x + colL * stage.scale + 16, window.innerWidth - 280), top: hover.y + 16 }}>
           <b className={hover.risk === "high" ? "high" : ""}>{hover.title}</b>
           <span>{hover.subtitle}</span>
         </div>
       )}
 
       <div className="ck-hud" style={{ width: stage.w, height: stage.h, transform: `scale(${stage.scale})` }}>
+        {!immersive && ready && (
+          <div className="ck-threats-slot" style={{ left: colL + 14, top: 114 }}>
+            <ThreatLegend
+              alerts={visible}
+              onPick={(s) => {
+                const top = sortByUrgency(visibleRef.current).find((a) => !a.closed && severityOf(a.risk) === s);
+                if (top) selectAlert(top);
+              }}
+            />
+          </div>
+        )}
         <Header
           alerts={visible}
           now={now}

@@ -517,3 +517,78 @@
 .ck.is-short .ck-row { height: 31px; }
 .ck.is-short .ck-devices button { padding-top: 4px; padding-bottom: 4px; }
 .ck.is-short .ck-types button { height: 24px; }
+
+/* ================= 空间告警瞄点 Datum Lock ================= */
+.tx-mark { flex-shrink: 0; overflow: visible; }
+.tx-mark .s { fill: color-mix(in srgb, var(--c) 14%, #0b121b); stroke: var(--c); stroke-width: 2; }
+.tx-mark .g { fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.tx-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-size: 12px; color: #e7edf2; }
+.tx-node { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: opacity .35s ease; }
+.tx-node.is-leaving { opacity: 0 !important; }
+.tx-node.is-selected { z-index: 3; }
+.tx-node.is-track { z-index: 2; }
+.tx-node.is-muted { filter: saturate(.3); }
+.tx-lead { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+.tx-lead path { fill: none; stroke: var(--c); stroke-width: 1; opacity: .75; }
+.ck .tx-card, .tx-card { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; text-align: left; white-space: nowrap; font: inherit; color: inherit; border: 0; padding: 0; background: none; line-height: 1.3; transform-origin: 0 0; }
+.tx-card:focus-visible { outline: 2px solid #79c5d5; outline-offset: 2px; }
+.tx-card[data-more]::after { content: attr(data-more); position: absolute; right: -9px; top: -8px; min-width: 17px; padding: 0 3px; border-radius: 8px; background: #192633; border: 1px solid #35495a; color: #e7edf2; font: 600 10px/14px var(--num, sans-serif); text-align: center; }
+
+.tx-card.is-chip .tx-mark { display: block; width: 24px; height: 24px; }
+.tx-card.is-tag { display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 5px; background: rgba(11,18,27,.88); border: 1px solid #293a48; border-left: 2px solid var(--c); }
+.tx-card.is-tag .tx-mark { width: 20px; height: 20px; }
+.tx-card.is-tag b { display: block; font-size: 12px; font-weight: 600; }
+.tx-card.is-tag small { display: block; font-size: 10.5px; color: #9aaab8; font-variant-numeric: tabular-nums; }
+
+.tx-card.is-full { width: 286px; padding: 9px 12px 8px; background: rgba(11,18,27,.93); border: 1px solid #293a48; border-top: 2px solid var(--c); box-shadow: 0 14px 34px rgba(3,7,12,.45); }
+.tx-card.is-full .hd { display: flex; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: .1em; color: var(--c); }
+.tx-card.is-full .hd .tx-mark { width: 18px; height: 18px; }
+.tx-card.is-full .hd i { font-style: normal; font-weight: 600; }
+.tx-card.is-full .hd em { margin-left: auto; font-style: normal; color: #e7edf2; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); padding: 0 6px; }
+.tx-card.is-full > b { display: flex; justify-content: space-between; align-items: baseline; margin-top: 5px; font-size: 16px; font-weight: 600; letter-spacing: .04em; }
+.tx-card.is-full code { font: 500 12px var(--num, sans-serif); color: #9aaab8; }
+.tx-card.is-full .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #293a48; font: 500 13px var(--num, sans-serif); }
+.tx-card.is-full .kv small { display: block; font-size: 10px; color: #9aaab8; font-family: inherit; }
+.tx-card.is-full .kv u { text-decoration: none; color: #d8a45c; }
+.tx-card.is-full .ft { display: block; margin-top: 7px; font-size: 9.5px; letter-spacing: .04em; color: #728495; }
+
+.tx-card.is-track { min-width: 150px; padding: 6px 10px; background: rgba(11,18,27,.9); border: 1px solid #293a48; border-left: 2px solid var(--c); cursor: default; }
+.tx-card.is-track i { display: block; font-style: normal; font-size: 10px; letter-spacing: .12em; color: #79c5d5; }
+.tx-card.is-track b { display: block; font: 600 14px var(--num, sans-serif); }
+.tx-card.is-track small { display: block; font-size: 10.5px; color: #9aaab8; }
+
+/* 2D / 2.5D：立体结构退为平面环 */
+.tx-node.is-flat::before { content: ""; position: absolute; left: -15px; top: -15px; width: 28px; height: 28px; border: 1px dashed var(--c); border-radius: 50%; }
+.tx-node.is-flat.is-selected::before { left: -24px; top: -24px; width: 46px; height: 46px; border-style: solid; }
+.tx-node.is-offscreen::before { content: ""; position: absolute; left: -7px; top: -7px; width: 12px; height: 12px; background: var(--c); transform: rotate(45deg); }
+
+.ck-threats-slot { position: absolute; z-index: 2; }
+.ck-threats { display: flex; align-items: center; gap: 2px; height: 30px; padding: 0 10px 0 4px; background: rgba(11,18,27,.9); border: 1px solid #293a48; font-size: 12px; white-space: nowrap; }
+.ck .ck-threats button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; }
+.ck .ck-threats button:hover:not(:disabled) { background: #192633; }
+.ck .ck-threats button:disabled { opacity: .4; cursor: default; }
+.ck-threats b { font: 600 14px var(--num, sans-serif); }
+.ck-threats .rule { display: flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 4px; border-left: 1px solid #293a48; color: #9aaab8; }
+.ck-threats .rule i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #9aaab8; }
+.ck-threats .rule i.open { border-style: dashed; }
+.ck-threats em { margin-left: 12px; font-style: normal; font-size: 10px; letter-spacing: .08em; color: #728495; }
+.ck-threats .calm { padding: 0 8px; color: #72b49a; }
+
+.ck-trust { display: flex; justify-content: space-between; gap: 6px; margin-top: 9px; padding: 6px 0 0; list-style: none; border-top: 1px solid var(--line); font: 600 11px var(--num); letter-spacing: .03em; }
+.ck-trust small { display: block; font-size: 10px; font-weight: 400; color: var(--text-3); letter-spacing: 0; }
+.ck-trust .miss { color: var(--warn); }
+
+.ck-matrix { width: 100%; margin-top: 10px; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+.ck-matrix caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ck-matrix thead th { padding-bottom: 3px; font-weight: 400; color: var(--text-3); text-align: center; white-space: nowrap; }
+.ck-matrix th:first-child { width: 58px; text-align: left; }
+.ck-matrix tbody th { font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.ck-matrix tbody th .tx-mark { display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.ck-matrix td { height: 20px; text-align: center; font: 600 13px var(--num); color: var(--text-3); border: 1px solid var(--line); }
+.ck-matrix td.hot { color: var(--text); background: color-mix(in srgb, var(--c) 30%, transparent); }
+.ck-matrix td.on { color: var(--c); }
+.ck-matrix td.done { color: var(--ok); }
+.ck-marker[data-sev="warning"]::after { transform: none; clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 8px; height: 7px; left: .5px; }
+.ck-marker[data-sev="notice"]::after { transform: none; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); width: 8px; height: 7px; left: .5px; }
+@media (prefers-reduced-motion: reduce) { .tx-node { transition: none; } }

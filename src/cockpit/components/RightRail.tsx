@@ -7,8 +7,10 @@ import { RISK_COLOR, RISK_TEXT, STEPS, disposalActions, nearestTarget, nearbyAle
 import type { AirportTarget, TargetCategory } from "../types";
 import { formatCoord, interpolateWaypoints } from "../utils/geospatial";
 import { chainage, lateral, HALF_RUNWAY } from "../datum";
-import { ALERT_GLYPH, type Glyph } from "../engine/sprites";
+import type { Glyph } from "../engine/sprites";
 import { Emblem } from "./Glyph";
+import { AlertMark } from "./ThreatMark";
+import { PHASE_LABEL, SEVERITY, phaseOf, severityOf } from "../engine/threat/state";
 import { alertDatum } from "./AirspaceSection";
 
 export type RightTab = "alerts" | "targets" | "records";
@@ -153,7 +155,7 @@ function AlertsTab({
             style={{ ["--c" as string]: a.closed ? "#66758a" : RISK_COLOR[a.risk] }}
             onClick={() => onSelect(a)}
           >
-            <Emblem name={ALERT_GLYPH[a.type] ?? "other"} color="var(--c)" shape="diamond" />
+            <AlertMark alert={a} size={28} />
             <span>
               <b>{a.title}</b>
               <small>
@@ -181,13 +183,20 @@ function AlertDetail({ a, trajMinute, onTarget }: { a: AlertItem; trajMinute: nu
   const near = nearestTarget(a, trajMinute);
   const at = alertDatum(a);
   return (
-    <div className="ck-detail" key={a.id} style={{ ["--c" as string]: a.closed ? "#5fc49a" : RISK_COLOR[a.risk] }}>
+    <div className="ck-detail" key={a.id} style={{ ["--c" as string]: a.closed ? "#72b49a" : RISK_COLOR[a.risk] }}>
       <div className="ck-kicker">
-        <b>{a.closed ? "已闭环" : `${RISK_TEXT[a.risk]}风险 · ${a.status}`}</b>
+        <b>{a.closed ? "已解除 · 已闭环" : `${SEVERITY[severityOf(a.risk)].code} ${RISK_TEXT[a.risk]}风险 · ${a.status}`}</b>
         <code>{a.id}</code>
       </div>
       <h3>{a.title}</h3>
       <p>{a.desc}</p>
+      <ul className="ck-trust" aria-label="空间状态与数据可信度">
+        <li><small>瞄点状态</small>{PHASE_LABEL[phaseOf(a)]}</li>
+        <li><small>事件</small>SIMULATED</li>
+        <li><small>坐标</small>PROVISIONAL</li>
+        <li className={a.kind === "air" && !a.altitude ? "miss" : ""}><small>高度</small>{a.altitude ? "台账值" : a.kind === "air" ? "MISSING" : "贴地"}</li>
+        <li className="miss"><small>影响范围</small>MISSING</li>
+      </ul>
       <RunwayLocator along={at.along} west={at.west} />
       <dl>
         <div>
@@ -196,7 +205,7 @@ function AlertDetail({ a, trajMinute, onTarget }: { a: AlertItem; trajMinute: nu
         </div>
         <div>
           <dt>高度</dt>
-          <dd>{a.altitude ? `${a.altitude} m` : "地面"}</dd>
+          <dd>{a.altitude ? `${a.altitude} m` : a.kind === "air" ? "未提供" : "地面"}</dd>
         </div>
         <div>
           <dt>责任人</dt>

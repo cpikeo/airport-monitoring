@@ -1,3 +1,46 @@
+# V3 验收报告（三维动态告警瞄点）
+
+状态：PASS / FAIL / BLOCKED / UNVERIFIED。环境：Linux 沙箱，Playwright Chromium + SwiftShader 软件渲染（无 GPU，约 1 fps），在线加载 Cesium / Esri / AWS。
+设计定义见 `ALERT-SYSTEM.md`，截图与结果见 `evidence/v3/`。
+**总体：告警瞄点、状态机、联动与后台回归 PASS；“精品三维模型”“更高清地图”本轮未做；真机性能与用户评价 UNVERIFIED。**
+
+## 告警瞄点专项
+| 项目 | 结果 | 证据 / 说明 |
+| --- | --- | --- |
+| 世界坐标锚定（地面 / 空中分开表达） | PASS | ground-lock、air-lock |
+| 出现：扫描 → 汇聚 → 显现 → 稳定 | PASS（定格时钟逐帧） | appear-phases；实时流畅度 UNVERIFIED |
+| 未确认 / 已确认 / 处置中 / 已解除 | PASS，由原业务状态驱动 | state-*.jpg |
+| 解除收束过程、等级升级动画 | UNVERIFIED | 只验证了解除后的终态；界面无改等级入口 |
+| 选中 / 目标跟随 / 取消 | PASS | tracking、E13。告警坐标静态，跟随对象为台账目标 |
+| 列表 → 地图；标签 / 三维点击 → 右栏 | PASS | 脚本点击锚点与标签后右栏编号一致 |
+| 多告警清晰度 | PASS（作者看图），用户研究 UNVERIFIED | 单焦点脉冲、避让归并 |
+| 视野外告警 | 已知限制 | 仅选中项贴边指示；其余经图例 / 列表进入 |
+| 回放显隐 | PASS（起点 0 个，返回实时恢复） | replay-start；状态取当前值 |
+| 冻结 / reduced-motion | PASS | frozen、E10 |
+| 性能 | 记录 | `update()` 约 0.23 ms/帧（本机 CPU）；10 条告警约 96 个图元；GPU 帧率 UNVERIFIED |
+| 内存 | PASS | 路由往返 10 次 96–99 MB（修改前 94–96）；27 次切换图元数恒定 |
+
+开发中发现并已修复：匿名 Cesium 材质进入全局缓存导致每次往返泄漏约 50 MB。
+
+## 场景、信息与工程
+| 项目 | 结果 | 说明 |
+| --- | --- | --- |
+| 航站楼 / 塔台 / 飞机 / 车辆精品模型 | FAIL | 本轮未改模型与 manifest，沿用 V2 程序化资产 |
+| 地图清晰度 | 未改 | 影像上限 z18 |
+| 1920×1080、2560×1440、1366×768 | PASS | 1920 下左栏无溢出；2560 瓦片加载慢 |
+| 用户提供的截图视口 | BLOCKED | 未收到截图附件 |
+| build、tsc | PASS | |
+| E01–E15 | PASS | 一次运行在 E10 后截图超时，重跑全部通过 |
+| 后台 14 页 × 2 视口像素与 DOM | PASS 28/28 | admin-regression.json |
+| 改动范围 | 仅 `src/cockpit/**` 与文档 | |
+| 长时间（小时级）运行 | UNVERIFIED | |
+
+同时修复的既有问题：风险构成把中风险画成低风险（`medium`/`mid`）；悬停提示位置偏移且不消失。
+
+---
+
+# 以下为 V2 / V1 历史记录
+
 # V2 验收报告（视觉与三维升级）
 
 状态：PASS / FAIL / BLOCKED / UNVERIFIED。环境：Linux 沙箱，2 核、无 GPU，Playwright Chromium + SwiftShader 软件渲染，在线加载 Cesium / Esri / AWS。

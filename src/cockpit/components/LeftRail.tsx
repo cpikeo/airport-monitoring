@@ -6,6 +6,7 @@ import { PENDING_STATUS } from "../../store";
 import { INITIAL_DEVICES } from "../data/baoshanAirport";
 import { safetyPosture } from "../model";
 import { Section, TrendBars } from "./parts";
+import { StateMatrix } from "./ThreatMark";
 
 const DEVICE_KIND: Record<string, string> = { radar: "雷达", eo_ir: "光电", adsb: "ADS-B", acoustic: "声波", perimeter: "周界", weather: "气象" };
 
@@ -30,7 +31,7 @@ export function LeftRail({
     .map(([type, label]) => {
       const all = alerts.filter((a) => a.type === type);
       const live = all.filter((a) => !a.closed);
-      const byRisk = (["high", "medium", "low"] as const).map((r) => live.filter((a) => a.risk === r).length);
+      const byRisk = (["high", "mid", "low"] as const).map((r) => live.filter((a) => a.risk === r).length);
       return { type, label, total: all.length, open: live.length, byRisk };
     })
     .filter((t) => t.total > 0)
@@ -57,20 +58,7 @@ export function LeftRail({
             <s key={x} style={{ left: `${x}%` }} />
           ))}
         </div>
-        <div className="ck-risks">
-          {(
-            [
-              ["高风险", posture.high, "var(--bad)"],
-              ["中风险", posture.mid, "var(--warn)"],
-              ["低风险", posture.low, "var(--ti)"],
-            ] as const
-          ).map(([label, n, color]) => (
-            <div key={label}>
-              <b style={{ color: n ? color : "var(--text-3)" }}>{n}</b>
-              <span data-short={label} aria-label={`${label}未闭环`}>{label}未闭环</span>
-            </div>
-          ))}
-        </div>
+        <StateMatrix alerts={alerts} />
         <a className="ck-kpis" href="#/alerts">
           <span>
             待处置<b>{pending}</b>

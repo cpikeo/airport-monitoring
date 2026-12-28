@@ -1,5 +1,6 @@
 import { Pause, Play } from "lucide-react";
 import type { AlertItem } from "../../data/mock";
+import { severityOf } from "../engine/threat/state";
 import { RISK_COLOR, WINDOW_MS, hm, parseTime } from "../model";
 
 export function Timeline({
@@ -51,6 +52,7 @@ export function Timeline({
             <button
               type="button"
               key={a.id}
+              data-sev={severityOf(a.risk)}
               className={`ck-marker ${selectedId === a.id ? "is-on" : ""}`}
               style={{
                 left: `${pos(t)}%`,

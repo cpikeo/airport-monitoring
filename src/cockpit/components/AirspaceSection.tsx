@@ -225,7 +225,15 @@ export function AirspaceSection({ width, height, alerts, selectedAlert, targetId
               <g key={a.id} className={`ck-sv-alert ${on ? "is-on" : ""}`} style={{ color: RISK_COLOR[a.risk] }} {...press(() => onAlert(a))} aria-label={`告警 ${a.title} ${chainage(at.along)}`}>
                 <title>{`${a.title} · ${a.status} · ${chainage(at.along)}`}</title>
                 {on && <line x1={px} x2={px} y1={PAD.top} y2={height - PAD.bottom} />}
-                <path d={`M${px},${py - s}L${px + s},${py}L${px},${py + s}L${px - s},${py}Z`} />
+                <path
+                  d={
+                    a.risk === "high"
+                      ? `M${px},${py - s}L${px + s},${py}L${px},${py + s}L${px - s},${py}Z`
+                      : a.risk === "mid"
+                        ? `M${px},${py - s}L${px + s},${py + s * 0.8}H${px - s}Z`
+                        : `M${px - s / 2},${py - s}h${s}l${s / 2},${s}l${-s / 2},${s}h${-s}l${-s / 2},${-s}Z`
+                  }
+                />
               </g>
             );
           })}

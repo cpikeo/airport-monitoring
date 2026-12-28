@@ -7,11 +7,13 @@ import { BASE_STATIONS, type AlertItem } from "../../data/mock";
 import { INITIAL_DEVICES, INITIAL_TARGETS } from "../data/baoshanAirport";
 import { AIRFIELD_BOUNDARY, SKYLIGHTS, STAND_POINTS, TOWER_POINT, type LonLat } from "../data/baoshanSurvey";
 import { ASSET_VERSION, assetDef, exportAssets, releaseAssets, targetAsset } from "../assets3d/catalog";
-import { RISK_COLOR, schematicToGeo } from "../model";
+import { schematicToGeo } from "../model";
+import { ThreatSystem, type TrackInfo } from "./threat/ThreatSystem";
+import { PALETTE } from "./threat/state";
 import type { AirportTarget, CameraPresetKey, DeviceNode, ImageryMode, LayerKey, SceneViewMode } from "../types";
 import { ZPBS_ARP, enuToGeo, geoToEnu, interpolateWaypoints, runwayToEnu } from "../utils/geospatial";
 import { createOfflineEarthDataUrl } from "../utils/proceduralAssets";
-import { ALERT_GLYPH, marker, reticle, ring, tag } from "./sprites";
+import { marker, tag } from "./sprites";
 import { createHillshade, createTerrain } from "./terrain";
 import { SUN, World } from "./world";
 import { Airfield } from "./airfield";
@@ -48,9 +50,9 @@ declare global {
 /** 超过该视距时，场内标记收拢为一个机场聚合标签 */
 const NEAR = 8500;
 const TITANIUM = "#c3ccd6";
-const ICE = "#7fd4e8";
-const AMBER = "#f0a23b";
-const RED = "#f0525c";
+const ICE = PALETTE.ice;
+const AMBER = PALETTE.amber;
+const RED = PALETTE.red;
 
 const LAYER_KEYS: LayerKey[] = [
   "riskZones", "perimeter", "runway", "terminal", "facilities", "sensors",
@@ -109,6 +111,9 @@ export class BaoshanCesiumEngine {
   private readonly volumes: { layer: LayerKey; fill: CesiumNS.Primitive; edge: CesiumNS.Primitive; id: string }[] = [];
   private readonly deviceMarks: CesiumNS.Entity[] = [];
   private sensorLink!: CesiumNS.Polyline;
+  private threats!: ThreatSystem;
+  private threatInput: { alerts: AlertItem[]; selectedId: string | null; muted: ReadonlySet<string> } | null = null;
+  private trackCache: { key: string; minute: number; history: CesiumNS.Cartesian3[]; planned: CesiumNS.Cartesian3[] } | null = null;
   private followLast: CesiumNS.Cartesian3 | null = null;
   private frames = 0;
   private fps = 0;
@@ -200,6 +205,8 @@ export class BaoshanCesiumEngine {
     this.groundPoints = scene.primitives.add(new Cesium.PointPrimitiveCollection()) as CesiumNS.PointPrimitiveCollection;
 
     this.airfield = new Airfield(Cesium, this.viewer, this.world);
+    this.threats = new ThreatSystem(Cesium, this.viewer, container, (lon, lat) => this.world.ground(lon, lat), (id) => callbacks.onSelectAlert?.(id));
+    this.threats.setTrack(this.trackInfo);
     this.atmosphere = new Atmosphere(Cesium, this.viewer);
     this.setLighting("day");
     this.buildAnnotations();
@@ -212,6 +219,7 @@ export class BaoshanCesiumEngine {
       if (this.destroyed) return;
       this.readyMs = performance.now() - this.born;
       this.updateDynamicPositions(this.minute);
+      if (this.threatInput) this.threats.sync(this.threatInput.alerts, this.threatInput.selectedId, this.threatInput.muted);
     });
     scene.preRender.addEventListener(this.tick);
     let tileAt = 0;
@@ -466,7 +474,6 @@ export class BaoshanCesiumEngine {
       }
     }
     this.volume("bird-flock-01", "riskZones", RED, "ellipsoid");
-    this.volume("uav-01", "riskZones", AMBER, "cylinder");
     this.sensorLink = this.polyline(1.2, ICE, 0.6, "dash");
   }
 
@@ -624,7 +631,8 @@ export class BaoshanCesiumEngine {
   private updateSelection() {
     const Cesium = this.Cesium;
     const wanted = new Set(["bird-flock-01", "uav-01", "ac-mu5723"]);
-    if (this.selectedId) wanted.add(this.selectedId);
+    const locked = this.followId ?? this.selectedId;
+    if (locked) wanted.delete(locked);
     for (const t of INITIAL_TARGETS) {
       const id = `focus:${t.id}`;
       const e = this.overlay.entities.getById(id);
@@ -634,7 +642,6 @@ export class BaoshanCesiumEngine {
         continue;
       }
       const st = interpolateWaypoints(t.waypoints, this.minute, t.headingDeg);
-      const sel = t.id === this.selectedId;
       const sub = st.alt > 20 ? `高度 ${Math.round(st.alt / 5) * 5} m · ${Math.round((st.speedMps * 3.6) / 10) * 10} km/h · 模拟` : `${t.status} · 模拟`;
       const title = t.flockSize && t.risk !== "low" ? `${t.callsign}  鸟群 ×${t.flockSize}` : t.callsign;
       this.place(id, pos, tag(title, sub, targetColor(t)), {
@@ -643,9 +650,7 @@ export class BaoshanCesiumEngine {
         pixelOffset: new Cesium.Cartesian2(22, -18),
         distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 14000),
       });
-      if (sel) this.place("reticle", pos, reticle(targetColor(t)));
     }
-    if (!this.selectedId) this.overlay.entities.removeById("reticle");
     this.updateCurtain();
   }
 
@@ -692,6 +697,7 @@ export class BaoshanCesiumEngine {
 
   /** 逐帧：跟随相机平移与帧率统计 */
   private tick = () => {
+    this.threats.update();
     this.frames++;
     const now = performance.now();
     if (now - this.fpsAt > 1000) {
@@ -738,27 +744,19 @@ export class BaoshanCesiumEngine {
     const g = schematicToGeo(a.pos);
     return this.Cesium.Cartesian3.fromDegrees(g.lon, g.lat, this.world.ground(g.lon, g.lat) + up);
   }
-  private alertHead(a: AlertItem) {
-    return a.altitude ?? (a.risk === "high" ? 90 : 60);
-  }
 
-  /** 以后台告警数据为唯一来源同步告警标记；仅重建发生变化的条目，避免整体闪烁 */
-  public setAlerts(alerts: AlertItem[], selectedId: string | null) {
+  /** 以后台告警数据为唯一来源同步空间瞄点；仅状态变化的条目重建 */
+  public setAlerts(alerts: AlertItem[], selectedId: string | null, muted: ReadonlySet<string> = new Set()) {
     if (this.destroyed) return;
     this.alertsById.clear();
-    const keep = new Set<string>();
-    alerts.forEach((a, i) => {
-      this.alertsById.set(a.id, a);
-      const sel = a.id === selectedId;
-      keep.add(a.id);
-      this.syncMarks(a.id, `${a.status}|${a.risk}|${a.closed}|${sel}`, (add) => this.drawAlert(a, sel, i, add));
-    });
+    for (const a of alerts) this.alertsById.set(a.id, a);
+    this.threatInput = { alerts, selectedId, muted };
+    this.threats.sync(alerts, selectedId, muted);
     const open = alerts.filter((a) => !a.closed);
     this.airfield.setIncursion(open.some((a) => a.area.includes("跑道")));
     this.linkAlertId = selectedId;
     this.updateLink();
     const high = open.some((a) => a.risk === "high");
-    keep.add("summary");
     this.syncMarks("summary", `${open.length}|${high}`, (add) =>
       add("airport-summary", {
         position: this.rw(0, 0, 60),
@@ -768,11 +766,6 @@ export class BaoshanCesiumEngine {
         }),
       }),
     );
-    for (const [key, mark] of this.marks)
-      if (!keep.has(key)) {
-        mark.ids.forEach((id) => this.layers.alerts.entities.removeById(id));
-        this.marks.delete(key);
-      }
   }
 
   private syncMarks(key: string, signature: string, draw: (add: (kind: string, e: CesiumNS.Entity.ConstructorOptions) => void) => void) {
@@ -791,42 +784,31 @@ export class BaoshanCesiumEngine {
     this.marks.set(key, { signature, ids });
   }
 
-  private drawAlert(a: AlertItem, sel: boolean, i: number, add: (kind: string, e: CesiumNS.Entity.ConstructorOptions) => void) {
-    const Cesium = this.Cesium;
-      if (a.closed && !sel) {
-        add(`alert:${a.id}`, { position: this.alertPoint(a, 4), point: { pixelSize: 5, color: this.color("#8391a3", 0.8), disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, NEAR) } });
-        return;
-      }
-      const css = a.closed ? "#57c79a" : RISK_COLOR[a.risk];
-      const top = this.alertHead(a);
-      const head = this.alertPoint(a, top);
-      add(`alert:${a.id}`, {
-        position: head,
-        polyline: { positions: [this.alertPoint(a, 1), head], width: sel ? 2 : 1, material: this.color(css, 0.9), distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, NEAR) },
-        billboard: this.sprite(marker(ALERT_GLYPH[a.type] ?? "anomaly", css, "diamond", sel), { scale: sel ? 0.62 : a.risk === "high" ? 0.48 : 0.42 }),
-      });
-      if (a.risk === "high" || sel)
-        add(`alert-zone:${a.id}`, {
-          position: this.alertPoint(a, 1),
-          ellipse: { semiMajorAxis: sel ? 90 : 48, semiMinorAxis: sel ? 90 : 48, height: 1.2, material: this.color(css, sel ? 0.22 : 0.14), outline: true, outlineColor: this.color(css, 0.9) },
-        });
-      if (sel) {
-        add(`alert-pulse:${a.id}`, {
-          position: head,
-          billboard: this.sprite(ring(css), {
-            scale: new Cesium.CallbackProperty(() => 0.45 + ((performance.now() / 1800 + i) % 1) * 0.8, false),
-            color: new Cesium.CallbackProperty(() => Cesium.Color.WHITE.withAlpha(1 - ((performance.now() / 1800 + i) % 1)), false),
-          }),
-        });
-        add(`alert-tag:${a.id}`, {
-          position: head,
-          billboard: this.sprite(tag(`${a.title} · ${a.status}`, `${a.area} · ${a.time.slice(11, 16)}`, css), {
-            verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-            pixelOffset: new Cesium.Cartesian2(0, -30),
-          }),
-        });
-      }
-  }
+  /** 当前选中 / 跟随目标的锁定数据（逐帧读取；航迹点 1 模拟分钟刷新一次） */
+  private trackInfo = (): TrackInfo | null => {
+    const id = this.followId ?? this.selectedId;
+    const t = id ? this.actors.get(id)?.t : undefined;
+    const position = id ? this.positions.get(id) : undefined;
+    if (!id || !t || !position || this.world.visible[layerOf(t)] === false) return null;
+    const minute = Math.round(this.minute);
+    if (this.trackCache?.key !== id || this.trackCache.minute !== minute) {
+      const marks = t.waypoints.map((w) => w.minute);
+      const at = (ms: number[]) => (marks.length > 1 ? ms.filter((m) => m >= marks[0] && m <= marks[marks.length - 1]).map((m) => this.sample(t, m).pos) : []);
+      this.trackCache = { key: id, minute, history: at([minute - 9, minute - 6, minute - 3]), planned: at([minute + 3, minute + 6]) };
+    }
+    const s = interpolateWaypoints(t.waypoints, this.minute, t.headingDeg);
+    const motion = s.speedMps > 0.3 ? `${Math.round(s.speedMps * 3.6)} km/h · 航向 ${String(Math.round((s.headingDeg + 360) % 360)).padStart(3, "0")}°` : "静止";
+    return {
+      key: id,
+      position,
+      color: targetColor(t),
+      title: t.callsign,
+      sub: `${s.alt > 6 ? `场高 ${Math.round(s.alt)} m` : "地面"} · ${motion} · 模拟`,
+      following: this.followId === id,
+      history: this.trackCache.history,
+      planned: this.trackCache.planned,
+    };
+  };
 
   /* ------------------------------ 相机 ------------------------------ */
   private stopMotion() {
@@ -889,11 +871,19 @@ export class BaoshanCesiumEngine {
     );
   }
 
+  /** 按目标高度决定视距与俯角；保留当前航向以维持空间连续性 */
   public focusAlert(id: string) {
     const a = this.alertsById.get(id);
     if (!a || this.destroyed) return;
     this.stopMotion();
-    this.flyTo(this.alertPoint(a, this.alertHead(a) * 0.5), 298, -28, 900);
+    const C = this.Cesium;
+    const { camera } = this.viewer;
+    const { position, altitude } = this.threats.focusPoint(a);
+    const near = camera.positionCartographic.height < 2500 && C.Cartesian3.distance(camera.positionWC, position) < 6000;
+    const heading = near ? C.Math.toDegrees(camera.heading) : 298;
+    const range = altitude ? Math.max(400, altitude * 4.2) : 430;
+    const duration = C.Math.clamp(C.Cartesian3.distance(camera.positionWC, position) / 1800, 1.1, 2.4);
+    this.flyTo(position, heading, altitude ? -19 : -31, range, duration);
   }
 
   public focusStation(code: string) {
@@ -995,6 +985,7 @@ export class BaoshanCesiumEngine {
   public setLayerVisibility(layers: Record<LayerKey, boolean>) {
     for (const k of LAYER_KEYS) this.layers[k].show = layers[k];
     this.world.setLayers(layers);
+    this.threats.setVisible(layers.alerts);
     this.curtainKey = "-";
     for (const t of INITIAL_TARGETS) this.updateTrail(t);
     this.updateDynamicPositions(this.minute);
@@ -1026,6 +1017,7 @@ export class BaoshanCesiumEngine {
   public setFrozen(on: boolean) {
     if (this.destroyed) return;
     this.frozen = on;
+    this.threats.setFrozen(on);
     this.viewer.clock.shouldAnimate = !on;
   }
 
@@ -1117,6 +1109,7 @@ export class BaoshanCesiumEngine {
     if (this.destroyed) return;
     this.destroyed = true;
     this.timers.forEach(clearTimeout);
+    this.threats.destroy();
     this.world.destroy();
     this.handler.destroy();
     this.viewer.destroy();

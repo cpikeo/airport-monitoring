@@ -4,7 +4,7 @@ import type { AirportTarget } from "./types";
 import { enuToGeo, geoToEnu, interpolateWaypoints, runwayToEnu } from "./utils/geospatial";
 
 /* ----------------------------- 设计色 ----------------------------- */
-export const RISK_COLOR: Record<Risk, string> = { high: "#ff5a5f", mid: "#ffb547", low: "#4cc9ff" };
+export const RISK_COLOR: Record<Risk, string> = { high: "#dc6872", mid: "#d8a45c", low: "#79c5d5" };
 export const RISK_TEXT: Record<Risk, string> = { high: "高", mid: "中", low: "低" };
 
 /* ----------------------------- 坐标换算 ----------------------------- */
@@ -57,7 +57,7 @@ export function safetyPosture(alerts: AlertItem[]) {
   const low = open.length - high - mid;
   const score = Math.max(0, 100 - open.reduce((s, a) => s + WEIGHT[a.risk], 0));
   const level = high > 0 ? "一级预警" : mid > 0 ? "重点关注" : "运行平稳";
-  const color = high > 0 ? RISK_COLOR.high : mid > 0 ? RISK_COLOR.mid : "#3ee6a8";
+  const color = high > 0 ? RISK_COLOR.high : mid > 0 ? RISK_COLOR.mid : "#72b49a";
   return { open, high, mid, low, score, level, color };
 }
 
