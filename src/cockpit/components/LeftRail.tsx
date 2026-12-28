@@ -1,10 +1,13 @@
 import { ResourceLedger } from "./ResourceLedger";
-import { RadioTower } from "lucide-react";
+import { Glyph } from "./Glyph";
+import { ALERT_GLYPH } from "../engine/sprites";
 import { ALERT_TYPE_LABEL, BASE_STATIONS, buildHourly, type AlertItem } from "../../data/mock";
 import { PENDING_STATUS } from "../../store";
 import { INITIAL_DEVICES } from "../data/baoshanAirport";
 import { safetyPosture } from "../model";
 import { Section, TrendBars } from "./parts";
+
+const DEVICE_KIND: Record<string, string> = { radar: "雷达", eo_ir: "光电", adsb: "ADS-B", acoustic: "声波", perimeter: "周界", weather: "气象" };
 
 export function LeftRail({
   alerts,
@@ -26,7 +29,9 @@ export function LeftRail({
   const types = Object.entries(ALERT_TYPE_LABEL)
     .map(([type, label]) => {
       const all = alerts.filter((a) => a.type === type);
-      return { type, label, total: all.length, open: all.filter((a) => !a.closed).length };
+      const live = all.filter((a) => !a.closed);
+      const byRisk = (["high", "medium", "low"] as const).map((r) => live.filter((a) => a.risk === r).length);
+      return { type, label, total: all.length, open: live.length, byRisk };
     })
     .filter((t) => t.total > 0)
     .sort((a, b) => b.open - a.open || b.total - a.total)
@@ -79,18 +84,29 @@ export function LeftRail({
         </a>
       </Section>
 
-      <Section title="告警趋势" en="24H" extra={<span title="00–10 时含模拟历史基线">按风险分级</span>}>
+      <Section
+        title="告警趋势"
+        en="24H"
+        extra={
+          <span className="ck-legend" title="00–10 时含模拟历史基线">
+            <i style={{ background: "#dc6872" }} />高<i style={{ background: "#d8a45c" }} />中<i style={{ background: "#8296a8" }} />低
+          </span>
+        }
+      >
         <TrendBars data={buildHourly(alerts)} now={now.getHours()} />
       </Section>
 
-      <Section title="风险构成" en="THREAT MIX" extra="未闭环 / 总数">
+      <Section title="风险构成" en="THREAT MIX" extra="未闭环 / 累计">
         <div className="ck-types">
           {types.map((t) => (
-            <button type="button" key={t.type} onClick={() => onType(t.type)}>
+            <button type="button" key={t.type} onClick={() => onType(t.type)} aria-label={`${t.label}：未闭环 ${t.open}，累计 ${t.total}，其中高风险 ${t.byRisk[0]}`}>
+              <Glyph name={ALERT_GLYPH[t.type] ?? "other"} size={15} />
               <span>{t.label}</span>
-              <div>
-                <i style={{ width: `${(t.total / maxType) * 100}%` }} />
-                <i className="on" style={{ width: `${(t.open / maxType) * 100}%` }} />
+              {/* 一格 = 一起事件：实色为未闭环（按风险），描边为已闭环 */}
+              <div style={{ gridTemplateColumns: `repeat(${maxType}, 1fr)` }}>
+                {Array.from({ length: t.total }, (_, i) => (
+                  <i key={i} className={i < t.byRisk[0] ? "h" : i < t.byRisk[0] + t.byRisk[1] ? "m" : i < t.open ? "l" : ""} />
+                ))}
               </div>
               <b>
                 {t.open}
@@ -117,7 +133,7 @@ export function LeftRail({
       >
         {BASE_STATIONS.map((b) => (
           <button type="button" key={b.code} className="ck-row" onClick={() => onStation(b.code)}>
-            <RadioTower size={15} strokeWidth={1.5} />
+            <Glyph name="sensor" size={17} />
             <span className="name">
               {b.name}
               <small>{b.code}</small>
@@ -138,6 +154,7 @@ export function LeftRail({
               <span>
                 <i className={d.status === "online" ? "" : "warn"} />
                 {d.code}
+                <em>{DEVICE_KIND[d.type]}</em>
               </span>
               <small>{d.status === "online" ? `${d.uptimePct}%` : `降级 ${d.uptimePct}%`}</small>
             </button>

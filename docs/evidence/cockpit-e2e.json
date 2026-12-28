@@ -2,7 +2,7 @@
  {
   "id": "E01 场景就绪",
   "status": "PASS",
-  "evidence": "{\"fps\":2.1,\"models\":227,\"pending\":0,\"readyS\":13.940600000000092,\"heapMb\":138}"
+  "evidence": "{\"fps\":3.9,\"models\":227,\"pending\":0,\"readyS\":17.3455,\"heapMb\":142}"
  },
  {
   "id": "E02 大屏处置→原后台流程",
@@ -12,7 +12,7 @@
  {
   "id": "E03 路由往返 5 次资源释放",
   "status": "PASS",
-  "evidence": "GC 后堆(MB)=92,93,93,93,93; 后台页残留 canvas=0"
+  "evidence": "GC 后堆(MB)=96,96,97,97,97; 后台页残留 canvas=0"
  },
  {
   "id": "E04 冻结动态",
@@ -22,7 +22,7 @@
  {
   "id": "E05 恢复动态",
   "status": "PASS",
-  "evidence": "15 s 位移 3.06 m（软件渲染低帧率）"
+  "evidence": "15 s 位移 2.55 m（软件渲染低帧率）"
  },
  {
   "id": "E06 剖面收起/展开",
@@ -37,7 +37,7 @@
  {
   "id": "E08 回放与返回实时",
   "status": "PASS",
-  "evidence": "回放时钟 10:31"
+  "evidence": "回放时钟 10:30"
  },
  {
   "id": "E09 2D/3D 切换无异常",

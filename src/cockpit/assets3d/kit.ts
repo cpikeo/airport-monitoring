@@ -145,6 +145,24 @@ export class Node {
       this.face(m, f.map((i) => v[i]));
   }
 
+  /** 倒圆车身 / 设备舱：圆角矩形截面沿 Z 放样，两端带收边。c 为中心，s 为长宽高 */
+  rbox(m: MatKey, c: V3, s: V3, r = 0.14, steps = 4) {
+    const [w, h, d] = s;
+    const rad = Math.min(r, w / 2 - 0.01, h / 2 - 0.01, d / 4);
+    const section = (z: number, inset: number): V3[] => {
+      const hx = w / 2 - inset, hy = h / 2 - inset, k = Math.max(0.01, rad - inset);
+      const out: V3[] = [];
+      for (const [cx, cy, a0] of [[hx - k, hy - k, 0], [-(hx - k), hy - k, 90], [-(hx - k), -(hy - k), 180], [hx - k, -(hy - k), 270]])
+        for (let i = 0; i <= steps; i++) {
+          const a = ((a0 + (i / steps) * 90) * Math.PI) / 180;
+          out.push([c[0] + cx + Math.cos(a) * k, c[1] + cy + Math.sin(a) * k, z]);
+        }
+      return out;
+    };
+    const z0 = c[2] - d / 2, z1 = c[2] + d / 2;
+    this.loft(m, [section(z0, rad * 0.7), section(z0 + rad * 0.3, rad * 0.15), section(z0 + rad, 0), section(z1 - rad, 0), section(z1 - rad * 0.3, rad * 0.15), section(z1, rad * 0.7)], { capStart: true, capEnd: true });
+  }
+
   /**
    * 放样：rings[i][j] 为第 i 个截面的第 j 个点（闭合截面）。法线按网格平滑。
    * uvMode "param"：u = 周向 0..1，v = 累计长度 / tile。

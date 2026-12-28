@@ -39,7 +39,7 @@ export function aircraft({ livery, length = 37.6, gear, lod = 0 }: AircraftSpec)
   const root = new Node("aircraft");
   const body = root.child("airframe");
   const k = length / 37.6;
-  const seg = lod ? 10 : 28;
+  const seg = lod ? 10 : 56;
   const cy = 3.9;
   const R = 1.98;
   /* [z, 半径系数, 中心高度偏移] 机尾→机头 */
@@ -48,7 +48,16 @@ export function aircraft({ livery, length = 37.6, gear, lod = 0 }: AircraftSpec)
     [-7.5, 1, 0], [-2, 1, 0], [4, 1, 0], [10, 1, 0], [13.2, 0.99, -0.01], [15.2, 0.92, -0.08],
     [16.8, 0.77, -0.2], [17.9, 0.56, -0.34], [18.55, 0.33, -0.45], [18.8, 0.05, -0.5],
   ];
-  const rings = stations.map(([z, r, dy]) => Node.ring([0, cy + dy, z * k], R * r, R * r * 1.03, seg));
+  /* LOD0：机身母线做 Catmull-Rom 细分，消除机头与尾锥的折线感 */
+  const profile = lod ? stations : stations.flatMap((p1, i) => {
+    if (i === stations.length - 1) return [p1];
+    const p0 = stations[Math.max(0, i - 1)], p2 = stations[i + 1], p3 = stations[Math.min(stations.length - 1, i + 2)];
+    return [0, 0.25, 0.5, 0.75].map((t) => {
+      const at = (j: 0 | 1 | 2) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t * t * t);
+      return [p1[0] + (p2[0] - p1[0]) * t, Math.min(1, Math.max(0.05, at(1))), at(2)] as [number, number, number];
+    });
+  });
+  const rings = profile.map(([z, r, dy]) => Node.ring([0, cy + dy, z * k], R * r, R * r * 1.03, seg));
   if (lod) body.loft("hull", rings, { capStart: true, capEnd: true });
   else body.loft("fuselage", rings, { capStart: true, capEnd: true, param: true });
 
@@ -62,13 +71,32 @@ export function aircraft({ livery, length = 37.6, gear, lod = 0 }: AircraftSpec)
     body.loft("wing", [-6, -4, 0, 4, 6.5].map((z, i) => Node.ring([0, 2.45, z * k], [0.5, 2.05, 2.25, 2, 0.5][i], [0.2, 0.75, 0.85, 0.7, 0.2][i], 16)));
   }
 
+  if (!lod) {
+    /* 客舱舷窗、舱门、应急出口与腰线：贴合机身椭圆截面 */
+    const skin = (side: number, a: number, z: number, lift = 1.006): V3 => [side * Math.cos(a) * R * lift, cy + Math.sin(a) * R * 1.03 * lift, z * k];
+    const patch = (m: MatKey, side: number, z0: number, z1: number, a0: number, a1: number, lift?: number) => {
+      const q: V3[] = [skin(side, a0, z0, lift), skin(side, a0, z1, lift), skin(side, a1, z1, lift), skin(side, a1, z0, lift)];
+      body.face(m, side > 0 ? q.reverse() : q);
+    };
+    for (const side of [-1, 1]) {
+      for (let z = -9.2; z < 12.2; z += 0.56) patch("glass", side, z, z + 0.26, 0.13, 0.29);
+      for (const [z, w, a0] of [[12.55, 0.86, -0.34], [-10.3, 0.86, -0.3], [-0.6, 0.55, -0.02], [0.5, 0.55, -0.02]]) {
+        patch("steelDark", side, z, z + w, a0, a0 + (w > 0.7 ? 0.82 : 0.42), 1.008);
+        patch("hull", side, z + 0.07, z + w - 0.07, a0 + 0.035, a0 + (w > 0.7 ? 0.785 : 0.385), 1.011);
+      }
+      for (let z = -10.4; z < 13; z += 2.6) patch(livery, side, z, Math.min(z + 2.6, 13), -0.13, -0.03, 1.004);
+    }
+    /* 机背 / 机腹刀形天线 */
+    for (const [y, z] of [[cy + R * 1.03 + 0.2, 7.5], [cy + R * 1.03 + 0.2, -3], [cy - R * 1.03 - 0.18, 5]]) body.box("wing", [0, y, z * k], [0.05, 0.42, 0.34]);
+  }
+
   for (const side of [-1, 1]) {
     /* 主翼：后掠 25°、上反、折线后缘 */
     airfoil(body, "wing", side, [
       [1.6, 4.6 * k, 6.6 * k, 2.75, 0.13],
       [6.2, 2.2 * k, 4.3 * k, 3.05, 0.11],
       [16.9, -3.55 * k, 1.55 * k, 4.0, 0.1],
-    ], false, lod ? 4 : 10);
+    ], false, lod ? 4 : 18);
     /* 鲨鳍小翼 */
     body.loft(livery, [
       [[side * 16.9, 4.0, -3.55 * k], [side * 16.9, 4.12, -4.3 * k], [side * 16.9, 4.0, -5.1 * k], [side * 16.88, 3.94, -4.3 * k]],
@@ -85,7 +113,7 @@ export function aircraft({ livery, length = 37.6, gear, lod = 0 }: AircraftSpec)
 
     /* 发动机短舱：唇口、外罩、尾喷、风扇 */
     const ex = side * 5.75, ey = 2.0, ez = 3.0 * k;
-    const nac = (z: number, r: number) => Node.ring([ex, ey, ez + z], r, r, lod ? 8 : 22);
+    const nac = (z: number, r: number) => Node.ring([ex, ey, ez + z], r, r, lod ? 8 : 40);
     body.loft(livery, [nac(-1.5, 0.85), nac(-0.4, 1.12), nac(0.9, 1.18), nac(1.65, 1.1)]);
     body.loft("titanium", [nac(1.65, 1.1), nac(1.9, 1.02), nac(1.92, 0.93)]);
     body.loft("intake", [nac(1.92, 0.93), nac(1.2, 0.86)]);
@@ -248,9 +276,19 @@ export function vehicle(kind: VehicleKind, lod: 0 | 1 = 0) {
   for (const z of axles)
     for (const sx of [-1, 1]) {
       const x = sx * (w / 2 - 0.16);
-      b.cyl("rubber", [x - 0.2, r, z], [x + 0.2, r, z], r, r, lod ? 8 : 18);
+      if (lod) b.cyl("rubber", [x - 0.2, r, z], [x + 0.2, r, z], r, r, 8);
+      else {
+        /* 胎肩倒角 + 轮毂 + 螺栓 */
+        b.cyl("rubber", [x - 0.14, r, z], [x + 0.14, r, z], r, r, 32, false);
+        for (const s of [-1, 1]) b.cyl("rubber", [x + s * 0.14, r, z], [x + s * 0.21, r, z], r, r * 0.86, 32);
+      }
       if (!lod) {
-        b.cyl("rim", [x + sx * 0.2, r, z], [x + sx * 0.23, r, z], r * 0.58, r * 0.5, 12);
+        b.cyl("rim", [x + sx * 0.21, r, z], [x + sx * 0.235, r, z], r * 0.6, r * 0.52, 24);
+        b.cyl("steelDark", [x + sx * 0.235, r, z], [x + sx * 0.28, r, z], r * 0.17, r * 0.12, 12);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2, by = r + Math.sin(a) * r * 0.34, bz = z + Math.cos(a) * r * 0.34;
+          b.cyl("steel", [x + sx * 0.23, by, bz], [x + sx * 0.255, by, bz], 0.028, 0.028, 6);
+        }
         b.box(heavy ? "steelDark" : paint, [x, r * 2 + 0.07, z], [0.5, 0.1, r * 2.2]);
       }
     }
@@ -274,10 +312,12 @@ export function vehicle(kind: VehicleKind, lod: 0 | 1 = 0) {
     beacon(floor + 2.2, len * 0.27, kind === "fire" ? "lampRed" : "lampAmber");
   }
   if (kind === "fire") {
-    b.box("fireRed", [0, floor + 0.95, -1.6], [w, 1.9, 7]);
+    if (lod) b.box("fireRed", [0, floor + 0.95, -1.6], [w, 1.9, 7]);
+    else b.rbox("fireRed", [0, floor + 0.95, -1.6], [w, 1.9, 7], 0.3, 6);
     for (let i = 0; i < 4; i++)
       for (const sx of [-1, 1]) {
         b.box("steel", [sx * (w / 2 + 0.01), floor + 0.85, -4.3 + i * 1.72], [0.04, 1.35, 1.5]);
+        if (!lod) for (let y = 0.35; y < 1.4; y += 0.17) b.box("steelDark", [sx * (w / 2 + 0.035), floor + y + 0.04, -4.3 + i * 1.72], [0.012, 0.022, 1.42]);
         b.box("steelDark", [sx * (w / 2 + 0.05), floor + 0.3, -4.3 + i * 1.72], [0.05, 0.08, 0.5]);
       }
     b.box("tankWhite", [0, floor + 0.2, -1.6], [w + 0.04, 0.18, 7.02]);
@@ -294,7 +334,8 @@ export function vehicle(kind: VehicleKind, lod: 0 | 1 = 0) {
     b.box("steelDark", [0, floor + 0.3, -4.9], [2.4, 0.9, 0.3]);
   } else {
     const hood = kind === "patrol" ? 0.55 : 0.62;
-    b.box(paint, [0, floor + 0.32, 0], [w, 0.66, len]);
+    if (lod) b.box(paint, [0, floor + 0.32, 0], [w, 0.66, len]);
+    else b.rbox(paint, [0, floor + 0.32, 0], [w, 0.66, len], 0.2, 5);
     cab(kind === "patrol" ? -0.3 : -len * 0.46, len * 0.5 - len * hood * 0.34, floor + 0.62, 0.98, 0.72);
     beacon(floor + 1.66, 0.2, "lampAmber");
     for (const sx of [-1, 1]) {
@@ -310,6 +351,27 @@ export function vehicle(kind: VehicleKind, lod: 0 | 1 = 0) {
       b.cyl("steel", [0, floor + 0.6, -1.7], [0, floor + 1.55, -1.7], 0.1, 0.08, 8);
       b.cyl("tankWhite", [0, floor + 1.75, -1.85], [0, floor + 1.78, -1.55], 0.42, 0.72, lod ? 8 : 16);
       b.cyl("intake", [0, floor + 1.78, -1.56], [0, floor + 1.78, -1.5], 0.62, 0.62, lod ? 8 : 16);
+    }
+  }
+  if (!lod) {
+    /* 保险杠、后视镜、灯组与反光条 */
+    const front = heavy ? len * 0.5 : len / 2;
+    const mirrorZ = heavy ? front - 0.45 : front - len * (kind === "patrol" ? 0.55 : 0.62) * 0.34 - 0.2;
+    const mirrorY = floor + (heavy ? 1.5 : 1.15);
+    b.box("steelDark", [0, floor - 0.02, front + 0.08], [w * 0.98, 0.3, 0.22]);
+    b.box("steelDark", [0, floor - 0.02, -len / 2 - 0.06], [w * 0.96, 0.24, 0.18]);
+    for (const sx of [-1, 1]) {
+      b.cyl("steelDark", [sx * w * 0.48, mirrorY, mirrorZ], [sx * (w / 2 + 0.26), mirrorY + 0.12, mirrorZ + 0.08], 0.03, 0.03, 6);
+      b.box("steelDark", [sx * (w / 2 + 0.29), mirrorY + 0.12, mirrorZ + 0.08], [0.1, heavy ? 0.46 : 0.24, 0.16]);
+      b.box("paintWhite", [sx * (w / 2 + 0.015), floor + 0.08, -len * 0.04], [0.02, 0.09, len * 0.78]);
+      if (heavy) {
+        b.box("lampWhite", [sx * w * 0.34, floor + 0.28, front + 0.04], [0.34, 0.16, 0.05]);
+        b.box("lampRed", [sx * w * 0.4, floor + 0.28, -len / 2 - 0.08], [0.2, 0.22, 0.05]);
+      }
+    }
+    if (kind === "fire") {
+      for (const x of [-0.34, 0.34]) b.cyl("titanium", [x, floor + 2.12, -4.9], [x, floor + 2.12, 0.1], 0.04, 0.04, 6);
+      for (let z = -4.7; z < 0; z += 0.42) b.cyl("titanium", [-0.34, floor + 2.12, z], [0.34, floor + 2.12, z], 0.025, 0.025, 5);
     }
   }
   return root;

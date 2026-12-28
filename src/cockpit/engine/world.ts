@@ -22,6 +22,7 @@ export interface ModelOptions {
   shadows?: boolean;
   animate?: boolean;
   animationRate?: number;
+  draped?: boolean;
 }
 
 export class World {
@@ -32,6 +33,9 @@ export class World {
   private destroyed = false;
   pending = 0;
   loaded = 0;
+  /** 程序化道面与道路：卫星影像本身即真实道面，仅在暗色 / 离线底图下显示 */
+  private readonly draped: { layer: LayerKey; item: { show: boolean } }[] = [];
+  private drapedVisible = false;
 
   constructor(
     private readonly C: typeof CesiumNS,
@@ -54,6 +58,12 @@ export class World {
   setLayers(layers: Record<LayerKey, boolean>) {
     Object.assign(this.visible, layers);
     for (const [k, items] of this.groups) for (const i of items) i.show = layers[k];
+    this.setDrapedVisible(this.drapedVisible);
+  }
+
+  setDrapedVisible(on: boolean) {
+    this.drapedVisible = on;
+    for (const d of this.draped) d.item.show = on && this.visible[d.layer] !== false;
   }
 
   anchor(lon: number, lat: number, height = 0, headingDeg = 0) {
@@ -91,6 +101,10 @@ export class World {
         });
       this.viewer.scene.primitives.add(m);
       if (o.layer) this.register(o.layer, m);
+      if (o.draped && o.layer) {
+        this.draped.push({ layer: o.layer, item: m });
+        this.setDrapedVisible(this.drapedVisible);
+      }
       this.loaded++;
       return m;
     } catch (e) {
@@ -115,7 +129,7 @@ export class World {
       await this.model(id, { id: `asset:${id}`, layer, animate: true, ...o });
       await yieldFrame();
     };
-    await put("env.airfield", "runway", { shadows: false });
+    await put("env.airfield", "runway", { shadows: false, draped: true });
     await put("bld.terminal.t1", "terminal", { far: 2600 });
     await put("bld.terminal.t1", "terminal", { lod: 1, near: 2600 });
     await put("bld.tower", "facilities", { far: 2600 });
@@ -125,9 +139,9 @@ export class World {
     await put("env.navaids", "runway");
     await put("env.perimeter", "perimeter", { far: 2600, shadows: false });
     await put("env.perimeter", "perimeter", { lod: 1, near: 2600, far: 12000, shadows: false });
-    await put("env.roads", "perimeter", { shadows: false });
+    await put("env.roads", "perimeter", { shadows: false, draped: true });
     await put("env.buildings", "facilities", { far: 14000 });
-    await put("env.vegetation", "facilities", { far: 9000, shadows: false });
+    await put("env.vegetation", "facilities", { far: 2000, shadows: false });
   }
 
   destroy() {

@@ -11,7 +11,7 @@
       "class": "Hero",
       "trust": "参考重建",
       "basis": "Esri z18 影像：屋面轮廓、天窗、雨棚与廊桥位置；高度示意",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 10237,
       "sizeMeters": [
         182.28,
@@ -19,6 +19,36 @@
         272.36
       ],
       "bytes": 768508,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "roofMetal",
+        "membrane",
+        "roofEdge",
+        "curtain",
+        "roofFlat",
+        "stone",
+        "skyGlass",
+        "titanium",
+        "steel",
+        "sign",
+        "tankWhite",
+        "glass",
+        "rubber",
+        "vehicleYellow",
+        "lampRed",
+        "lampGreen"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -32,7 +62,7 @@
       "class": "Hero",
       "trust": "参考重建",
       "basis": "Esri z18 影像：屋面轮廓、天窗、雨棚与廊桥位置；高度示意",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 2469,
       "sizeMeters": [
         182.1,
@@ -40,6 +70,34 @@
         272.36
       ],
       "bytes": 232396,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "roofMetal",
+        "membrane",
+        "roofEdge",
+        "curtain",
+        "roofFlat",
+        "stone",
+        "skyGlass",
+        "sign",
+        "steel",
+        "tankWhite",
+        "rubber",
+        "vehicleYellow",
+        "lampRed",
+        "lampGreen"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -53,14 +111,41 @@
       "class": "Hero",
       "trust": "参考重建",
       "basis": "影像识别圆形管制室位置；形制为概念表达。LOD0 由 Sculta 建模（models-src/tower.sculta）",
-      "version": "2.1.0",
-      "triangles": 6264,
+      "version": "2.2.0",
+      "triangles": 6588,
       "sizeMeters": [
         17.37,
         44.08,
         44.58
       ],
-      "bytes": 769828,
+      "bytes": 795108,
+      "source": "项目原创：Sculta 脚本建模（models-src/）+ 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "lampRed",
+        "glass",
+        "titanium",
+        "steelDark",
+        "membrane",
+        "steel",
+        "stone",
+        "roofEdge",
+        "skyGlass",
+        "tankWhite",
+        "stucco",
+        "facade",
+        "roofFlat"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -74,7 +159,7 @@
       "class": "Hero",
       "trust": "参考重建",
       "basis": "影像识别圆形管制室位置；形制为概念表达。LOD0 由 Sculta 建模（models-src/tower.sculta）",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 192,
       "sizeMeters": [
         18,
@@ -82,6 +167,26 @@
         44.9
       ],
       "bytes": 57648,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "stucco",
+        "titanium",
+        "glass",
+        "roofEdge",
+        "facade",
+        "roofFlat"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -95,14 +200,42 @@
       "class": "Hero",
       "trust": "概念模型",
       "basis": "公开典型机型尺度，非实机扫描",
-      "version": "2.1.0",
-      "triangles": 3852,
+      "version": "2.2.0",
+      "triangles": 10392,
       "sizeMeters": [
         35.7,
         11.89,
         37.77
       ],
-      "bytes": 212776,
+      "bytes": 396636,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "fuselage",
+        "glass",
+        "wing",
+        "steelDark",
+        "hull",
+        "liveryBlue",
+        "lampGreen",
+        "titanium",
+        "intake",
+        "lampRed",
+        "lampWhite",
+        "steel",
+        "rubber",
+        "rim"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -116,7 +249,7 @@
       "class": "Hero",
       "trust": "概念模型",
       "basis": "公开典型机型尺度，非实机扫描",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 1176,
       "sizeMeters": [
         35.7,
@@ -124,6 +257,31 @@
         37.77
       ],
       "bytes": 62936,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "hull",
+        "wing",
+        "liveryBlue",
+        "lampGreen",
+        "titanium",
+        "intake",
+        "steelDark",
+        "lampRed",
+        "lampWhite",
+        "steel",
+        "rubber"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -137,14 +295,40 @@
       "class": "Hero",
       "trust": "概念模型",
       "basis": "公开典型机型尺度，非实机扫描",
-      "version": "2.1.0",
-      "triangles": 3048,
+      "version": "2.2.0",
+      "triangles": 9588,
       "sizeMeters": [
         35.7,
-        11.07,
+        11.08,
         37.77
       ],
-      "bytes": 168708,
+      "bytes": 352712,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "fuselage",
+        "glass",
+        "wing",
+        "steelDark",
+        "hull",
+        "liveryRed",
+        "lampGreen",
+        "titanium",
+        "intake",
+        "lampRed",
+        "lampWhite",
+        "steel"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -158,7 +342,7 @@
       "class": "Hero",
       "trust": "概念模型",
       "basis": "公开典型机型尺度，非实机扫描",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 864,
       "sizeMeters": [
         35.7,
@@ -166,6 +350,29 @@
         37.77
       ],
       "bytes": 44080,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "hull",
+        "wing",
+        "liveryRed",
+        "lampGreen",
+        "titanium",
+        "intake",
+        "steelDark",
+        "lampRed",
+        "lampWhite"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -179,14 +386,40 @@
       "class": "Hero",
       "trust": "概念模型",
       "basis": "公开典型机型尺度，非实机扫描",
-      "version": "2.1.0",
-      "triangles": 3048,
+      "version": "2.2.0",
+      "triangles": 9588,
       "sizeMeters": [
         35.7,
-        11.07,
+        11.08,
         33.96
       ],
-      "bytes": 168792,
+      "bytes": 352764,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "fuselage",
+        "glass",
+        "wing",
+        "steelDark",
+        "hull",
+        "liveryTeal",
+        "lampGreen",
+        "titanium",
+        "intake",
+        "lampRed",
+        "lampWhite",
+        "steel"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -200,7 +433,7 @@
       "class": "Hero",
       "trust": "概念模型",
       "basis": "公开典型机型尺度，非实机扫描",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 864,
       "sizeMeters": [
         35.7,
@@ -208,6 +441,29 @@
         33.96
       ],
       "bytes": 44112,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "hull",
+        "wing",
+        "liveryTeal",
+        "lampGreen",
+        "titanium",
+        "intake",
+        "steelDark",
+        "lampRed",
+        "lampWhite"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -221,14 +477,42 @@
       "class": "Hero",
       "trust": "概念模型",
       "basis": "公开典型机型尺度，非实机扫描",
-      "version": "2.1.0",
-      "triangles": 3852,
+      "version": "2.2.0",
+      "triangles": 10392,
       "sizeMeters": [
         35.7,
         11.89,
         33.96
       ],
-      "bytes": 212872,
+      "bytes": 396700,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "fuselage",
+        "glass",
+        "wing",
+        "steelDark",
+        "hull",
+        "liveryTeal",
+        "lampGreen",
+        "titanium",
+        "intake",
+        "lampRed",
+        "lampWhite",
+        "steel",
+        "rubber",
+        "rim"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -242,7 +526,7 @@
       "class": "Hero",
       "trust": "概念模型",
       "basis": "公开典型机型尺度，非实机扫描",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 1176,
       "sizeMeters": [
         35.7,
@@ -250,6 +534,31 @@
         33.96
       ],
       "bytes": 62968,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "hull",
+        "wing",
+        "liveryTeal",
+        "lampGreen",
+        "titanium",
+        "intake",
+        "steelDark",
+        "lampRed",
+        "lampWhite",
+        "steel",
+        "rubber"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -263,7 +572,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "轴距 0.9 m 级通用构型",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 1280,
       "sizeMeters": [
         1.48,
@@ -271,6 +580,28 @@
         1.36
       ],
       "bytes": 82212,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "droneShell",
+        "carbon",
+        "plastic",
+        "glass",
+        "lampGreen",
+        "lampRed",
+        "steel",
+        "rotorBlur"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -284,7 +615,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "物种典型体量与体态",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 443,
       "sizeMeters": [
         2.18,
@@ -292,6 +623,25 @@
         1.84
       ],
       "bytes": 38328,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "craneGrey",
+        "featherDark",
+        "lampRed",
+        "featherWhite",
+        "beak"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -305,7 +655,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "物种典型体量与体态",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 165,
       "sizeMeters": [
         2.2,
@@ -313,6 +663,23 @@
         1.36
       ],
       "bytes": 21452,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "craneGrey",
+        "featherDark",
+        "beak"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -326,7 +693,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "物种典型体量与体态",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 411,
       "sizeMeters": [
         1.5,
@@ -334,6 +701,23 @@
         1.32
       ],
       "bytes": 30268,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "featherWhite",
+        "beak",
+        "featherDark"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -347,7 +731,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "物种典型体量与体态",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 165,
       "sizeMeters": [
         1.5,
@@ -355,6 +739,22 @@
         0.91
       ],
       "bytes": 17028,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "featherWhite",
+        "beak"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -368,7 +768,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "物种典型体量与体态",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 359,
       "sizeMeters": [
         1.29,
@@ -376,6 +776,24 @@
         0.72
       ],
       "bytes": 30772,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "featherBrown",
+        "beak",
+        "featherDark",
+        "featherBuff"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -389,7 +807,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "物种典型体量与体态",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 165,
       "sizeMeters": [
         1.3,
@@ -397,6 +815,23 @@
         0.72
       ],
       "bytes": 20576,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "featherBrown",
+        "beak",
+        "featherDark"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -410,7 +845,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "物种典型体量与体态",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 341,
       "sizeMeters": [
         0.68,
@@ -418,6 +853,24 @@
         0.45
       ],
       "bytes": 29420,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "featherSlate",
+        "beak",
+        "featherDark",
+        "craneGrey"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -431,7 +884,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "物种典型体量与体态",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 165,
       "sizeMeters": [
         0.68,
@@ -439,6 +892,23 @@
         0.45
       ],
       "bytes": 20608,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "featherSlate",
+        "beak",
+        "featherDark"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -452,14 +922,39 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
-      "triangles": 1198,
+      "version": "2.2.0",
+      "triangles": 5558,
       "sizeMeters": [
-        3.08,
-        3.73,
-        10.78
+        3.58,
+        3.74,
+        11.34
       ],
-      "bytes": 79152,
+      "bytes": 327852,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "steelDark",
+        "rubber",
+        "rim",
+        "steel",
+        "fireRed",
+        "glass",
+        "lampRed",
+        "tankWhite",
+        "titanium",
+        "paintWhite",
+        "lampWhite"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -473,7 +968,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 622,
       "sizeMeters": [
         3.05,
@@ -481,6 +976,28 @@
         10.78
       ],
       "bytes": 50008,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "steelDark",
+        "rubber",
+        "fireRed",
+        "glass",
+        "lampRed",
+        "steel",
+        "tankWhite",
+        "titanium"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -494,14 +1011,39 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
-      "triangles": 1350,
+      "version": "2.2.0",
+      "triangles": 4486,
       "sizeMeters": [
-        3.08,
-        3.36,
-        9.85
+        3.58,
+        3.37,
+        10.04
       ],
-      "bytes": 75436,
+      "bytes": 246480,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "steelDark",
+        "rubber",
+        "rim",
+        "steel",
+        "tankWhite",
+        "glass",
+        "lampAmber",
+        "paintRed",
+        "paintWhite",
+        "lampWhite",
+        "lampRed"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -515,7 +1057,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 578,
       "sizeMeters": [
         2.98,
@@ -523,6 +1065,27 @@
         9.85
       ],
       "bytes": 39052,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "steelDark",
+        "rubber",
+        "tankWhite",
+        "glass",
+        "lampAmber",
+        "steel",
+        "paintRed"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -536,14 +1099,40 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
-      "triangles": 846,
+      "version": "2.2.0",
+      "triangles": 3214,
       "sizeMeters": [
-        2.13,
-        3.17,
-        5.47
+        2.63,
+        3.18,
+        5.74
       ],
-      "bytes": 59076,
+      "bytes": 180268,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "steelDark",
+        "rubber",
+        "rim",
+        "steel",
+        "vehicleBlue",
+        "glass",
+        "lampAmber",
+        "lampWhite",
+        "lampRed",
+        "tankWhite",
+        "intake",
+        "paintWhite"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -557,7 +1146,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 398,
       "sizeMeters": [
         2.03,
@@ -565,6 +1154,30 @@
         5.47
       ],
       "bytes": 36592,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "steelDark",
+        "rubber",
+        "vehicleBlue",
+        "glass",
+        "lampAmber",
+        "lampWhite",
+        "lampRed",
+        "steel",
+        "tankWhite",
+        "intake"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -578,14 +1191,39 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
-      "triangles": 866,
+      "version": "2.2.0",
+      "triangles": 3234,
       "sizeMeters": [
-        2.13,
-        2.54,
-        4.87
+        2.63,
+        2.55,
+        5.14
       ],
-      "bytes": 64320,
+      "bytes": 185516,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "steelDark",
+        "rubber",
+        "rim",
+        "steel",
+        "vehicleYellow",
+        "glass",
+        "lampAmber",
+        "lampWhite",
+        "lampRed",
+        "paintWhite",
+        "plastic"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -599,7 +1237,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 482,
       "sizeMeters": [
         2.03,
@@ -607,6 +1245,29 @@
         4.87
       ],
       "bytes": 44528,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "steelDark",
+        "rubber",
+        "vehicleYellow",
+        "glass",
+        "lampAmber",
+        "lampWhite",
+        "lampRed",
+        "paintWhite",
+        "plastic"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -620,7 +1281,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "身高 1.75 m，反光背心",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 428,
       "sizeMeters": [
         0.73,
@@ -628,6 +1289,26 @@
         0.38
       ],
       "bytes": 33584,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "cloth",
+        "rubber",
+        "hiVis",
+        "paintWhite",
+        "skin",
+        "tankWhite"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -641,7 +1322,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 792,
       "sizeMeters": [
         6,
@@ -649,6 +1330,26 @@
         6
       ],
       "bytes": 175572,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel",
+        "steelDark",
+        "plastic"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -662,7 +1363,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 404,
       "sizeMeters": [
         6,
@@ -670,6 +1371,26 @@
         6
       ],
       "bytes": 147000,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel",
+        "steelDark",
+        "plastic"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -683,7 +1404,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 480,
       "sizeMeters": [
         6,
@@ -691,6 +1412,25 @@
         6
       ],
       "bytes": 139600,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel",
+        "glass"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -704,7 +1444,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 432,
       "sizeMeters": [
         6,
@@ -712,6 +1452,25 @@
         6
       ],
       "bytes": 137580,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel",
+        "glass"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -725,7 +1484,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 380,
       "sizeMeters": [
         6,
@@ -733,6 +1492,24 @@
         6
       ],
       "bytes": 136744,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -746,7 +1523,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 332,
       "sizeMeters": [
         6,
@@ -754,6 +1531,24 @@
         6
       ],
       "bytes": 134720,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -767,7 +1562,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 880,
       "sizeMeters": [
         6,
@@ -775,6 +1570,25 @@
         6
       ],
       "bytes": 158292,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel",
+        "intake"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -788,7 +1602,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 496,
       "sizeMeters": [
         6,
@@ -796,6 +1610,25 @@
         6
       ],
       "bytes": 142156,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel",
+        "intake"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -809,7 +1642,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 340,
       "sizeMeters": [
         12.16,
@@ -817,6 +1650,25 @@
         6
       ],
       "bytes": 136408,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusWarn",
+        "steel",
+        "steelDark"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -830,7 +1682,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用设备构型，非厂商型号",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 292,
       "sizeMeters": [
         12.16,
@@ -838,6 +1690,25 @@
         6
       ],
       "bytes": 134388,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusWarn",
+        "steel",
+        "steelDark"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -851,7 +1722,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用构型，非厂商型号；LOD0 由 Sculta 建模（models-src/bs5g.sculta）",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 3304,
       "sizeMeters": [
         4.2,
@@ -859,6 +1730,27 @@
         4.2
       ],
       "bytes": 495476,
+      "source": "项目原创：Sculta 脚本建模（models-src/）+ 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "membrane",
+        "skyGlass",
+        "tankWhite",
+        "steel",
+        "concrete",
+        "steelDark",
+        "statusOk"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -872,7 +1764,7 @@
       "class": "Secondary",
       "trust": "概念模型",
       "basis": "通用构型，非厂商型号；LOD0 由 Sculta 建模（models-src/bs5g.sculta）",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 388,
       "sizeMeters": [
         6,
@@ -880,6 +1772,27 @@
         6
       ],
       "bytes": 142708,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "steel",
+        "steelDark",
+        "paintWhite",
+        "lampRed"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -893,7 +1806,7 @@
       "class": "Environment",
       "trust": "概念模型",
       "basis": "通用助航气象设施",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 252,
       "sizeMeters": [
         6,
@@ -901,6 +1814,25 @@
         6
       ],
       "bytes": 128828,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "concrete",
+        "tankWhite",
+        "statusOk",
+        "paintWhite",
+        "fireRed"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -914,7 +1846,7 @@
       "class": "Environment",
       "trust": "参考重建",
       "basis": "OSM 滑行道 / 影像跑道端点；标志按通用民航道面样式",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 2044,
       "sizeMeters": [
         807.13,
@@ -922,6 +1854,28 @@
         2598.59
       ],
       "bytes": 338820,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "几何为项目原创；所含 OpenStreetMap 衍生位置数据按 ODbL 署名；Esri 影像描摹要素的使用授权待确认",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "shoulder",
+        "asphalt",
+        "paintWhite",
+        "rubber",
+        "concrete",
+        "paintYellow",
+        "paintRed",
+        "vehicleYellow"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 2
@@ -935,7 +1889,7 @@
       "class": "Environment",
       "trust": "参考重建",
       "basis": "影像目视数字化（WGS84），高度示意",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 4210,
       "sizeMeters": [
         513.21,
@@ -943,6 +1897,29 @@
         475.07
       ],
       "bytes": 314660,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "几何为项目原创；所含 OpenStreetMap 衍生位置数据按 ODbL 署名；Esri 影像描摹要素的使用授权待确认",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "facade",
+        "roofFlat",
+        "stucco",
+        "steel",
+        "steelDark",
+        "stone",
+        "roofBlue",
+        "roofEdge",
+        "roofTile"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -956,7 +1933,7 @@
       "class": "Environment",
       "trust": "参考重建",
       "basis": "影像目视数字化（WGS84），高度示意",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 826,
       "sizeMeters": [
         513.21,
@@ -964,6 +1941,26 @@
         475.07
       ],
       "bytes": 116732,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "几何为项目原创；所含 OpenStreetMap 衍生位置数据按 ODbL 署名；Esri 影像描摹要素的使用授权待确认",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "facade",
+        "roofFlat",
+        "stucco",
+        "roofBlue",
+        "roofEdge",
+        "roofTile"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -977,7 +1974,7 @@
       "class": "Environment",
       "trust": "参考重建",
       "basis": "影像目视数字化（WGS84），高度示意",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 17140,
       "sizeMeters": [
         1019.82,
@@ -985,6 +1982,23 @@
         2877.98
       ],
       "bytes": 93716,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "fence",
+        "road",
+        "steel"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -998,7 +2012,7 @@
       "class": "Environment",
       "trust": "参考重建",
       "basis": "影像目视数字化（WGS84），高度示意",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 5728,
       "sizeMeters": [
         1019.82,
@@ -1006,6 +2020,23 @@
         2877.98
       ],
       "bytes": 55668,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "fence",
+        "road",
+        "steel"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -1019,7 +2050,7 @@
       "class": "Environment",
       "trust": "概念模型",
       "basis": "布局示意，非导航台站实测坐标",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 1360,
       "sizeMeters": [
         730.87,
@@ -1027,6 +2058,27 @@
         2855.25
       ],
       "bytes": 217456,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "项目原创，随仓库授权（仓库未声明开源许可证）",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "paintWhite",
+        "fireRed",
+        "concrete",
+        "tankWhite",
+        "steel",
+        "steelDark",
+        "lampWhite"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": true,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 1
@@ -1040,7 +2092,7 @@
       "class": "Environment",
       "trust": "开放数据",
       "basis": "© OpenStreetMap contributors",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 9306,
       "sizeMeters": [
         15763.31,
@@ -1048,6 +2100,22 @@
         15806.8
       ],
       "bytes": 740040,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "几何为项目原创；所含 OpenStreetMap 衍生位置数据按 ODbL 署名；Esri 影像描摹要素的使用授权待确认",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "road",
+        "water"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -1061,7 +2129,7 @@
       "class": "Environment",
       "trust": "开放数据",
       "basis": "© OpenStreetMap contributors，层高示意",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 234,
       "sizeMeters": [
         4480,
@@ -1069,6 +2137,23 @@
         994
       ],
       "bytes": 43268,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "几何为项目原创；所含 OpenStreetMap 衍生位置数据按 ODbL 署名；Esri 影像描摹要素的使用授权待确认",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "stucco",
+        "massing",
+        "facade"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0
@@ -1082,7 +2167,7 @@
       "class": "Environment",
       "trust": "概念模型",
       "basis": "卫星影像分类推断点位",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "triangles": 218400,
       "sizeMeters": [
         0,
@@ -1090,6 +2175,23 @@
         0
       ],
       "bytes": 178088,
+      "source": "项目原创：src/cockpit/assets3d 代码建模",
+      "license": "几何为项目原创；所含 OpenStreetMap 衍生位置数据按 ODbL 署名；Esri 影像描摹要素的使用授权待确认",
+      "axis": {
+        "up": "+Y",
+        "forward": "+Z",
+        "unit": "meter"
+      },
+      "materials": [
+        "bark",
+        "leaf",
+        "leafLight"
+      ],
+      "pbr": {
+        "metallicRoughness": true,
+        "normalMaps": false,
+        "ambientOcclusion": "顶点色烘焙"
+      },
       "validator": {
         "errors": 0,
         "warnings": 0

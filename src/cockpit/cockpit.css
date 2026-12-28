@@ -4,21 +4,21 @@
    琥珀与警示红仅用于真实风险。全部样式限定在 .ck 作用域内。
    ================================================================== */
 .ck {
-  --ink: #060a12;
-  --rail: #0a101b;
+  --ink: #0b121b;
+  --rail: #0e1722;
   --float: rgba(9, 15, 26, 0.9);
   --raise: rgba(196, 214, 236, 0.045);
   --hover: rgba(196, 214, 236, 0.085);
-  --line: rgba(196, 210, 228, 0.1);
-  --line-2: rgba(196, 210, 228, 0.2);
-  --text: #eef2f6;
-  --text-2: #a3b0c0;
-  --text-3: #66758a;
+  --line: rgba(121, 154, 180, 0.17);
+  --line-2: #35495a;
+  --text: #e7edf2;
+  --text-2: #9aaab8;
+  --text-3: #728495;
   --ti: #c3ccd6;
-  --ice: #7fd4e8;
-  --ok: #5fc49a;
-  --warn: #f0a23b;
-  --bad: #f0525c;
+  --ice: #79c5d5;
+  --ok: #72b49a;
+  --warn: #d8a45c;
+  --bad: #dc6872;
   --num: "Barlow Semi Condensed", "DIN Alternate", "Roboto Condensed", "PingFang SC", sans-serif;
     --head: 58px;
     position: fixed;
@@ -141,8 +141,8 @@
 .ck-row .val { font-family: var(--num); font-size: 14px; white-space: nowrap; }
 .ck-row .val small { margin-left: 2px; }
 .ck .ck-devices { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; margin-top: 10px; background: var(--line); border: 1px solid var(--line); }
-.ck .ck-devices button { padding: 8px 8px; background: #0b1016; text-align: left; }
-.ck .ck-devices button:hover { background: #151d27; }
+.ck .ck-devices button { padding: 8px 8px; background: #111c27; text-align: left; }
+.ck .ck-devices button:hover { background: #192633; }
 .ck-devices span { display: flex; align-items: center; gap: 6px; font-family: var(--num); font-size: 11.5px; color: var(--text-2); }
 .ck-devices i { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
 .ck-devices i.warn { background: var(--warn); }
@@ -448,3 +448,72 @@
 .ck .ck-admin-link { justify-content: space-between; }
 .ck .ck-admin-link small { margin-left: auto; }
 .ck .ck-card-link { display: flex; width: auto; margin: 0 12px 10px; }
+
+/* ==================================================================
+   V2 信息设计层：以 1920×1080 为基准（HUD 整体等比缩放）
+   字阶 12 / 13 / 14 / 18 / 30 / 80；行栅格 4px
+   ================================================================== */
+.ck small { font-size: 12px; }
+.ck-section { padding: 14px 18px; }
+.ck-head { margin-bottom: 9px; }
+.ck-head h2 { font-size: 14px; letter-spacing: .1em; }
+.ck-head > span { font-size: 10.5px; letter-spacing: .16em; }
+.ck-head > div { font-size: 12px; }
+.ck-index > b { font-size: 80px; }
+.ck-index strong { font-size: 19px; }
+.ck-risks b { font-size: 30px; }
+.ck-risks span { font-size: 12px; }
+.ck .ck-kpis { font-size: 12.5px; margin-top: 10px; padding: 6px 10px; border-left: 2px solid var(--line-2); }
+.ck-kpis b { font-size: 19px; }
+.ck-axis { font-size: 10.5px; }
+.ck-legend i { width: 8px; height: 8px; margin: 0 1px 0 7px; }
+
+.ck .ck-types button { grid-template-columns: 16px 58px 1fr 34px; gap: 9px; height: 27px; font-size: 13px; }
+.ck-types div { display: grid; gap: 3px; height: 8px; background: none; }
+.ck-types div i { position: static; background: none; box-shadow: inset 0 0 0 1px #4a5d6e; }
+.ck-types div i.h { background: var(--bad); box-shadow: none; }
+.ck-types div i.m { background: var(--warn); box-shadow: none; }
+.ck-types div i.l { background: #8296a8; box-shadow: none; }
+.ck-types b { font-size: 16px; }
+.ck-types b em { font-size: 12px; }
+
+.ck-section.ck-grow { display: flex; flex-direction: column; }
+.ck .ck-row { height: 36px; flex-shrink: 0; }
+.ck-row .name { font-size: 13px; }
+.ck-row .val { font-size: 15px; }
+.ck .ck-devices { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+.ck .ck-devices button { padding: 7px 8px; min-width: 0; }
+.ck-devices span { font-size: 12px; color: var(--text); white-space: nowrap; }
+.ck-devices span em { display: none; }
+.ck-devices i { width: 6px; height: 6px; }
+.ck-devices small { font-size: 11.5px; white-space: nowrap; }
+
+.ck-tabs { padding: 0 18px; }
+.ck .ck-tabs button { font-size: 14px; letter-spacing: .05em; }
+.ck .ck-item { grid-template-columns: 30px minmax(0, 1fr) auto; height: 50px; padding: 0 18px; gap: 11px; }
+.ck-item b { font-size: 13.5px; }
+.ck-item small em { color: var(--c); font-weight: 600; margin-right: 6px; }
+.ck-item .meta b { font-size: 14px; }
+.ck-emblem { position: relative; display: grid; place-items: center; width: 30px; height: 30px; }
+.ck-emblem::before { content: ""; position: absolute; inset: 5px; border: 1px solid currentColor; opacity: .55; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ck-emblem.diamond::before { transform: rotate(45deg); }
+.ck-emblem.square::before { inset: 2px; border-radius: 4px; opacity: .4; }
+.ck-emblem svg { position: relative; color: var(--text); }
+.ck-detail { padding: 14px 18px 16px; max-height: 64%; }
+.ck-detail p { font-size: 12.5px; }
+.ck-detail dt { font-size: 11.5px; }
+.ck-detail dd { font-size: 13px; }
+.ck .ck-locator { display: block; width: 100%; height: auto; margin-top: 8px; }
+.ck-locator rect { fill: #35495a; }
+.ck-locator line { stroke: var(--text-3); }
+.ck-locator line.lead { stroke: var(--c); }
+.ck-locator path { fill: var(--c); }
+.ck-locator text { fill: var(--text-2); font-family: var(--num); font-size: 12px; }
+
+/* 矮舞台（小屏触到缩放下限时）：压缩纵向间距，保证左栏内容完整 */
+.ck.is-short .ck-section { padding-top: 9px; padding-bottom: 9px; }
+.ck.is-short .ck-head { margin-bottom: 5px; }
+.ck.is-short .ck-index > b { font-size: 64px; }
+.ck.is-short .ck-row { height: 31px; }
+.ck.is-short .ck-devices button { padding-top: 4px; padding-bottom: 4px; }
+.ck.is-short .ck-types button { height: 24px; }

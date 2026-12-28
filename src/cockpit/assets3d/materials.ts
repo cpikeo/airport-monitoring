@@ -30,7 +30,7 @@ export const MATERIALS = {
   road: m(c(0.11, 0.115, 0.125), 0, 0.92),
   water: m(c(0.015, 0.04, 0.055), 0.2, 0.1),
   /* 建筑 */
-  roofMetal: m(c(0.3, 0.37, 0.43), 0.35, 0.42, { map: "seam", normal: "seamN", tile: 8 }),
+  roofMetal: m(c(0.42, 0.51, 0.56), 0.4, 0.36, { map: "seam", normal: "seamN", tile: 8 }),
   roofEdge: m(c(0.7, 0.74, 0.78), 0.45, 0.34),
   roofFlat: m(c(0.2, 0.21, 0.22), 0, 0.9, { map: "asphalt", tile: 6 }),
   roofBlue: m(c(0.12, 0.3, 0.55), 0.3, 0.5, { map: "seam", tile: 6 }),

@@ -161,7 +161,7 @@ export class BaoshanCesiumEngine {
     scene.backgroundColor = Cesium.Color.fromCssColorString("#05070b");
     scene.globe.baseColor = Cesium.Color.fromCssColorString("#111820");
     scene.globe.depthTestAgainstTerrain = true;
-    scene.globe.maximumScreenSpaceError = software ? 2.2 : 1.33;
+    scene.globe.maximumScreenSpaceError = software ? 1.7 : 1.33;
     scene.globe.tileCacheSize = 300;
     scene.fog.enabled = true;
     scene.fog.density = 0.000065;
@@ -185,7 +185,7 @@ export class BaoshanCesiumEngine {
     shadow.darkness = 0.52;
     shadow.maximumDistance = 4200;
     this.viewer.terrainShadows = Cesium.ShadowMode.RECEIVE_ONLY;
-    this.viewer.resolutionScale = software ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    this.viewer.resolutionScale = software ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     this.grade(this.viewer.imageryLayers.get(0));
     this.addHillshade();
 
@@ -201,7 +201,7 @@ export class BaoshanCesiumEngine {
 
     this.airfield = new Airfield(Cesium, this.viewer, this.world);
     this.atmosphere = new Atmosphere(Cesium, this.viewer);
-    this.setLighting("dusk");
+    this.setLighting("day");
     this.buildAnnotations();
     this.buildZones();
     this.buildSensors();
@@ -233,14 +233,15 @@ export class BaoshanCesiumEngine {
 
   /* ------------------------------ 基础 ------------------------------ */
   private grade(layer: CesiumNS.ImageryLayer) {
-    layer.brightness = this.look?.ground ?? 0.94;
-    layer.contrast = 1.14;
-    layer.saturation = 0.74;
-    layer.gamma = 0.95;
+    layer.brightness = this.look?.ground ?? 1;
+    layer.contrast = 1.07;
+    layer.saturation = 0.92;
+    layer.gamma = 1;
   }
 
   private addHillshade() {
-    this.viewer.imageryLayers.addImageryProvider(createHillshade(this.Cesium, SUN.azimuth, SUN.elevation));
+    /* 山影只做体量提示，不得压过影像本身 */
+    this.viewer.imageryLayers.addImageryProvider(createHillshade(this.Cesium, SUN.azimuth, SUN.elevation)).alpha = 0.42;
   }
 
   private imagery(mode: ImageryMode): CesiumNS.ImageryProvider {
@@ -857,7 +858,7 @@ export class BaoshanCesiumEngine {
     const d = instant ? 0 : 2;
     switch (preset) {
       case "overview":
-        return this.flyTo(this.rw(150, -20, 0), 303, -22, 1360, d);
+        return this.flyTo(this.rw(285, -190, 0), 291, -25, 880, d);
       case "airport":
         return this.flyTo(this.rw(80, 150, 0), 24, -27, 3100, d);
       case "runway":
@@ -1006,6 +1007,7 @@ export class BaoshanCesiumEngine {
     const layer = this.viewer.imageryLayers.addImageryProvider(this.imagery(mode));
     if (mode === "satellite") this.grade(layer);
     if (mode !== "offline") this.addHillshade();
+    this.world.setDrapedVisible(mode !== "satellite");
   }
 
   /** 空气透视与天空；关闭后呈现原始影像 */

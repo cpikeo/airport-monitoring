@@ -21,8 +21,8 @@ import { ZPBS_ARP, formatCoord, interpolateWaypoints } from "./utils/geospatial"
 import "./cockpit.css";
 
 const SPEEDS = [1, 2, 5, 10];
-const RAIL_L = 268;
-const RAIL_R = 340;
+/** 两栏随设计稿宽度在区间内伸缩：超宽屏保持约 15% / 18%，富余优先给地图 */
+const railWidths = (w: number) => [Math.round(Math.min(384, Math.max(308, w * 0.16))), Math.round(Math.min(460, Math.max(364, w * 0.185)))] as const;
 const BAND = { header: 58, section: 156, timeline: 50 };
 const prefersStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** 数字键 1–8 快捷视角 */
@@ -63,7 +63,7 @@ export default function Cockpit() {
   const stage = useStage();
   const narrow = stage.w < 1280;
   const compactHead = stage.w < 1760;
-  const [lighting, setLighting] = useState<LightingMode>("dusk");
+  const [lighting, setLighting] = useState<LightingMode>("day");
   /* 减少动态偏好下默认冻结场景，用户可手动恢复 */
   const [frozen, setFrozen] = useState(prefersStill);
   const [sectionOpen, setSectionOpen] = useState(true);
@@ -382,14 +382,15 @@ export default function Cockpit() {
   const showLeft = !immersive && (narrow ? drawer === "left" : leftOpen);
   const showRight = !immersive && (narrow ? drawer === "right" : rightOpen);
 
-  const colL = showLeft && !narrow ? RAIL_L : 0;
-  const colR = showRight && !narrow ? RAIL_R : 0;
+  const [railL, railR] = railWidths(stage.w);
+  const colL = showLeft && !narrow ? railL : 0;
+  const colR = showRight && !narrow ? railR : 0;
   const bandHeight = immersive ? 0 : BAND.timeline + (sectionOpen ? BAND.section : 0);
   const sectionWidth = Math.round(stage.w - colL - colR);
   const layoutVars = {
     "--s": stage.scale,
-    "--col-l": `${RAIL_L}px`,
-    "--col-r": `${RAIL_R}px`,
+    "--col-l": `${railL}px`,
+    "--col-r": `${railR}px`,
     "--view-l": `${colL * stage.scale}px`,
     "--view-r": `${colR * stage.scale}px`,
     "--band": `${bandHeight}px`,
@@ -397,7 +398,7 @@ export default function Cockpit() {
   } as React.CSSProperties;
 
   return (
-    <div style={layoutVars} className={`ck ${narrow ? "is-narrow" : ""} ${compactHead ? "is-compact" : ""} ${immersive ? "is-immersive" : ""} ${leftOpen ? "" : "no-left"} ${rightOpen ? "" : "no-right"}`}>
+    <div style={layoutVars} className={`ck ${narrow ? "is-narrow" : ""} ${compactHead ? "is-compact" : ""} ${stage.h < 1070 ? "is-short" : ""} ${immersive ? "is-immersive" : ""} ${leftOpen ? "" : "no-left"} ${rightOpen ? "" : "no-right"}`}>
       <div ref={viewportRef} className="ck-viewport" data-testid="cesium-viewport" onPointerDown={() => setAutoTour(false)} />
       <div className="ck-shade" />
 

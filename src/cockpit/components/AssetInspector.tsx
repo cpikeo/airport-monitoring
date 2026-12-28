@@ -30,11 +30,21 @@ const trs = (t: number[], q: Q = [0, 0, 0, 1]): M4 => {
 
 const VS = `attribute vec3 p;attribute vec3 n;attribute float ao;uniform mat4 m;uniform mat4 vp;varying vec3 vn;varying float va;
 void main(){vn=mat3(m)*n;va=ao;gl_Position=vp*m*vec4(p,1.0);}`;
-const FS = `precision mediump float;varying vec3 vn;varying float va;uniform vec4 c;uniform vec3 e;
+/* 近似 PBR 的检视光照：半球环境光 + 主光 / 轮廓光 + 按金属度与粗糙度的高光和天空反射 */
+const FS = `precision mediump float;varying vec3 vn;varying float va;uniform vec4 c;uniform vec3 e;uniform vec3 eye;uniform vec2 mr;
 void main(){vec3 n=normalize(vn);if(!gl_FrontFacing)n=-n;
-float key=max(dot(n,normalize(vec3(.6,.75,.35))),0.);float rim=max(dot(n,normalize(vec3(-.7,.25,-.6))),0.);
-vec3 col=c.rgb*va*(vec3(.3,.34,.42)+.18*n.y+key*vec3(1.05,.95,.82))+rim*vec3(.06,.12,.17)+e*.8;
-gl_FragColor=vec4(pow(col,vec3(1./2.2)),c.a);}`;
+vec3 v=normalize(eye);vec3 l=normalize(vec3(.55,.75,.4));
+float key=max(dot(n,l),0.);float rim=max(dot(n,normalize(vec3(-.7,.25,-.6))),0.);
+vec3 f0=mix(vec3(.04),c.rgb,mr.x);
+float gloss=1.-mr.y;float power=8.+220.*gloss*gloss;
+float spec=pow(max(dot(n,normalize(l+v)),0.),power)*(.15+1.6*gloss*gloss)*step(0.,key);
+vec3 r=reflect(-v,n);vec3 sky=mix(vec3(.05,.06,.08),vec3(.55,.68,.82),smoothstep(-.25,.7,r.y));
+float fres=pow(1.-max(dot(n,v),0.),5.);
+vec3 amb=mix(vec3(.14,.13,.12),vec3(.36,.43,.53),n.y*.5+.5);
+vec3 col=c.rgb*(1.-mr.x*.65)*va*(amb+key*vec3(1.08,.98,.86))
+ +f0*spec*vec3(1.,.95,.88)*4.+sky*(f0+(1.-f0)*fres*.6)*gloss*va+rim*vec3(.06,.12,.17)+e*.8;
+col=col/(1.+col*.18);
+gl_FragColor=vec4(pow(col,vec3(1./2.2)),max(c.a,c.a+spec));}`;
 
 export function AssetView({ assetId, spin = true }: { assetId: string; spin?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -112,11 +122,12 @@ export function AssetView({ assetId, spin = true }: { assetId: string; spin?: bo
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       const fov = 0.5, aspect = w / h || 1;
-      const dist = (radius / Math.sin(fov / 2)) * (aspect < 1 ? 1 / aspect : 1) * 0.92;
+      const dist = (radius / Math.sin(fov / 2)) * (aspect < 1 ? 1 / aspect : 1) * 0.74;
       const f = 1 / Math.tan(fov / 2), near = dist / 50, far = dist * 4;
       const proj: M4 = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
       const view = mul(trs([0, 0, -dist]), mul(trs([0, 0, 0], quat([1, 0, 0], pitch)), mul(trs([0, 0, 0], quat([0, 1, 0], yaw)), trs(center.map((v) => -v)))));
       gl.uniformMatrix4fv(loc("vp"), false, mul(proj, view));
+      gl.uniform3f(loc("eye"), -Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       const t = ts / 1000;
       const ordered = [...draws].sort((a, b) => Number(MATERIALS[a.mat].color[3] < 1) - Number(MATERIALS[b.mat].color[3] < 1));
       for (const d of ordered) {
@@ -130,6 +141,7 @@ export function AssetView({ assetId, spin = true }: { assetId: string; spin?: bo
         const m = MATERIALS[d.mat];
         const rgb = TEXTURED[d.mat] ?? m.color;
         gl.uniform4f(loc("c"), rgb[0], rgb[1], rgb[2], m.color[3]);
+        gl.uniform2f(loc("mr"), m.metal, m.rough);
         const em = m.emissive && !m.emissiveMap ? m.emissive : [0, 0, 0];
         gl.uniform3f(loc("e"), em[0], em[1], em[2]);
         gl.bindBuffer(gl.ARRAY_BUFFER, d.buf);

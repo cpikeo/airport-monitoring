@@ -20,7 +20,7 @@ export interface AssetDef {
   lod1?: boolean;
 }
 
-export const ASSET_VERSION = "2.1.0";
+export const ASSET_VERSION = "2.2.0";
 
 const def = (id: string, name: string, cls: AssetClass, trust: ModelTrust, basis: string, build: AssetDef["build"], lod1 = false): AssetDef =>
   ({ id, name, cls, trust, basis, build, lod1 });

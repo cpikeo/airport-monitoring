@@ -14,41 +14,39 @@ export function Section({ title, en, extra, children, className = "" }: { title:
 }
 
 export function TrendBars({ data, now }: { data: { h: string; high: number; mid: number; low: number }[]; now: number }) {
-  const max = Math.max(4, ...data.map((d) => d.high + d.mid + d.low));
-  const W = 300;
-  const H = 98;
-  const step = W / 24;
+  const peak = Math.max(...data.map((d) => d.high + d.mid + d.low));
+  /* 纵轴取偶数上限，保证中间刻度为整数 */
+  const max = Math.max(2, Math.ceil(peak / 2) * 2);
+  const W = 276, H = 96, L = 18, T = 8;
+  const step = (W - L) / 24;
+  const y = (n: number) => T + H - (n / max) * H;
+  const total = data.reduce((s, d) => s + d.high + d.mid + d.low, 0);
   return (
-    <svg viewBox={`0 0 ${W} ${H + 14}`} className="ck-chart" role="img" aria-label="24 小时告警趋势">
-      {[0.5, 1].map((g) => (
-        <line key={g} x1="0" x2={W} y1={H - H * g + 0.5} y2={H - H * g + 0.5} stroke="rgba(196,210,228,.09)" />
+    <svg viewBox={`0 0 ${W} ${H + T + 17}`} className="ck-chart" role="img" aria-label={`24 小时告警趋势，共 ${total} 条，单小时峰值 ${peak} 条`}>
+      {[0, max / 2, max].map((g) => (
+        <g key={g}>
+          <line x1={L} x2={W} y1={y(g) + 0.5} y2={y(g) + 0.5} stroke="#293a48" strokeDasharray={g ? "2 3" : undefined} />
+          <text x={L - 6} y={y(g) + 3.5} textAnchor="end" className="ck-axis">{g}</text>
+        </g>
       ))}
-      <line x1="0" x2={W} y1={H + 0.5} y2={H + 0.5} stroke="rgba(196,210,228,.22)" />
       {data.map((d, i) => {
-        let y = H;
+        let base = 0;
         return (
           <g key={d.h} opacity={i > now ? 0.2 : 1}>
-            <rect x={i * step} y="0" width={step} height={H} fill={i === now ? "rgba(196,210,228,.09)" : "transparent"} />
-            {(
-              [
-                [d.low, "#7f93aa"],
-                [d.mid, "#f0a23b"],
-                [d.high, "#f0525c"],
-              ] as const
-            ).map(([n, c]) => {
-              const h = (n / max) * H;
-              y -= h;
-              return n ? <rect key={c} x={i * step + 3} y={y} width={step - 6} height={Math.max(h - 1, 1)} fill={c} /> : null;
+            <rect x={L + i * step} y={T} width={step} height={H} fill={i === now ? "rgba(121,197,213,.12)" : "transparent"} />
+            {([[d.low, "#8296a8"], [d.mid, "#d8a45c"], [d.high, "#dc6872"]] as const).map(([n, c]) => {
+              if (!n) return null;
+              base += n;
+              return <rect key={c} x={L + i * step + 2} y={y(base)} width={step - 4} height={Math.max((n / max) * H - 1, 1)} fill={c} />;
             })}
             <title>{`${d.h}:00 · 高 ${d.high} 中 ${d.mid} 低 ${d.low}`}</title>
           </g>
         );
       })}
-      {[0, 6, 12, 18, 23].map((i) => (
-        <text key={i} x={i * step + step / 2} y={H + 12} textAnchor="middle" className="ck-axis">
-          {String(i).padStart(2, "0")}
-        </text>
+      {[0, 4, 8, 12, 16, 20].map((i) => (
+        <text key={i} x={L + i * step + step / 2} y={T + H + 13} textAnchor="middle" className="ck-axis">{String(i).padStart(2, "0")}</text>
       ))}
+      <text x={W} y={T + H + 13} textAnchor="end" className="ck-axis">时</text>
     </svg>
   );
 }

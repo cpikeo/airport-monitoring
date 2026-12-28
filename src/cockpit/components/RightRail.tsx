@@ -6,7 +6,9 @@ import { CATEGORY_LABELS, INITIAL_TARGETS } from "../data/baoshanAirport";
 import { RISK_COLOR, RISK_TEXT, STEPS, disposalActions, nearestTarget, nearbyAlerts, schematicToGeo, sortByUrgency, stepIndex } from "../model";
 import type { AirportTarget, TargetCategory } from "../types";
 import { formatCoord, interpolateWaypoints } from "../utils/geospatial";
-import { chainage, lateral } from "../datum";
+import { chainage, lateral, HALF_RUNWAY } from "../datum";
+import { ALERT_GLYPH, type Glyph } from "../engine/sprites";
+import { Emblem } from "./Glyph";
 import { alertDatum } from "./AirspaceSection";
 
 export type RightTab = "alerts" | "targets" | "records";
@@ -18,6 +20,26 @@ const FILTERS: [AlertFilter, string][] = [
   ["air", "空中"],
   ["ground", "地面"],
 ];
+
+const CATEGORY_GLYPH: Record<TargetCategory, Glyph> = { bird: "bird", uav: "drone", aircraft: "aircraft", vehicle: "vehicle", personnel: "person", other: "other" };
+
+/** 跑道位置指示：沿跑道里程与东西侧距，俯视示意（上为西） */
+function RunwayLocator({ along, west }: { along: number; west: number }) {
+  const x = 26 + Math.min(1.12, Math.max(-0.12, (along + HALF_RUNWAY) / (2 * HALF_RUNWAY))) * 248;
+  const y = 19 - Math.max(-600, Math.min(600, west)) / 40;
+  return (
+    <svg className="ck-locator" viewBox="0 0 300 38" role="img" aria-label={`跑道位置 ${chainage(along)}，侧距 ${lateral(west)}`}>
+      <rect x="26" y="16.5" width="248" height="5" />
+      {[0.25, 0.5, 0.75].map((k) => (
+        <line key={k} x1={26 + k * 248} x2={26 + k * 248} y1="14" y2="24" />
+      ))}
+      <text x="0" y="22.5">01</text>
+      <text x="300" y="22.5" textAnchor="end">19</text>
+      <line className="lead" x1={x} x2={x} y1="19" y2={y} />
+      <path d={`M${x} ${y - 5}l5 5-5 5-5-5z`} />
+    </svg>
+  );
+}
 
 const targetRisk = (t: AirportTarget) => (t.risk === "high" ? "var(--bad)" : t.risk === "medium" ? "var(--warn)" : "#a3b0c0");
 
@@ -131,10 +153,13 @@ function AlertsTab({
             style={{ ["--c" as string]: a.closed ? "#66758a" : RISK_COLOR[a.risk] }}
             onClick={() => onSelect(a)}
           >
-            <span className="ck-badge">{RISK_TEXT[a.risk]}</span>
+            <Emblem name={ALERT_GLYPH[a.type] ?? "other"} color="var(--c)" shape="diamond" />
             <span>
               <b>{a.title}</b>
-              <small>{a.area}</small>
+              <small>
+                <em>{RISK_TEXT[a.risk]}</em>
+                {chainage(alertDatum(a).along)} · {a.area}
+              </small>
             </span>
             <span className="meta">
               <b>{a.time.slice(11, 16)}</b>
@@ -163,6 +188,7 @@ function AlertDetail({ a, trajMinute, onTarget }: { a: AlertItem; trajMinute: nu
       </div>
       <h3>{a.title}</h3>
       <p>{a.desc}</p>
+      <RunwayLocator along={at.along} west={at.west} />
       <dl>
         <div>
           <dt>目标</dt>
@@ -281,7 +307,7 @@ function TargetsTab({
       <div className="ck-scroll ck-list">
         {list.map((x) => (
           <button type="button" key={x.id} className={`ck-item ${x.id === t.id ? "is-on" : ""}`} style={{ ["--c" as string]: targetRisk(x) }} onClick={() => onSelect(x.id)}>
-            <span className="ck-badge">{CATEGORY_LABELS[x.category].slice(0, 1)}</span>
+            <Emblem name={CATEGORY_GLYPH[x.category]} color="var(--c)" shape="square" />
             <span>
               <b>{x.callsign}</b>
               <small>{x.name}</small>

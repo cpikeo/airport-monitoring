@@ -324,6 +324,15 @@ export function tower(lod: 0 | 1 = 0) {
   /* 附属业务用房 */
   n.box("facade", add(c, [1, 3.2, -22]), [8, 6.4, 26], { yaw: -0.206 });
   n.box("roofFlat", add(c, [1, 6.55, -22]), [8.6, 0.3, 26.6], { yaw: -0.206 });
+  if (!lod) {
+    /* 附楼两层窗带、窗间柱与屋顶机组 */
+    const yaw = -0.206, cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const at = (x: number, y: number, z: number) => add(c, [1 + x * cs + z * sn, y, -22 - x * sn + z * cs]);
+    for (const y of [2, 4.7]) for (const s of [-1, 1]) n.box("glass", at(s * 4.03, y, 0), [0.08, 1.25, 24.4], { yaw });
+    for (let z = -12; z <= 12; z += 3) for (const s of [-1, 1]) n.box("stone", at(s * 4.1, 3.2, z), [0.12, 6.4, 0.32], { yaw });
+    for (const z of [-8, -2, 5]) n.box("steel", at(0, 7.2, z), [2.2, 1, 2.8], { yaw });
+    for (const s of [-1, 1]) n.box("stucco", at(s * 4.1, 6.95, 0), [0.3, 0.55, 26.4], { yaw });
+  }
   return n;
 }
 
