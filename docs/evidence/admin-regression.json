@@ -1,0 +1,254 @@
+[
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "e09b42df15"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/runway",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "83e71a293e"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/patrol",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "b85fbfd0da"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/alerts",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "1a52fbdfc3"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/personnel",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "cb3f315734"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/badges",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "ce1ecdbbce"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/vehicles",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "421c577fe7"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/terminals",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "f995efd4e9"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/auth-plans",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "9eb3cd86df"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/users",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "b6df8d3402"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/departments",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "744984adec"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/roles",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "f51f16f858"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/permissions",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "e5e6a5b9a6"
+ },
+ {
+  "w": 1920,
+  "h": 1080,
+  "route": "/logs",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "bd6a5b2246"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "6f7afdadbb"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/runway",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "f573eb1984"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/patrol",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "e58c346110"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/alerts",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "68199d2802"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/personnel",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "6fa3918b22"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/badges",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "b2a7986fd1"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/vehicles",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "d2c6b88564"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/terminals",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "a0f1b63bfd"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/auth-plans",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "3003fdc51c"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/users",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "1b4d00cda3"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/departments",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "c6b80c5a6a"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/roles",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "0ce31fb317"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/permissions",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "0937dfda45"
+ },
+ {
+  "w": 1366,
+  "h": 768,
+  "route": "/logs",
+  "pixel": "PASS",
+  "dom": "PASS",
+  "errors": 0,
+  "sha": "7c20ac8c08"
+ }
+]
