@@ -1,0 +1,12 @@
+# 跑道等待位置指示牌 A（通用构型，示意；非测绘、非厂商型号）单位 m
+_concrete = (0.55,0.56,0.58)
+pads = union([box(0.55,0.55,0.12, at=(x,0,0.06)) for x in [-1.05,1.05]]) | mat("pad_concrete", color=_concrete, metallic=0.0, roughness=0.9)
+flange = union([cyl(0.12,0.04,segs=24,at=(x,0,0.14)) for x in [-1.05,1.05]]) | mat("galvanized", color=(0.68,0.71,0.74), metallic=0.8, roughness=0.4)
+coupling = union([cyl(0.045,0.07,segs=16,at=(x,0,0.19)) for x in [-1.05,1.05]]) | mat("frangible", color=(0.95,0.68,0.12), metallic=0.4, roughness=0.5)
+legs = union([cyl(0.055,0.46,segs=20,at=(x,0,0.45)) for x in [-1.05,1.05]]) | mat("galvanized", color=(0.68,0.71,0.74), metallic=0.8, roughness=0.4)
+housing = box(2.6,0.26,0.92, at=(0,0,1.13)) | bevel(vertical,0.04,segs=3) | mat("housing", color=(0.13,0.14,0.16), metallic=0.5, roughness=0.45)
+face_f = box(2.46,0.012,0.78, at=(0,-0.137,1.13)) | mat("sign_red", color=(0.72,0.07,0.08), metallic=0.0, roughness=0.35, emissive=(0.25,0.02,0.02))
+face_b = box(2.46,0.012,0.78, at=(0,0.137,1.13)) | mat("sign_black", color=(0.05,0.05,0.06), metallic=0.0, roughness=0.5)
+hood = box(2.66,0.36,0.035, at=(0,0,1.61)) | mat("galvanized", color=(0.68,0.71,0.74), metallic=0.8, roughness=0.4)
+bolts = union([cyl(0.022,0.02,segs=10,axis=y,at=(x,-0.15,z)) for x in [-1.19,-0.4,0.4,1.19] for z in [0.76,1.50]]) | mat("galvanized", color=(0.68,0.71,0.74), metallic=0.8, roughness=0.4)
+letter = text3d("A 01-19", height=0.36, depth=0.02) | rot(90,0,0) | align(x,center,0) | align(z,center,1.13) | align(y,center,-0.152) | mat("sign_white", color=(0.96,0.96,0.94), metallic=0.0, roughness=0.3, emissive=(0.3,0.3,0.3))
