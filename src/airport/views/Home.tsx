@@ -9,9 +9,9 @@ import { ALERT_CLASSES, access, alertClass, dealState, type Device } from "@/dom
 import { navigateWithTab } from "../lib/router";
 import { cn } from "../utils/cn";
 
-/** 航空蓝为主轴的顶级仪表配色（宝蓝、天青、松石绿、琥珀、珊瑚红） */
-const HOME_PALETTE = ["#1d5bd6", "#0ea5e9", "#14b8a6", "#f59e0b", "#e0483e", "#64748b"];
-const PANEL_CLS = "rounded-xl border-[#e4ebf5] bg-white shadow-[0_8px_24px_-16px_rgba(15,42,85,0.16)]";
+/** 色彩契约（WCD）：继承侧栏深海军蓝 navy 与品牌宝蓝 brand 世界层；分类图用航空蓝明度阶梯，避免彩虹彩屑 */
+const HOME_PALETTE = ["#13386b", "#1f5bb5", "#3f7dc9", "#6a9bd8", "#9dc0e8", "#2a4d7b"];
+const PANEL_CLS = "rounded-xl border-[#e3e9f2] bg-white shadow-[0_8px_24px_-16px_rgba(11,31,58,0.12)]";
 
 function Trend({ points }: { points: { date: string; n: number }[] }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -70,9 +70,9 @@ function Trend({ points }: { points: { date: string; n: number }[] }) {
       >
         <defs>
           <linearGradient id="home-trend-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2b6ef2" stopOpacity="0.24" />
-            <stop offset="75%" stopColor="#2b6ef2" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="#2b6ef2" stopOpacity="0" />
+            <stop offset="0%" stopColor="#1f5bb5" stopOpacity="0.2" />
+            <stop offset="75%" stopColor="#1f5bb5" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="#1f5bb5" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[0, 0.25, 0.5, 0.75, 1].map((k) => (
@@ -84,15 +84,15 @@ function Trend({ points }: { points: { date: string; n: number }[] }) {
         {points.length > 0 && (
           <>
             <path d={`M${points.map((p, i) => `${x(i)},${y(p.n)}`).join(" L")} L${x(points.length - 1)},${baseY} L${x(0)},${baseY} Z`} fill="url(#home-trend-fill)" />
-            <polyline points={points.map((p, i) => `${x(i)},${y(p.n)}`).join(" ")} fill="none" stroke="#1d5bd6" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-            {last && <circle cx={x(points.length - 1)} cy={y(last.n)} r="3.5" fill="#1d5bd6" stroke="#ffffff" strokeWidth="1.8" />}
+            <polyline points={points.map((p, i) => `${x(i)},${y(p.n)}`).join(" ")} fill="none" stroke="#1f5bb5" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+            {last && <circle cx={x(points.length - 1)} cy={y(last.n)} r="3.5" fill="#1f5bb5" stroke="#ffffff" strokeWidth="1.8" />}
           </>
         )}
         {points.map((p, i) => (i % 5 === 0 || i === points.length - 1 ? <text key={p.date} x={x(i)} y={dim.h - 7} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize="11" fill="#64748b" className="num">{p.date.slice(5)}</text> : null))}
         {hover !== null && points[hover] && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={padT} y2={baseY} stroke="#3b6cb7" strokeDasharray="3 3" />
-            <circle cx={x(hover)} cy={y(points[hover].n)} r="4.5" fill="#1d5bd6" stroke="#fff" strokeWidth="2" />
+            <circle cx={x(hover)} cy={y(points[hover].n)} r="4.5" fill="#1f5bb5" stroke="#fff" strokeWidth="2" />
             <g transform={`translate(${Math.min(dim.w - 134, Math.max(padL + 4, x(hover) - 62))}, ${padT + 2})`}>
               <rect width="124" height="44" rx="6" fill="#0f2444" opacity="0.94" />
               <text x="11" y="18" fontSize="11" fill="#c7d6f2" className="num">{points[hover].date}</text>
@@ -157,10 +157,10 @@ export default function Home() {
   ].filter(Boolean) as { key: string; label: string; detail: string; n: number; tone: "danger" | "warn"; go: () => void }[];
 
   const kpis = [
-    { label: "今日告警总数", tab: "all", value: todays.length, sub: `昨日 ${yestCount} 起`, cls: "text-ink-900", icon: TriangleAlert, tint: "bg-[#eaf2ff] text-[#1d5bd6]", glow: "bg-[radial-gradient(circle,rgba(37,99,235,0.12),transparent_70%)]", card: "from-white to-[#f4f8ff] border-[#e2ebf8]" },
-    { label: "待处置", tab: "open", value: count("未处置"), sub: count("未处置") ? `其中严重未闭环 ${highOpen.length} 起` : "当前无处置积压", cls: count("未处置") ? "text-danger" : "text-ink-900", icon: ShieldAlert, tint: count("未处置") ? "bg-[#fdeceb] text-[#dc2626]" : "bg-[#eaf2ff] text-[#1d5bd6]", glow: count("未处置") ? "bg-[radial-gradient(circle,rgba(220,38,38,0.10),transparent_70%)]" : "bg-[radial-gradient(circle,rgba(37,99,235,0.10),transparent_70%)]", card: count("未处置") ? "from-white to-[#fff6f5] border-[#f5dfdc]" : "from-white to-[#f4f8ff] border-[#e2ebf8]" },
-    { label: "已处置", tab: "done", value: count("已处置"), sub: todays.length ? `今日闭环率 ${Math.round((count("已处置") / todays.length) * 100)}%` : "今日暂无告警", cls: "text-[#0f766e]", icon: ShieldCheck, tint: "bg-[#e6f7f4] text-[#0d9488]", glow: "bg-[radial-gradient(circle,rgba(13,148,136,0.11),transparent_70%)]", card: "from-white to-[#f3fbf9] border-[#dff1ed]" },
-    { label: "误报", tab: "false", value: count("误报"), sub: todays.length ? `误报占比 ${Math.round((count("误报") / todays.length) * 100)}%` : "今日暂无告警", cls: "text-ink-900", icon: Ban, tint: "bg-[#eef3fc] text-[#3b6cb7]", glow: "bg-[radial-gradient(circle,rgba(59,108,183,0.10),transparent_70%)]", card: "from-white to-[#f4f8ff] border-[#e2ebf8]" },
+    { label: "今日告警总数", tab: "all", value: todays.length, sub: `昨日 ${yestCount} 起`, cls: "text-[#0b1f3a]", icon: TriangleAlert, tint: "bg-[#edf2f9] text-[#1a3a63]", glow: "bg-[radial-gradient(circle,rgba(31,91,181,0.06),transparent_70%)]", card: "from-white to-[#f5f8fc] border-[#e2e8f2]" },
+    { label: "待处置", tab: "open", value: count("未处置"), sub: count("未处置") ? `其中严重未闭环 ${highOpen.length} 起` : "当前无处置积压", cls: count("未处置") ? "text-[#c02828]" : "text-[#0b1f3a]", icon: ShieldAlert, tint: count("未处置") ? "bg-[#fbeceb] text-[#c02828]" : "bg-[#edf2f9] text-[#1a3a63]", glow: "bg-[radial-gradient(circle,rgba(31,91,181,0.06),transparent_70%)]", card: "from-white to-[#f5f8fc] border-[#e2e8f2]" },
+    { label: "已处置", tab: "done", value: count("已处置"), sub: todays.length ? `今日闭环率 ${Math.round((count("已处置") / todays.length) * 100)}%` : "今日暂无告警", cls: "text-[#0b1f3a]", icon: ShieldCheck, tint: "bg-[#edf2f9] text-[#1a3a63]", glow: "bg-[radial-gradient(circle,rgba(31,91,181,0.06),transparent_70%)]", card: "from-white to-[#f5f8fc] border-[#e2e8f2]" },
+    { label: "误报", tab: "false", value: count("误报"), sub: todays.length ? `误报占比 ${Math.round((count("误报") / todays.length) * 100)}%` : "今日暂无告警", cls: "text-[#0b1f3a]", icon: Ban, tint: "bg-[#edf2f9] text-[#1a3a63]", glow: "bg-[radial-gradient(circle,rgba(31,91,181,0.06),transparent_70%)]", card: "from-white to-[#f5f8fc] border-[#e2e8f2]" },
   ];
 
   const deviceBlock = (title: string, list: Device[], kind: "badge" | "terminal", to: string, allowed: boolean) => {
@@ -205,9 +205,9 @@ export default function Home() {
             onClick={() => navigateWithTab("/alerts", k.tab)}
             title={canAlarms ? `查看${k.label}（定位至「${k.label}」对应列表页签）` : "当前账号无告警查看权限"}
             className={cn(
-              "group relative flex items-center gap-3.5 overflow-hidden rounded-xl border bg-gradient-to-br px-4 py-3 text-left shadow-[0_8px_24px_-16px_rgba(15,42,85,0.16)] transition-all duration-200 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
+              "group relative flex items-center gap-3.5 overflow-hidden rounded-xl border bg-gradient-to-br px-4 py-3 text-left shadow-[0_8px_24px_-16px_rgba(11,31,58,0.12)] transition-all duration-200 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
               k.card,
-              canAlarms ? "cursor-pointer hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-[0_14px_28px_-14px_rgba(29,91,214,0.24)]" : "cursor-default",
+              canAlarms ? "cursor-pointer hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_14px_28px_-14px_rgba(11,31,58,0.18)]" : "cursor-default",
             )}
           >
             <span aria-hidden className={cn("pointer-events-none absolute -bottom-10 -right-6 size-32 rounded-full", k.glow)} />
@@ -228,7 +228,7 @@ export default function Home() {
       <div className="grid min-h-0 flex-1 grid-cols-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1fr)_350px] 2xl:grid-cols-[minmax(0,1fr)_384px]">
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           <Panel
-            title={<span className="flex items-center gap-2"><span className="grid size-6 place-items-center rounded-md bg-[#eaf2ff] text-[#1d5bd6]"><Icon icon={BarChart3} size="sm" /></span>告警态势分析</span>}
+            title={<span className="flex items-center gap-2"><span className="grid size-6 place-items-center rounded-md bg-[#eef3fb] text-[#184a94]"><Icon icon={BarChart3} size="sm" /></span>告警态势分析</span>}
             className={cn("min-h-0 flex-1 [&>header]:min-h-[40px] [&>header]:py-1.5", PANEL_CLS)}
             extra={
               <div className="flex flex-wrap items-center gap-2">
@@ -250,7 +250,7 @@ export default function Home() {
               <div className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_220px]">
                 <div className="flex min-h-0 min-w-0 flex-col px-3.5 pb-1.5 pt-2">
                   <div className="mb-1 flex shrink-0 items-center justify-between text-xs text-ink-500">
-                    <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#1d5bd6]" aria-hidden />{type === "全部" ? "全部类别" : type} · 单位：起 / 日</span>
+                    <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#1f5bb5]" aria-hidden />{type === "全部" ? "全部类别" : type} · 单位：起 / 日</span>
                     <span className="hidden sm:inline">悬停或用方向键查看当日明细</span>
                   </div>
                   <Trend points={trend} />
@@ -261,7 +261,7 @@ export default function Home() {
                     <span className="num text-ink-500">{todays.length} 起</span>
                   </div>
                   <div className="flex min-h-0 flex-1 items-center justify-center py-1">
-                    <Donut items={dist} size={92} center={{ value: todays.length, label: "今日总数" }} label="今日告警类别分布环形图" />
+                    <Donut items={dist} size={92} trackColor="#edf1f7" center={{ value: todays.length, label: "今日总数" }} label="今日告警类别分布环形图" />
                   </div>
                   <div className="w-full shrink-0 [&_li]:gap-1.5 [&_li]:leading-4 [&_span]:text-[11px] [&_ul]:space-y-1.5"><Legend items={dist.map((d) => ({ label: d.label, value: d.value, color: d.color }))} /></div>
                 </div>

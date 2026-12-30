@@ -93,18 +93,20 @@ export function Donut({
   size = 136,
   center,
   label = "分类构成环形图",
+  trackColor = "#f0efeb",
 }: {
   items: { label: string; value: number; color?: string }[];
   size?: number;
   center?: { value: string | number; label: string };
   label?: string;
+  trackColor?: string;
 }) {
   const total = items.reduce((s, i) => s + i.value, 0);
   const r = 52;
   const c = 2 * Math.PI * r;
   return (
     <svg viewBox="0 0 140 140" width={size} height={size} className="shrink-0" role="img" aria-label={label}>
-      <circle cx="70" cy="70" r={r} fill="none" stroke="#f0efeb" strokeWidth="15" />
+      <circle cx="70" cy="70" r={r} fill="none" stroke={trackColor} strokeWidth="15" />
       {items.map((it, i) => {
         if (it.value <= 0 || total <= 0) return null;
         const len = (it.value / total) * c;
