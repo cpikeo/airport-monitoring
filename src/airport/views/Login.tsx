@@ -43,9 +43,11 @@ export function LoginForm({ onDone, mobile }: { onDone: () => void; mobile?: boo
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (step === 1) return f.account && f.password ? void run("password") : setError("请输入账号和密码");
+    if (step === 1) return f.account.trim() && f.password ? void run("password") : setError("请输入账号和密码");
     if (step === 2) return /^\d{6}$/.test(f.code) ? void run("verify") : setError("请输入 6 位短信验证码");
-    void run("change");
+    if (f.newPassword.length < 8 || !/[A-Za-z]/.test(f.newPassword) || !/\d/.test(f.newPassword)) return setError("新密码至少 8 位，且包含字母和数字");
+    if (f.newPassword !== f.confirmPassword) return setError("两次输入的新密码不一致，请核对后重新输入");
+    return void run("change");
   };
 
   return (
@@ -56,7 +58,7 @@ export function LoginForm({ onDone, mobile }: { onDone: () => void; mobile?: boo
           <Field label="登录密码" required>
             <span className="relative block">
               <Input className={`pr-10 ${big}`} type={show ? "text" : "password"} autoComplete="current-password" value={f.password} onChange={set("password")} />
-              <button type="button" aria-label={show ? "隐藏密码" : "显示密码"} onClick={() => setShow(!show)} className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-400"><Icon icon={show ? EyeOff : Eye} /></button>
+              <button type="button" aria-label={show ? "隐藏密码" : "显示密码"} onClick={() => setShow(!show)} className="absolute right-0.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-ink-500 hover:bg-wash hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"><Icon icon={show ? EyeOff : Eye} /></button>
             </span>
           </Field>
         </>
@@ -78,9 +80,9 @@ export function LoginForm({ onDone, mobile }: { onDone: () => void; mobile?: boo
           <Field label="确认新密码" required><Input className={big} type="password" autoComplete="new-password" value={f.confirmPassword} onChange={set("confirmPassword")} /></Field>
         </>
       )}
-      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
-      <Button type="submit" variant="primary" disabled={busy} className={`w-full ${mobile ? "!h-11 !text-base" : "!h-10"}`}>{busy ? "请稍候…" : step === 1 ? "下一步" : step === 2 ? "验证并登录" : "保存并登录"}</Button>
-      {step > 1 && <button type="button" className="w-full text-xs text-ink-500" onClick={() => { setStep(1); setError(""); setF({ ...f, code: "" }); }}>返回账号密码</button>}
+      {error && <p id="login-error" role="alert" className="rounded-md border border-danger-line bg-danger-bg px-3 py-2 text-xs leading-5 text-danger">{error}</p>}
+      <Button type="submit" variant="primary" loading={busy} className={`w-full ${mobile ? "!h-11 !text-base" : "!h-10"}`}>{busy ? "请稍候…" : step === 1 ? "下一步" : step === 2 ? "验证并登录" : "保存并登录"}</Button>
+      {step > 1 && <button type="button" className="w-full rounded py-1.5 text-xs text-ink-600 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500" onClick={() => { setStep(1); setError(""); setF({ ...f, code: "" }); }}>返回账号密码</button>}
     </form>
   );
 }

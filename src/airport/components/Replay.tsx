@@ -10,14 +10,12 @@ export function Replay({ points, air, marks, height = 320 }: { points: TrackPoin
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState("1x");
   const [layers, setLayers] = useState({ zones: true, target: true, track: true });
+  const isPlaying = playing && i < last;
   useEffect(() => {
-    if (!playing) return;
+    if (!isPlaying) return;
     const id = setInterval(() => setI((v) => Math.min(last, v + 1)), 300 / Number(rate.replace("x", "")));
     return () => clearInterval(id);
-  }, [playing, rate, last]);
-  useEffect(() => {
-    if (i >= last) setPlaying(false);
-  }, [i, last]);
+  }, [isPlaying, rate, last]);
   const p = points[i];
   const shown = points.slice(0, i + 1);
   const shapes: Shape[] = [
@@ -30,7 +28,7 @@ export function Replay({ points, air, marks, height = 320 }: { points: TrackPoin
     <div className="space-y-2">
       <GeoMap height={height} shapes={shapes} focus={marks ? [points[16].lon, points[16].lat] : [points[20].lon, points[20].lat]} zoom={16} />
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <Button size="sm" variant="primary" icon={playing ? Pause : Play} onClick={() => { if (i >= last) setI(0); setPlaying(!playing); }}>{playing ? "暂停" : "播放"}</Button>
+        <Button size="sm" variant="primary" icon={isPlaying ? Pause : Play} onClick={() => { if (i >= last) setI(0); setPlaying(!isPlaying); }}>{isPlaying ? "暂停" : "播放"}</Button>
         <Button size="sm" icon={RotateCcw} onClick={() => { setI(0); setPlaying(true); }}>重播</Button>
         <Button size="sm" icon={Radio} onClick={() => { setPlaying(false); setI(last); }}>切回最新</Button>
         <Select options={["0.5x", "1x", "2x", "4x"]} value={rate} onChange={setRate} />

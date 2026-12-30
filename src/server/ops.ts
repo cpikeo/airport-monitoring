@@ -1,5 +1,4 @@
 /* 全部业务写操作。权限与状态转换在此强制；在 writeState 事务内执行，抛错即回滚。 */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { PERMISSIONS, FALSE_REASONS, RULES, liveGrants, type Device, type Grant, type Me, type Person, type Plan, type User, type Vehicle } from "@/domain/model";
 import { requireThat, supersede, transition, expire, type Command, type Job } from "@/domain/runway";
 import type { AlertItem } from "@/airport/data/mock";

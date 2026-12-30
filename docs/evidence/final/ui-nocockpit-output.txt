@@ -1,0 +1,14 @@
+PASS login UI + first password change 
+PASS unauthorised admin page blocked 
+PASS mobile pre-application via UI 
+PASS mobile draft preserved 
+FAIL admin add person with account locator.click: Timeout 30000ms exceeded. Call log: [2m  - waiting for getByRole('button', { name: '新增人员' })[22m
+PASS admin mark alert handled via UI 
+PASS plan publish via UI 
+PASS 1366 no page overflow / 
+PASS 1366 no page overflow /runway 
+PASS 1366 no page overflow /badges 
+PASS 1366 no page overflow /departments 
+PASS 1366 no page overflow /holidays 
+PASS logout ends session 
+console errors: []

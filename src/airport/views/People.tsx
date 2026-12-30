@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Building2, KeyRound, LogOut, UserCheck, UserMinus, UserPlus, UserRound, Power, UserCog, ChevronRight, Plus } from "lucide-react";
+import { Building2, ChevronsDownUp, ChevronsUpDown, FolderPlus, KeyRound, LogOut, Pencil, Trash2, UserCheck, UserMinus, UserPlus, UserRound, Power, UserCog, ChevronRight, Plus } from "lucide-react";
 import { ListPage } from "../components/ListPage";
-import { FormDialog, MiniTable, secretDialog, type DialogSpec } from "../components/forms";
+import { RowActionButton } from "../components/DataTable";
+import { FormDialog, MiniTable, phoneValidator, secretDialog, type DialogSpec } from "../components/forms";
 import { DateTime, Mono, StatusTag, TwoLine } from "../components/cells";
-import { Button, Desc, Input, Panel, SectionTitle, Select, Tag, Avatar } from "../components/ui";
+import { Button, Desc, IconButton, Input, PageActions, Panel, SearchInput, SectionTitle, Select, Tag, Avatar } from "../components/ui";
 import { useApp } from "../store";
 import { access, type Dept, type Person, type User } from "@/domain/model";
 
@@ -12,7 +13,7 @@ type Secret = { account: string; password: string };
 const isSecret = (r: unknown): r is Secret => !!r && typeof r === "object" && "password" in r;
 
 export function Personnel() {
-  const { data, op, has, toast, fmtNow } = useApp();
+  const { data, op, has, toast, fmtNow, refresh } = useApp();
   const [dlg, setDlg] = useState<DialogSpec | null>(null);
   const edit = has("person-edit");
   const minute = fmtNow.slice(0, 16).replace(" ", "T");
@@ -31,7 +32,7 @@ export function Personnel() {
     fields: [
       { key: "name", label: "姓名", required: true },
       { key: "empNo", label: "工号", required: true },
-      { key: "phone", label: "联系电话", required: true },
+      { key: "phone", label: "联系电话", type: "tel", required: true, validate: phoneValidator },
       { key: "dept", label: "所属部门", type: "select", options: depts, required: true },
       { key: "position", label: "岗位", required: true },
       ...(p ? [] : [{ key: "withAccount", label: "系统账号", type: "check" as const, placeholder: "同时创建系统账号" }, { key: "account", label: "系统用户名", required: true, show: (v: Record<string, unknown>) => !!v.withAccount }]),
@@ -45,12 +46,14 @@ export function Personnel() {
   return (
     <>
       <ListPage<Person>
+        ariaLabel="人员档案列表"
         data={data.persons}
         rowKey={(p) => p.id}
         searchPlaceholder="姓名、工号、电话、岗位…"
         searchText={(p) => `${p.name} ${p.empNo} ${p.phone} ${p.position}`}
         addLabel={edit ? "新增人员" : undefined}
         onAdd={() => setDlg(form())}
+        onRefresh={async () => { await refresh(true); toast("已刷新人员列表"); }}
         columns={[
           { key: "name", title: "姓名", width: 140, grow: true, locked: true, card: "title", render: (p) => <div className="flex items-center gap-2.5"><Avatar name={p.name.slice(0, 1)} /><span className="font-medium">{p.name}</span></div> },
           { key: "no", title: "工号", width: 110, sort: (a, b) => a.empNo.localeCompare(b.empNo), render: (p) => <Mono>{p.empNo}</Mono> },
@@ -58,7 +61,7 @@ export function Personnel() {
           { key: "dept", title: "所属部门", width: 130, render: (p) => p.dept },
           { key: "pos", title: "岗位", width: 110, render: (p) => p.position },
           { key: "st", title: "人员状态", width: 90, card: "badge", render: (p) => <StatusTag s={p.status} /> },
-          { key: "badge", title: "工牌编号", width: 110, render: (p) => <Mono>{badge(p)?.no ?? "—"}</Mono> },
+          { key: "badge", title: "工牌编号", width: 110, optional: true, render: (p) => <Mono>{badge(p)?.no ?? "—"}</Mono> },
           { key: "user", title: "系统用户名", width: 110, render: (p) => <Mono>{user(p)?.account ?? "—"}</Mono> },
           { key: "has", title: "账号开通", width: 90, render: (p) => <Tag tone={user(p) ? "ok" : "mute"}>{user(p) ? "已开通" : "未开通"}</Tag> },
           { key: "c", title: "创建时间", width: 150, optional: true, render: (p) => <DateTime v={t(p.created)} minute /> },
@@ -77,23 +80,39 @@ export function Personnel() {
         ]}
         renderDetail={(p, close) => {
           const b = badge(p), u = user(p);
+          const bindings = data.bindings.filter((x) => x.kind === "badge" && x.target === p.name);
           return {
             title: p.name,
-            subtitle: <span className="num">{p.empNo}</span>,
-            width: 640,
-            body: (
-              <>
-                <Desc items={[{ label: "联系电话", value: p.phone }, { label: "人员状态", value: <StatusTag s={p.status} /> }, { label: "所属部门", value: p.dept }, { label: "岗位", value: p.position }, { label: "备注", value: p.note || "—", span: 2 }]} />
-                <SectionTitle>关联工牌与当前准入</SectionTitle>
-                <Desc items={[{ label: "工牌编号", value: b?.no ?? "未绑定" }, { label: "准入状态", value: b ? <StatusTag s={access(b, "badge", data.grants, minute).status} /> : "未准入" }]} />
-                <SectionTitle>系统账号</SectionTitle>
-                <Desc items={[{ label: "用户名", value: u?.account ?? "未开通" }, { label: "账号状态", value: u ? <StatusTag s={u.enabled ? "启用" : "禁用"} /> : "—" }]} />
-                <SectionTitle>工牌记录</SectionTitle>
-                <MiniTable head={["时间", "工牌", "动作", "操作人"]} rows={data.bindings.filter((x) => x.kind === "badge" && x.target === p.name).map((x) => [t(x.at), x.no, x.action, x.by])} />
-                <SectionTitle>操作日志</SectionTitle>
-                <MiniTable head={["时间", "操作", "操作人", "说明"]} rows={data.logs.filter((l) => l.module === "人员" && l.object === p.name).map((l) => [t(l.time), l.action, l.user, l.note || "—"])} />
-              </>
-            ),
+            subtitle: <span className="num">{p.empNo} · {p.dept}</span>,
+            width: 660,
+            body: null,
+            tabs: [
+              {
+                key: "profile",
+                label: "人员概览",
+                body: (
+                  <>
+                    <Desc items={[{ label: "联系电话", value: <Mono>{p.phone}</Mono> }, { label: "人员状态", value: <StatusTag s={p.status} /> }, { label: "所属部门", value: p.dept }, { label: "岗位", value: p.position }, { label: "建档时间", value: t(p.created) }, { label: "备注", value: p.note || "—" }]} />
+                    <SectionTitle>关联工牌与当前准入</SectionTitle>
+                    <Desc items={[{ label: "工牌编号", value: b ? <Mono>{b.no}</Mono> : "未绑定" }, { label: "准入状态", value: b ? <StatusTag s={access(b, "badge", data.grants, minute).status} /> : "未准入" }]} />
+                    <SectionTitle>系统账号</SectionTitle>
+                    <Desc items={[{ label: "用户名", value: u ? <Mono>{u.account}</Mono> : "未开通" }, { label: "账号状态", value: u ? <StatusTag s={u.enabled ? "启用" : "禁用"} /> : "—" }]} />
+                  </>
+                ),
+              },
+              {
+                key: "history",
+                label: "绑定与操作记录",
+                body: (
+                  <>
+                    <SectionTitle>工牌记录</SectionTitle>
+                    <MiniTable head={["时间", "工牌", "动作", "操作人"]} rows={bindings.map((x) => [t(x.at), x.no, x.action, x.by])} />
+                    <SectionTitle>操作日志</SectionTitle>
+                    <MiniTable head={["时间", "操作", "操作人", "说明"]} rows={data.logs.filter((l) => l.module === "人员" && l.object === p.name).map((l) => [t(l.time), l.action, l.user, l.note || "—"])} />
+                  </>
+                ),
+              },
+            ],
             footer: edit ? (
               <>
                 <Button variant="danger" onClick={() => { close(); setDlg({ title: `删除人员 ${p.name}`, danger: true, note: "移出在用档案，历史记录保留。须先解绑工牌并禁用账号。", onSubmit: async () => (await op("person.delete", { id: p.id }, "已删除")) !== false }); }}>删除</Button>
@@ -115,8 +134,10 @@ function UserDetail({ u }: { u: User }) {
   const person = data.persons.find((p) => p.id === u.personId);
   return (
     <>
-      <Desc items={[{ label: "用户类型", value: u.type }, { label: "账号状态", value: <StatusTag s={u.enabled ? "启用" : "禁用"} /> }, { label: "联系电话", value: u.phone }, { label: "认证手机号（演示）", value: u.otpPhone }, { label: "关联人员", value: person ? `${person.name} · ${person.dept}` : "独立系统用户" }, { label: "工号 / 岗位", value: person ? `${person.empNo} · ${person.position}` : "—" }, { label: "最后登录", value: t(u.lastLogin) }, { label: "创建时间", value: t(u.created) }, { label: "账号备注", value: u.note || "—", span: 2 }]} />
-      <SectionTitle extra={<div className="flex gap-2"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /><Select options={["全部", "成功", "失败"]} value={result} onChange={setResult} /></div>}>登录记录</SectionTitle>
+      <Desc items={[{ label: "用户类型", value: u.type }, { label: "账号状态", value: <StatusTag s={u.enabled ? "启用" : "禁用"} /> }, { label: "联系电话", value: <Mono>{u.phone}</Mono> }, { label: "认证手机号（演示）", value: <Mono>{u.otpPhone || "—"}</Mono> }, { label: "关联人员", value: person ? `${person.name} · ${person.dept}` : "独立系统用户" }, { label: "工号 / 岗位", value: person ? `${person.empNo} · ${person.position}` : "—" }, { label: "最后登录", value: t(u.lastLogin) }, { label: "创建时间", value: t(u.created) }, { label: "账号备注", value: u.note || "—", span: 2 }]} />
+      <SectionTitle>系统角色</SectionTitle>
+      <div className="flex flex-wrap gap-1.5">{u.roles.map((r) => <Tag key={r} tone="info">{data.roles.find((x) => x.code === r)?.name ?? r}</Tag>)}{u.extra?.length ? u.extra.map((x) => <Tag key={x} tone="warn">{x === "runway-direct" ? "跑道直接申请（附加）" : x}</Tag>) : null}</div>
+      <SectionTitle extra={<div className="flex flex-wrap gap-2"><Input type="date" aria-label="登录日期筛选" className="!w-36" value={date} onChange={(e) => setDate(e.target.value)} /><div className="w-28"><Select aria-label="登录结果筛选" options={["全部", "成功", "失败"]} value={result} onChange={setResult} /></div></div>}>登录记录</SectionTitle>
       <MiniTable head={["登录时间", "方式", "来源 IP", "客户端", "结果", "结束时间"]} rows={data.loginLogs.filter((l) => l.account === u.account && (result === "全部" || l.result === result) && (!date || l.time.startsWith(date))).map((l) => [t(l.time), l.method, l.ip, l.client, <StatusTag key="r" s={l.result} />, t(l.ended)])} />
       <SectionTitle>操作日志</SectionTitle>
       <MiniTable head={["时间", "模块", "操作", "对象"]} rows={data.logs.filter((l) => l.object === u.account || l.user === u.name).slice(0, 30).map((l) => [t(l.time), l.module, l.action, l.object])} />
@@ -125,7 +146,7 @@ function UserDetail({ u }: { u: User }) {
 }
 
 export function UsersPage() {
-  const { data, op, has, me } = useApp();
+  const { data, op, has, me, refresh, toast } = useApp();
   const [dlg, setDlg] = useState<DialogSpec | null>(null);
   const manage = has("user-manage");
   const person = (u: User) => data.persons.find((p) => p.id === u.personId);
@@ -141,8 +162,8 @@ export function UsersPage() {
     fields: [
       { key: "account", label: "系统用户名", required: true, disabled: !!u },
       { key: "name", label: "用户姓名", required: true },
-      { key: "phone", label: "联系电话", required: true },
-      { key: "otpPhone", label: "演示认证手机号" },
+      { key: "phone", label: "联系电话", type: "tel", required: true, validate: phoneValidator },
+      { key: "otpPhone", label: "演示认证手机号", type: "tel", validate: phoneValidator, hint: "用于接收演示短信验证码，留空则不发送" },
       { key: "personId", label: "关联人员（留空为独立系统用户）", type: "select", wide: true, options: data.persons.filter((p) => p.status === "在职" && (p.id === u?.personId || !data.users.some((x) => x.personId === p.id))).map((p) => ({ value: p.id, label: `${p.name} · ${p.empNo}` })) },
       { key: "roles", label: "系统角色", type: "checks", options: data.roles.filter((r) => r.enabled).map((r) => ({ value: r.code, label: r.name })) },
       { key: "note", label: "账号备注", type: "textarea" },
@@ -154,19 +175,28 @@ export function UsersPage() {
   return (
     <>
       <ListPage<User>
+        ariaLabel="系统用户列表"
         data={data.users}
         rowKey={(u) => u.account}
         searchPlaceholder="用户名、姓名、电话、工号…"
         searchText={(u) => `${u.account} ${u.name} ${u.phone} ${person(u)?.empNo ?? ""} ${person(u)?.position ?? ""}`}
         addLabel={manage ? "新增用户" : undefined}
         onAdd={() => setDlg(form())}
+        onRefresh={async () => { await refresh(true); toast("已刷新用户列表"); }}
         columns={[
           { key: "acc", title: "系统用户名", width: 140, grow: true, locked: true, card: "title", render: (u) => <TwoLine title={u.account} sub={u.name} /> },
-          { key: "type", title: "用户类型", width: 90, render: (u) => u.type },
-          { key: "emp", title: "工号", width: 90, render: (u) => <Mono>{person(u)?.empNo ?? "—"}</Mono> },
-          { key: "phone", title: "联系电话", width: 120, render: (u) => <Mono>{u.phone}</Mono> },
-          { key: "dept", title: "所属部门", width: 130, render: (u) => person(u)?.dept ?? "—" },
-          { key: "roles", title: "系统角色", width: 200, render: (u) => <span className="block truncate" title={roleNames(u)}>{roleNames(u)}</span> },
+          { key: "type", title: "用户类型", width: 96, render: (u) => u.type },
+          { key: "emp", title: "工号", width: 96, optional: true, render: (u) => <Mono>{person(u)?.empNo ?? "—"}</Mono> },
+          { key: "phone", title: "联系电话", width: 124, render: (u) => <Mono>{u.phone}</Mono> },
+          { key: "dept", title: "所属部门", width: 132, render: (u) => person(u)?.dept ?? "—" },
+          { key: "roles", title: "系统角色", width: 210, render: (u) => (
+            u.roles.length ? (
+              <div className="flex min-w-0 items-center gap-1 overflow-hidden" title={roleNames(u)}>
+                {u.roles.slice(0, 2).map((r) => <Tag key={r}>{data.roles.find((x) => x.code === r)?.name ?? r}</Tag>)}
+                {u.roles.length > 2 && <Tag tone="mute">+{u.roles.length - 2}</Tag>}
+              </div>
+            ) : <span className="text-ink-400">—</span>
+          ) },
           { key: "en", title: "账号状态", width: 90, card: "badge", render: (u) => <StatusTag s={u.enabled ? "启用" : "禁用"} /> },
           { key: "last", title: "最后登录", width: 150, render: (u) => <DateTime v={t(u.lastLogin)} minute /> },
           { key: "c", title: "创建时间", width: 150, optional: true, render: (u) => <DateTime v={t(u.created)} minute /> },
@@ -220,7 +250,6 @@ export function Departments() {
   const rows: { d: Dept; depth: number }[] = [];
   const walk = (parent: string, depth: number) => kids(parent).filter(match).forEach((d) => { rows.push({ d, depth }); if (!closed[d.code] || q) walk(d.code, depth + 1); });
   walk("", 0);
-  const d = data.depts.find((x) => x.code === sel);
   const form = (current?: Dept, parent = ""): DialogSpec => ({
     title: current ? `编辑部门 ${current.name}` : parent ? "新增子部门" : "新增部门",
     initial: current ?? { parent, kind: "部门", order: "1" },
@@ -236,64 +265,99 @@ export function Departments() {
     onSubmit: async (v) => (await op("dept.save", { isNew: !current, value: v }, "部门已保存")) !== false,
   });
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <Panel title="部门树" extra={
-        <div className="flex flex-wrap items-center gap-2">
-          <Input placeholder="关键词" value={q} onChange={(e) => setQ(e.target.value)} />
-          <Select options={["全部状态", "启用", "停用", "随上级停用"]} value={status} onChange={setStatus} />
-          <Button size="sm" onClick={() => setClosed({})}>全部展开</Button>
-          <Button size="sm" onClick={() => setClosed(Object.fromEntries(data.depts.map((x) => [x.code, true])))}>全部折叠</Button>
-          {edit && <Button size="sm" variant="primary" icon={Plus} onClick={() => setDlg(form())}>新增部门</Button>}
+    <>
+      {edit && <PageActions><Button variant="primary" icon={Plus} onClick={() => setDlg(form())}>新增部门</Button></PageActions>}
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-md border border-line bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-2.5">
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-[14px] font-semibold text-ink-900">部门组织树</h2>
+            <span className="num text-xs text-ink-500">显示 {rows.length} / {data.depts.length} 个节点</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput className="w-40" placeholder="部门名称 / 编码" value={q} onChange={setQ} label="搜索部门" />
+            <div className="w-32"><Select aria-label="部门状态筛选" options={["全部状态", "启用", "停用", "随上级停用"]} value={status} onChange={setStatus} /></div>
+            <div className="flex items-center gap-1.5">
+              <IconButton icon={ChevronsUpDown} label="全部展开" size="sm" className="border border-line bg-white text-ink-600 hover:border-brand-300" onClick={() => setClosed({})} />
+              <IconButton icon={ChevronsDownUp} label="全部折叠" size="sm" className="border border-line bg-white text-ink-600 hover:border-brand-300" onClick={() => setClosed(Object.fromEntries(data.depts.map((x) => [x.code, true])))} />
+            </div>
+          </div>
         </div>
-      }>
-        <div className="scroll-thin overflow-auto">
-          <table className="w-full min-w-[720px] text-left text-[13px]">
-            <thead className="bg-thead text-ink-700"><tr>{["部门名称", "部门编码", "节点类型", "负责人", "联系电话", "顺序", "直属人员", "状态", "操作"].map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+        <div className="scroll-thin max-h-[calc(100dvh-240px)] min-h-[360px] overflow-auto">
+          <table className="w-full min-w-[600px] table-fixed text-left text-[13px]" aria-label="部门组织树表格">
+            <colgroup>
+              <col />
+              <col style={{ width: 76 }} />
+              <col style={{ width: 120 }} />
+              <col style={{ width: 60 }} />
+              <col style={{ width: 104 }} />
+              {edit && <col style={{ width: 164 }} />}
+            </colgroup>
+            <thead className="sticky top-0 z-10 h-[var(--thead-h)] bg-thead text-xs text-ink-600 shadow-[inset_0_-1px_0_var(--color-line)]">
+              <tr>
+                <th scope="col" className="whitespace-nowrap px-3 font-semibold">部门名称</th>
+                <th scope="col" className="whitespace-nowrap px-2 font-semibold">编码</th>
+                <th scope="col" className="whitespace-nowrap px-2 font-semibold">负责人 / 电话</th>
+                <th scope="col" className="whitespace-nowrap px-2 text-right font-semibold">人数</th>
+                <th scope="col" className="whitespace-nowrap px-2 font-semibold">状态</th>
+                {edit && <th scope="col" className="whitespace-nowrap px-2 pr-3 font-semibold">操作</th>}
+              </tr>
+            </thead>
             <tbody>
-              {rows.map(({ d: x, depth }) => (
-                <tr key={x.code} onClick={() => setSel(x.code)} className={`cursor-pointer border-t border-line hover:bg-paper-2 ${sel === x.code ? "bg-[#f3f6fb]" : ""}`}>
-                  <td className="px-3 py-2">
-                    <span className="flex items-center gap-1.5" style={{ paddingLeft: depth * 18 }}>
-                      <button type="button" aria-label="展开折叠" className={kids(x.code).length ? "" : "invisible"} onClick={(e) => { e.stopPropagation(); setClosed((c) => ({ ...c, [x.code]: !c[x.code] })); }}><ChevronRight size={14} className={closed[x.code] ? "" : "rotate-90"} /></button>
-                      <Building2 size={14} className="text-ink-400" />{x.name}
-                    </span>
-                  </td>
-                  <td className="num px-3">{x.code}</td><td className="px-3">{x.kind}</td><td className="px-3">{x.leader || "—"}</td><td className="num px-3">{x.phone || "—"}</td><td className="num px-3">{x.order}</td><td className="num px-3">{count(x)}</td>
-                  <td className="px-3"><StatusTag s={stateOf(x)} /></td>
-                  <td className="whitespace-nowrap px-3">
-                    {edit ? (
-                      <span className="flex gap-1">
-                        <Button size="sm" variant="ghost" onClick={() => setDlg(form(undefined, x.code))}>子部门</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setDlg(form(x))}>编辑</Button>
-                        <Button size="sm" variant="ghost" onClick={() => (x.enabled ? setDlg({ title: `停用 ${x.name}`, danger: true, note: "将级联停用全部下级部门。", onSubmit: async () => (await op("dept.enable", { code: x.code, enabled: false }, "已停用")) !== false }) : void op("dept.enable", { code: x.code, enabled: true }, "已启用"))}>{x.enabled ? "停用" : "启用"}</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setDlg({ title: `删除 ${x.name}`, danger: true, onSubmit: async () => (await op("dept.delete", { code: x.code }, "已删除")) !== false })}>删除</Button>
+              {rows.map(({ d: x, depth }) => {
+                const active = sel === x.code;
+                const hasKids = kids(x.code).length > 0;
+                return (
+                  <tr
+                    key={x.code}
+                    tabIndex={0}
+                    aria-selected={active}
+                    onClick={() => setSel(x.code)}
+                    onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setSel(x.code); } }}
+                    className={`h-[var(--row-h)] cursor-pointer border-t border-line outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 ${active ? "bg-[#edf3fc]" : "hover:bg-[#f7f9fc]"}`}
+                  >
+                    <td className={`whitespace-nowrap px-2.5 ${active ? "shadow-[inset_3px_0_0_#1f5bb5]" : ""}`}>
+                      <span className="flex min-w-0 items-center gap-1" style={{ paddingLeft: Math.min(depth, 5) * 14 }}>
+                        <button
+                          type="button"
+                          aria-label={closed[x.code] ? `展开 ${x.name}` : `折叠 ${x.name}`}
+                          aria-expanded={hasKids ? !closed[x.code] : undefined}
+                          className={`grid size-6 shrink-0 place-items-center rounded text-ink-500 hover:bg-line/50 ${hasKids ? "" : "invisible"}`}
+                          onClick={(e) => { e.stopPropagation(); setClosed((c) => ({ ...c, [x.code]: !c[x.code] })); }}
+                        >
+                          <ChevronRight size={14} className={`transition-transform ${closed[x.code] ? "" : "rotate-90"}`} />
+                        </button>
+                        <Building2 size={14} className="shrink-0 text-ink-400" />
+                        <span className={`min-w-0 truncate font-medium ${active ? "text-brand-700" : "text-ink-900"}`} title={x.name}>{x.name}</span>
                       </span>
-                    ) : "—"}
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="num truncate whitespace-nowrap px-2 text-ink-600" title={x.code}>{x.code}</td>
+                    <td className="truncate whitespace-nowrap px-2 py-1.5">
+                      <span className="block truncate text-ink-900">{x.leader || "—"}</span>
+                      <span className="num block text-[11px] text-ink-500">{x.phone || "未填电话"}</span>
+                    </td>
+                    <td className="num whitespace-nowrap px-2 text-right text-ink-800">{count(x)}</td>
+                    <td className="whitespace-nowrap px-2"><StatusTag s={stateOf(x)} /></td>
+                    {edit && (
+                      <td className="whitespace-nowrap px-2 pr-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1.5">
+                          <RowActionButton icon={FolderPlus} label={`新增子部门 ${x.name}`} onClick={() => setDlg(form(undefined, x.code))} />
+                          <RowActionButton icon={Pencil} label={`编辑 ${x.name}`} onClick={() => setDlg(form(x))} />
+                          <RowActionButton icon={Power} label={x.enabled ? `停用 ${x.name}` : `启用 ${x.name}`} onClick={() => (x.enabled ? setDlg({ title: `停用 ${x.name}`, danger: true, note: "将级联停用全部下级部门。", onSubmit: async () => (await op("dept.enable", { code: x.code, enabled: false }, "已停用")) !== false }) : void op("dept.enable", { code: x.code, enabled: true }, "已启用"))} />
+                          <RowActionButton tone="danger" icon={Trash2} label={`删除 ${x.name}`} onClick={() => setDlg({ title: `删除 ${x.name}`, danger: true, onSubmit: async () => (await op("dept.delete", { code: x.code }, "已删除")) !== false })} />
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+              {!rows.length && (
+                <tr><td colSpan={edit ? 6 : 5} className="border-t border-line py-12 text-center text-xs text-ink-500">没有符合条件的部门节点</td></tr>
+              )}
             </tbody>
           </table>
         </div>
-      </Panel>
-      <Panel title="部门详情" bodyClass="p-4">
-        {d && (
-          <>
-            <Desc items={[{ label: "部门名称", value: d.name }, { label: "编码", value: d.code }, { label: "节点类型", value: d.kind }, { label: "状态", value: <StatusTag s={stateOf(d)} /> }, { label: "负责人", value: d.leader || "—" }, { label: "联系电话", value: d.phone || "—" }, { label: "备注", value: d.note || "—", span: 2 }]} />
-            <SectionTitle>直属子部门</SectionTitle>
-            <div className="flex flex-wrap gap-1.5">{kids(d.code).map((k) => <Tag key={k.code}>{k.name}</Tag>)}{!kids(d.code).length && <span className="text-xs text-ink-400">无</span>}</div>
-            <SectionTitle>直属人员</SectionTitle>
-            <MiniTable head={["姓名", "岗位", "状态"]} rows={data.persons.filter((p) => p.dept === d.name).map((p) => [<span key="n" className="flex items-center gap-1"><UserRound size={12} />{p.name}</span>, p.position, p.status])} />
-            <SectionTitle>关联账号</SectionTitle>
-            <MiniTable head={["账号", "姓名"]} empty="暂无记录" rows={data.users.filter((u) => data.persons.find((p) => p.id === u.personId)?.dept === d.name).map((u) => [u.account, u.name])} />
-            <SectionTitle>直属车辆</SectionTitle>
-            <MiniTable head={["呼号", "类型"]} rows={data.vehicles.filter((v) => v.dept === d.name).map((v) => [v.callSign, v.type])} />
-            <SectionTitle>操作记录</SectionTitle>
-            <MiniTable head={["时间", "操作", "操作人"]} rows={data.logs.filter((l) => l.module === "部门" && l.object === d.name).map((l) => [t(l.time), l.action, l.user])} />
-          </>
-        )}
-      </Panel>
+      </section>
       <FormDialog spec={dlg} onClose={() => setDlg(null)} />
-    </div>
+    </>
   );
 }

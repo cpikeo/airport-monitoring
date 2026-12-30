@@ -1,7 +1,14 @@
-const { chromium } = require("playwright");
-const BASE = "http://127.0.0.1:3100";
+let chromium;
+try {
+  ({ chromium } = require("playwright"));
+} catch {
+  ({ chromium } = require(process.env.PLAYWRIGHT_CORE_PATH || "playwright-core"));
+}
+const BASE = process.env.BASE || "http://127.0.0.1:3100";
 async function open(account, password, viewport = { width: 1920, height: 1080 }, extra = {}) {
-  const browser = open.browser ||= await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const launchOpts = { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] };
+  if (process.env.CHROMIUM_PATH) launchOpts.executablePath = process.env.CHROMIUM_PATH;
+  const browser = open.browser ||= await chromium.launch(launchOpts);
   const context = await browser.newContext({ viewport, ...extra });
   const page = await context.newPage();
   page.errors = [];
@@ -14,6 +21,8 @@ async function open(account, password, viewport = { width: 1920, height: 1080 },
     const v = await api("/api/auth", { action: "verify", account, password, code: a.body.demoCode });
     if (v.status !== 200) throw new Error("login failed " + JSON.stringify([a, v]));
     await page.reload();
+    // 等待 Next App Router 首次客户端引导提交完成，避免紧随其后的 hash 导航被初始路由 replaceState 覆盖
+    await page.waitForTimeout(1200);
   }
   page.api = api;
   return page;

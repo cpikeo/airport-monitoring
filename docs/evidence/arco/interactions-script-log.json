@@ -1,0 +1,132 @@
+[
+  {
+    "name": "a11y: skip link focuses #main-content without changing hash route",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "home: KPI 待处置 deep-links to /alerts 未处置 tab",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "home: 数据表 view & keyboard trend tooltip & 390 status band no vertical squeeze",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "alerts: empty report validation focuses first invalid & inline role=alert",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "alerts: valid manual report persists to server",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "alerts: batch 标记已处置 closes exactly 2 open items and clears selection",
+    "status": "FAIL",
+    "info": "locator.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for getByText('取消选择', { exact: true }).locator('..').getByRole('button', { name: '标记已处置', exact: true })\u001b[22m | "
+  },
+  {
+    "name": "alerts: detail 3 tabs + ArrowRight keyboard navigation + Escape closes top only",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "runway: detail 3 tabs + header 业务权限 nested drawer Escape closes only top",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "patrol: header add absent, list loads, detail opens",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "badges: batch 停用 confirmation opens & cancel keeps server state",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "badges: detail tabs, footer 编辑 nested modal Escape only closes modal",
+    "status": "FAIL",
+    "info": "expected stacked modal over drawer"
+  },
+  {
+    "name": "personnel: invalid phone blocked with field error & dirty guard",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "roles: group select-all Checkbox toggles permission group & Escape dirty guard",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "departments: master-detail row click updates right panel & collapse works",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "users: page loads with role Tags and detail filter controls accessible",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "permissions: domain side filter narrows catalog to 11 runway permissions",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "permissions: changed cell matches server diff",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "permissions: matrix toggle -> preview Modal -> server persisted -> restored via API",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "plans: draft saved to server with rule",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "plans: editor validation blocks empty name, +已有禁区 enables draft save, dirty guard works",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "logs: 失败 empty filter state & real CSV download event",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "holidays: three views switch, blank date pick shows sticky batch bar & 390 header actions all visible",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "permissions: matrix view screenshot on desktop",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "rbac: tower role lacks admin menu and direct #/users blocked",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "rbac: watch role menu matches granted rights and no script errors",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "admin session accumulated zero pageerror",
+    "status": "PASS",
+    "info": ""
+  }
+]

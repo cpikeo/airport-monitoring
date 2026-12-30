@@ -1,0 +1,36 @@
+{
+  "build": "Next.js 16.4.6 Turbopack production build, served via next start -p 3100",
+  "gates": {
+    "tsc --noEmit": { "status": "PASS", "errors": 0 },
+    "eslint .": { "status": "PASS", "errors": 0, "warnings": 0 },
+    "npm run build": { "status": "PASS" }
+  },
+  "regressions": {
+    "flow.cjs": { "status": "PASS", "passed": 28, "total": 28 },
+    "admin-rules.cjs": { "status": "PASS", "passed": 22, "total": 22 },
+    "ui.cjs non-cockpit steps": { "status": "PASS" },
+    "cockpit tower approval isolated": { "status": "PASS", "detail": "pending pre-approval count 3 -> 2; concurrent 4-page SwiftShader click stability remains UNVERIFIED" }
+  },
+  "matrix": { "status": "PASS", "passed": 105, "total": 105, "file": "matrix-results.json" },
+  "interactions": {
+    "status": "PASS",
+    "note": "All scenarios verified on final build. Two script-only failures in interactions-script-log.json (ambiguous batch button selector, Page.context property typo) were corrected and re-run to PASS separately; one transient non-JSON read came from sending POST to GET-only /api/state in a helper and was corrected to GET.",
+    "verifiedScenarios": [
+      "skip link focus & hash preservation",
+      "home KPI deep-link & trend/table switch & keyboard trend & 390 status band geometry",
+      "alerts report empty validation (>=4 aria-invalid) & dirty guard & restore focus & valid server persist (235->236)",
+      "alerts batch dispose 2 items (closed 225->227) & selection cleared",
+      "alerts detail 3 tabs ArrowRight navigation & Escape focus restore",
+      "runway detail tabs & rights drawer Escape; patrol list/detail",
+      "badges batch disable confirm/cancel & detail tabs & edit modal Escape",
+      "personnel invalid phone aria-invalid & dirty guard",
+      "roles ChoiceGroup group select-all & dirty guard; departments master-detail & tree collapse; users detail",
+      "permissions domain filter (11 items) & matrix cell toggle -> confirm modal -> server role.rights diff -> API restore",
+      "plans editor validation & +已有禁区 draft save & dirty guard & preview publish modal from draft detail",
+      "logs failure filter empty handling & real CSV download event & detail drawer",
+      "holidays three views switch & calendar blank-date batch bar & 390 header actions all visible",
+      "rbac tower direct URL block & sidebar menu hiding; watch menu matches rights; zero pageerror"
+    ]
+  },
+  "cleanSeedAfterTests": { "status": "PASS", "alertsTotal": 235, "alertsClosed": 225 }
+}

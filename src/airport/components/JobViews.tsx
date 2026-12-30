@@ -1,11 +1,27 @@
 import { useState } from "react";
-import { Desc, SectionTitle, Button, Checkbox, Tag, controlCls } from "./ui";
+import { Desc, SectionTitle, Steps, Button, Checkbox, Tag, controlCls } from "./ui";
 import { MiniTable } from "./forms";
 import { Replay } from "./Replay";
 import { jobTrack } from "../lib/track";
 import { command, occupancy } from "../lib/runway";
 import { useApp } from "../store";
-import { boundDevices, canTerminate, display, entryChecks, exitChecks, last, names, overdue, review, screenReviews, stateLabel, total, type Job } from "@/domain/runway";
+import { boundDevices, canTerminate, display, done, entryChecks, exitChecks, last, names, overdue, review, screenReviews, stage, stateLabel, steps, total, type Job } from "@/domain/runway";
+
+export function JobSteps({ job }: { job: Job }) {
+  const cur = stage(job);
+  const isDone = done(job);
+  return (
+    <div className="rounded-md border border-line bg-paper-2/60 px-3.5 py-3">
+      <Steps
+        items={steps.map((label, i) => ({
+          title: label,
+          status: isDone || i < cur ? "done" : i === cur ? "current" : "todo",
+          desc: i === cur ? stateLabel(job.state) : isDone || i < cur ? "已完成" : undefined,
+        }))}
+      />
+    </div>
+  );
+}
 
 export function StateBadge({ job, now }: { job: Job; now: string }) {
   const tone = job.state.endsWith("不同意") ? "danger" : job.state === "占用中" ? "info" : job.state === "已完成" ? "ok" : job.state.includes("待") ? "warn" : "mute";
@@ -42,7 +58,7 @@ export function StageRecords({ job }: { job: Job }) {
   );
 }
 
-export function JobDetail({ job }: { job: Job }) {
+export function JobDetail({ job, sections = "all" }: { job: Job; sections?: "all" | "base" | "track" | "history" }) {
   const { board } = useApp();
   const [object, setObject] = useState("");
   const [range, setRange] = useState("全程");
@@ -56,43 +72,56 @@ export function JobDetail({ job }: { job: Job }) {
   const devices = boundDevices(job, board);
   return (
     <>
-      <SectionTitle>基本信息</SectionTitle>
-      <Desc items={[
-        { label: "业务类型 / 方式", value: `${job.patrol ? "场务巡检" : "普通作业"} · ${job.way || "准备阶段"}` }, { label: "业务状态", value: <StateBadge job={job} now={now} /> },
-        { label: "申请人员", value: job.applicant }, { label: "申请单位", value: job.unit || "—" },
-        { label: "申请原因", value: job.reason || "—", span: 2 }, { label: "创建时间", value: display(job.created) }, { label: "更新时间", value: display(job.updated) },
-      ]} />
-      <SectionTitle>作业与进出信息</SectionTitle>
-      <Desc items={[
-        { label: "作业人员", value: names(job.people) }, { label: "作业车辆", value: names(job.vehicles) },
-        { label: "计划时段", value: job.start ? `${display(job.start)} 至 ${display(job.end)}` : "—", span: 2 },
-        { label: "申请进入", value: display(last(job, "linked")?.data.time ?? (job.way === "直接申请" ? job.start : undefined)) }, { label: "申请备注", value: last(job, "linked")?.data.note ?? last(job, "pre")?.data.note ?? last(job, "direct")?.data.note ?? "—" },
-        { label: "实际进入", value: display(job.entered) }, { label: "实际退出", value: display(job.left) },
-      ]} />
-      <SectionTitle>占用与授权</SectionTitle>
-      <Desc items={[...Object.entries(occ).map(([label, value]) => ({ label, value })), { label: "关联设备", value: devices.join("、") || "—", span: 2 as const }]} />
-      {job.patrol && (
+      {sections === "all" && <div className="mb-3"><JobSteps job={job} /></div>}
+      {(sections === "all" || sections === "base") && (
         <>
-          <SectionTitle>鸟情</SectionTitle>
-          <Desc items={[{ label: "发现（只）", value: total(last(job, "birds")?.data.seen) ?? "—" }, { label: "击杀（只）", value: total(last(job, "birds")?.data.killed) ?? "—" }]} />
+          <SectionTitle>基本信息</SectionTitle>
+          <Desc items={[
+            { label: "业务类型 / 方式", value: `${job.patrol ? "场务巡检" : "普通作业"} · ${job.way || "准备阶段"}` }, { label: "业务状态", value: <StateBadge job={job} now={now} /> },
+            { label: "申请人员", value: job.applicant }, { label: "申请单位", value: job.unit || "—" },
+            { label: "申请原因", value: job.reason || "—", span: 2 }, { label: "创建时间", value: display(job.created) }, { label: "更新时间", value: display(job.updated) },
+          ]} />
+          <SectionTitle>作业与进出信息</SectionTitle>
+          <Desc items={[
+            { label: "作业人员", value: names(job.people) }, { label: "作业车辆", value: names(job.vehicles) },
+            { label: "计划时段", value: job.start ? `${display(job.start)} 至 ${display(job.end)}` : "—", span: 2 },
+            { label: "申请进入", value: display(last(job, "linked")?.data.time ?? (job.way === "直接申请" ? job.start : undefined)) }, { label: "申请备注", value: last(job, "linked")?.data.note ?? last(job, "pre")?.data.note ?? last(job, "direct")?.data.note ?? "—" },
+            { label: "实际进入", value: display(job.entered) }, { label: "实际退出", value: display(job.left) },
+          ]} />
+          <SectionTitle>占用与授权</SectionTitle>
+          <Desc items={[...Object.entries(occ).map(([label, value]) => ({ label, value })), { label: "关联设备", value: devices.join("、") || "—", span: 2 as const }]} />
+          {job.patrol && (
+            <>
+              <SectionTitle>鸟情</SectionTitle>
+              <Desc items={[{ label: "发现（只）", value: total(last(job, "birds")?.data.seen) ?? "—" }, { label: "击杀（只）", value: total(last(job, "birds")?.data.killed) ?? "—" }]} />
+            </>
+          )}
         </>
       )}
-      <SectionTitle>人员车辆轨迹 · SIMULATED</SectionTitle>
-      {!board.actor.rights.includes("track") ? (
-        <p className="text-xs text-ink-500">需「查看定位轨迹」权限。</p>
-      ) : !job.entered ? (
-        <p className="text-xs text-ink-500">尚无实际进入记录。</p>
-      ) : (
+      {(sections === "all" || sections === "track") && (
         <>
-          <div className="mb-2 flex flex-wrap gap-2">
-            <select aria-label="对象" className={`${controlCls} !w-40`} value={target} onChange={(e) => setObject(e.target.value)}>{objects.map((o) => <option key={o}>{o}</option>)}</select>
-            <select aria-label="时间段" className={`${controlCls} !w-32`} value={range} onChange={(e) => setRange(e.target.value)}>{["全程", "前半段", "后半段"].map((o) => <option key={o}>{o}</option>)}</select>
-          </div>
-          <Replay key={target + range} points={sliced} height={260} />
+          <SectionTitle>人员车辆轨迹 · SIMULATED</SectionTitle>
+          {!board.actor.rights.includes("track") ? (
+            <p className="text-xs text-ink-500">需「查看定位轨迹」权限。</p>
+          ) : !job.entered ? (
+            <p className="text-xs text-ink-500">尚无实际进入记录。</p>
+          ) : (
+            <>
+              <div className="mb-2 flex flex-wrap gap-2">
+                <select aria-label="对象" className={`${controlCls} !w-40`} value={target} onChange={(e) => setObject(e.target.value)}>{objects.map((o) => <option key={o}>{o}</option>)}</select>
+                <select aria-label="时间段" className={`${controlCls} !w-32`} value={range} onChange={(e) => setRange(e.target.value)}>{["全程", "前半段", "后半段"].map((o) => <option key={o}>{o}</option>)}</select>
+              </div>
+              <Replay key={target + range} points={sliced} height={260} />
+            </>
+          )}
         </>
       )}
-      <SectionTitle>各阶段记录与业务时间轴</SectionTitle>
-      <StageRecords job={job} />
+      {(sections === "all" || sections === "history") && (
+        <>
+          <SectionTitle>各阶段记录与业务时间轴</SectionTitle>
+          <StageRecords job={job} />
+        </>
+      )}
     </>
   );
 }

@@ -1,0 +1,82 @@
+{
+  "passed": 10,
+  "failed": 5,
+  "matrix": "90/90",
+  "results": [
+    {
+      "name": "topbar runway capsule shows 空闲 and links to /runway",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "QuickNav Ctrl+K opens, focuses input, ArrowDown+Enter navigates",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "QuickNav toolbar button + Escape restores focus to trigger",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "list filter/tab persists across route switch and reload, deep-link overrides",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "single-page pagination hides dead page buttons; multi-page works",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "batch bar cross-page warning and Modal affected-item preview (cancel = no write)",
+      "status": "FAIL",
+      "info": "locator.waitFor: Timeout 10000ms exceeded. | Call log: | \u001b[2m  - waiting for getByRole('region', { name: '批量操作栏' }).getByText(/含当前筛选\\/分页外 2 项/) to be visible\u001b[22m | "
+    },
+    {
+      "name": "permissions catalog: role preview column, right-aligned numbers, domain filter 11, detail drawer",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "holidays Popover download CSV works & publish/new buttons visible at 1440 & 390",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "/terminals all 3 detail tabs fields, ArrowRight tab nav, footer edit modal & dirty guard",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "/vehicles all 4 detail tabs fields, review modal open/cancel, edit modal open/escape",
+      "status": "FAIL",
+      "info": "review table missing"
+    },
+    {
+      "name": "topbar runway capsule reacts to real server lock (锁定) and resets cleanly",
+      "status": "FAIL",
+      "info": "pre failed: {\"error\":\"请选择申请原因\"}"
+    },
+    {
+      "name": "6-viewport × 15-route matrix no page overflow & topbar no overlap (90 combos)",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "text contrast >= WCAG AA on changed routes at 1440 & 390",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "RBAC: watch account QuickNav hides /users and search returns empty",
+      "status": "FAIL",
+      "info": "locator.fill: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for getByRole('dialog', { name: '快速跳转页面' }).getByLabel('搜索页面名称或路径')\u001b[22m | "
+    },
+    {
+      "name": "demo.reset restores clean seed (235 alerts) and fresh login works",
+      "status": "FAIL",
+      "info": "page.goto: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - navigating to \"http://127.0.0.1:3100/\", waiting until \"load\"\u001b[22m | "
+    }
+  ]
+}

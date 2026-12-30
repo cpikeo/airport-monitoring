@@ -1,0 +1,61 @@
+{
+  "passed": 9,
+  "failed": 2,
+  "details": [
+    {
+      "name": "QuickNav Ctrl+K (after AppShell landmark ready), ArrowDown+Enter, button+Escape focus restore",
+      "status": "FAIL",
+      "info": "active element: null"
+    },
+    {
+      "name": "RBAC: watch QuickNav opens, hides /users (search empty), Escape closes",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "ListPage session state restore on switch/reload & deep-link override",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Batch cross-page hint & Modal item preview; cancel keeps server unchanged",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Single-page pagination hidden; Permissions new columns & right-align & domain filter",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Holidays Popover CSV download + 390 header buttons visible, no overflow",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "/terminals 3 detail tabs fields, ArrowRight keyboard, footer edit & dirty guard discard",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "/vehicles 4 detail tabs fields, footer edit modal close without server mutation",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "Topbar lock capsule reflects real locked runway (pre→review→linked→entry review) then reset to clean seed",
+      "status": "PASS",
+      "info": ""
+    },
+    {
+      "name": "ui.cjs non-cockpit end-to-end UI regression (login/first-change/RBAC/mobile pre-apply/add person/alert close/plan publish/overflow/logout)",
+      "status": "FAIL",
+      "info": "FAIL admin add person with account locator.click: Timeout 30000ms exceeded. Call log: \u001b[2m  - waiting for getByRole('button', { name: '新增人员' })\u001b[22m | raw: PASS login UI + first password change  | PASS unauthorised admin page blocked  | PASS mobile pre-application via UI  | PASS mobile draft preserved "
+    },
+    {
+      "name": "final clean seed reset after UI regression (352 baseline records, alerts 235, Init@2026 restored)",
+      "status": "PASS",
+      "info": ""
+    }
+  ]
+}

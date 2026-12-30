@@ -1,0 +1,222 @@
+{
+  "/": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 846,
+    "tables": [],
+    "h1": "工作台首页",
+    "contrast": []
+  },
+  "/runway": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 10,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "跑道进出管理",
+    "contrast": []
+  },
+  "/patrol": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 10,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "场务巡检管理",
+    "contrast": []
+  },
+  "/alerts": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 10,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "告警管理",
+    "contrast": []
+  },
+  "/badges": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 10,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "工牌管理",
+    "contrast": []
+  },
+  "/terminals": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 6,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "车载终端管理",
+    "contrast": []
+  },
+  "/vehicles": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 6,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "车辆管理",
+    "contrast": []
+  },
+  "/auth-plans": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 2,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "授权方案管理",
+    "contrast": []
+  },
+  "/personnel": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 10,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "人员管理",
+    "contrast": []
+  },
+  "/users": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 6,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "用户管理",
+    "contrast": [
+      {
+        "text": "—",
+        "ratio": 2.32,
+        "size": 13,
+        "color": "rgb(163, 171, 182)",
+        "bg": "rgb(255,255,255)",
+        "cls": "text-ink-300"
+      }
+    ]
+  },
+  "/departments": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 924,
+    "tables": [
+      {
+        "tableW": 824,
+        "containerW": 824,
+        "rows": 7,
+        "lastColRight": 1064
+      }
+    ],
+    "h1": "部门管理",
+    "contrast": []
+  },
+  "/roles": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 10,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "角色管理",
+    "contrast": []
+  },
+  "/permissions": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 952,
+        "containerW": 952,
+        "rows": 10,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "权限管理",
+    "contrast": []
+  },
+  "/logs": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 746,
+    "tables": [
+      {
+        "tableW": 1176,
+        "containerW": 1176,
+        "rows": 1,
+        "lastColRight": 1416
+      }
+    ],
+    "h1": "系统日志",
+    "contrast": []
+  },
+  "/holidays": {
+    "pageOv": 0,
+    "mainH": 852,
+    "scrollH": 1070,
+    "tables": [],
+    "h1": "年度节假日",
+    "contrast": []
+  }
+}

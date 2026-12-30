@@ -120,9 +120,7 @@ export default function Cockpit() {
 
   const win = timeWindow(now);
   const winRef = useRef(win);
-  winRef.current = win;
   const cursorRef = useRef(cursor);
-  cursorRef.current = cursor;
 
   /* 回放时仅呈现游标时刻之前发生的告警 */
   const cursorMinute = cursor === null ? null : Math.floor(cursor / 60_000);
@@ -134,7 +132,14 @@ export default function Cockpit() {
   const selected = visible.find((a) => a.id === alertId) ?? sortByUrgency(visible)[0] ?? null;
   const posture = safetyPosture(visible);
   const frozenRef = useRef(frozen);
-  frozenRef.current = frozen;
+  const visibleRef = useRef<AlertItem[]>(visible);
+
+  useEffect(() => {
+    winRef.current = win;
+    cursorRef.current = cursor;
+    frozenRef.current = frozen;
+    visibleRef.current = visible;
+  });
 
   useEffect(() => {
     if (ready) engineRef.current?.setZones(zones);
@@ -156,7 +161,6 @@ export default function Cockpit() {
   /* ---------------------------- 引擎初始化 ---------------------------- */
   useEffect(() => {
     let cancelled = false;
-    setError(null);
     Promise.all([loadCesium(), import("./engine/engine")])
       .then(([, mod]) => {
         if (cancelled || !viewportRef.current) return;
@@ -221,8 +225,6 @@ export default function Cockpit() {
 
   /* 仅当告警集合或状态变化时重建三维信标 */
   const signature = visible.map((a) => `${a.id}${a.status}${a.risk}`).join("|");
-  const visibleRef = useRef<AlertItem[]>(visible);
-  visibleRef.current = visible;
   useEffect(() => {
     if (!ready) return;
     /* 列表筛选同步到三维：不匹配项退为低干扰标识，而非消失 */
@@ -393,11 +395,14 @@ export default function Cockpit() {
   }, [home, togglePlay, toggleFullscreen, applyPreset]);
 
   useEffect(() => {
-    if (!showPerf) return setPerf(null);
+    if (!showPerf) return;
     const read = () => setPerf(engineRef.current?.metrics() ?? null);
-    read();
-    const id = setInterval(read, 1000);
-    return () => clearInterval(id);
+    const first = window.setTimeout(read, 0);
+    const id = window.setInterval(read, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
   }, [showPerf]);
 
   useEffect(() => {
@@ -453,7 +458,7 @@ export default function Cockpit() {
         <div className="ck-boot">
           <b>三维场景暂不可用</b>
           <span>{error}</span>
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>重新加载</button>
+          <button type="button" onClick={() => { setError(null); setAttempt((n) => n + 1); }}>重新加载</button>
         </div>
       )}
 
@@ -603,7 +608,7 @@ export default function Cockpit() {
               onLibrary={() => setLibrary(cardAsset)}
             />
           )}
-          {perf && (
+          {showPerf && perf && (
             <div className="ck-perf" role="status">
               {perf.fps} FPS · 模型 {perf.models}{perf.pending ? ` (+${perf.pending})` : ""} · 场景就绪 {perf.readyS ? `${perf.readyS.toFixed(1)} s` : "…"}
               {perf.heapMb !== null && ` · JS 内存 ${perf.heapMb} MB`}

@@ -24,7 +24,7 @@ export function GeoMap({ shapes, focus, height = 320, onDraw, className, zoom = 
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 600, h: 320 });
   const [z, setZ] = useState(zoom);
-  const [center, setCenter] = useState<LL>(focus ?? HOME);
+  const [pan, setPan] = useState<{ center: LL; from: LL } | null>(null);
   const [base, setBase] = useState<"satellite" | "plan">("satellite");
   const [failed, setFailed] = useState(false);
   const drag = useRef<{ x: number; y: number; c: [number, number]; moved: boolean } | null>(null);
@@ -36,9 +36,14 @@ export function GeoMap({ shapes, focus, height = 320, onDraw, className, zoom = 
     return () => ro.disconnect();
   }, []);
   const [fx, fy] = focus ?? [0, 0];
-  useEffect(() => {
-    if (fx) setCenter([fx, fy]);
-  }, [fx, fy]);
+  // 外部 focus 改变时回到目标点；用户拖拽期间保持手动平移位置
+  const center: LL = pan && pan.from[0] === fx && pan.from[1] === fy ? pan.center : fx ? [fx, fy] : HOME;
+  const setCenter = (next: LL | ((prev: LL) => LL)) => {
+    setPan((prev) => {
+      const cur: LL = prev && prev.from[0] === fx && prev.from[1] === fy ? prev.center : fx ? [fx, fy] : HOME;
+      return { center: typeof next === "function" ? next(cur) : next, from: [fx, fy] };
+    });
+  };
 
   const c = project(center, z);
   const origin: [number, number] = [c[0] - size.w / 2, c[1] - size.h / 2];

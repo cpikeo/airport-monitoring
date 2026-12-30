@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Check, Ban, Plus } from "lucide-react";
+import { Check, Ban } from "lucide-react";
 import { ListPage } from "../components/ListPage";
 import { FormDialog, MiniTable, type DialogSpec } from "../components/forms";
-import { AlertTile, DateTime, Mono, RiskTag, StatusTag, TwoLine } from "../components/cells";
-import { Button, Desc, SectionTitle, Tag } from "../components/ui";
+import { DateTime, Mono, RiskTag, StatusTag, Timeline, TwoLine } from "../components/cells";
+import { Button, Desc, SectionTitle, Steps, Tag } from "../components/ui";
 import { Replay } from "../components/Replay";
 import { alertTrack } from "../lib/track";
 import { useApp } from "../store";
@@ -34,7 +34,42 @@ const duration = (a: AlertItem) => {
   return `${Math.max(0, Math.round((Date.parse(a.handledAt.replace(" ", "T")) - Date.parse(a.time.replace(" ", "T"))) / 60000))} 分钟`;
 };
 
-function Detail({ a }: { a: AlertItem }) {
+function FlowSteps({ a }: { a: AlertItem }) {
+  const ds = dealState(a);
+  if (ds === "误报") {
+    return (
+      <Steps
+        items={[
+          { title: "告警触发", desc: a.time.slice(5, 16), status: "done" },
+          { title: "核实为误报", desc: a.falseReason || "已核实", status: "done" },
+          { title: "闭环归档", desc: a.handledAt ? a.handledAt.slice(5, 16) : "已完成", status: "done" },
+        ]}
+      />
+    );
+  }
+  const confirmed = ["已确认", "处置中", "已关闭"].includes(a.status);
+  const dispatched = ["处置中", "已关闭"].includes(a.status);
+  return (
+    <Steps
+      items={[
+        { title: "告警触发", desc: a.time.slice(5, 16), status: "done" },
+        { title: "核实确认", desc: confirmed ? (a.history?.find((h) => h.text.includes("已确认"))?.at ?? "已确认") : a.status, status: confirmed ? "done" : "current" },
+        { title: "派单处置", desc: dispatched ? (a.owner !== "未分配" ? a.owner : "处置中") : confirmed ? "待派单" : undefined, status: dispatched ? "done" : confirmed ? "current" : "todo" },
+        { title: "闭环处置", desc: a.status === "已关闭" ? (a.handledAt ? a.handledAt.slice(5, 16) : "已闭环") : a.status === "处置中" ? "处置进行中" : undefined, status: a.status === "已关闭" ? "done" : a.status === "处置中" ? "current" : "todo" },
+      ]}
+    />
+  );
+}
+
+function nextStepHint(a: AlertItem): string {
+  if (dealState(a) === "误报") return `该告警已作为误报闭环（原因：${a.falseReason ?? "—"}），处置记录已归档不可修改。`;
+  if (a.status === "已关闭") return `该告警已于 ${a.handledAt ?? "—"} 由 ${a.handledBy ?? "—"} 闭环，不可再次处置。`;
+  if (a.status === "待核实" || a.status === "待复核") return `当前处于「${a.status}」：请先点击底部「核实确认」确认告警真实性，核实后可派单处置或直接标记已处置。`;
+  if (a.status === "已确认") return "当前已核实确认：请点击底部「派单处置」进入现场处置流程，完成后标记已处置。";
+  return `当前处置中（负责人：${a.owner}）：完成现场核查后点击底部「标记已处置」闭环归档；确认为非真实入侵时可标记误报。`;
+}
+
+function ArchiveInfo({ a }: { a: AlertItem }) {
   const { data } = useApp();
   const track = alertTrack(a);
   const vehicle = data.vehicles.find((v) => a.target.includes(v.callSign));
@@ -45,7 +80,7 @@ function Detail({ a }: { a: AlertItem }) {
       <SectionTitle>告警基础信息</SectionTitle>
       <Desc items={[
         { label: "告警类型", value: `${alertClass(a)} · ${ALERT_TYPE_LABEL[a.type] ?? a.type}` }, { label: "触发规则", value: a.rule ?? "—" },
-        { label: "最高风险等级", value: alertLevel(a) }, { label: "处理状态", value: <StatusTag s={dealState(a)} /> },
+        { label: "最高风险等级", value: <RiskTag risk={a.risk} /> }, { label: "处理状态", value: <StatusTag s={dealState(a)} /> },
         { label: "告警来源", value: `${a.source} · ${a.sourceCode} · SIMULATED` }, { label: "侵入区域", value: a.area },
       ]} />
       <SectionTitle>目标信息</SectionTitle>
@@ -61,30 +96,52 @@ function Detail({ a }: { a: AlertItem }) {
         { label: "告警位置", value: <Mono>{track[16].lon.toFixed(5)}, {track[16].lat.toFixed(5)}</Mono> }, { label: "定位质量 / 偏离距离", value: <>PROVISIONAL · {miss}</> },
         { label: "概述", value: a.desc, span: 2 },
       ]} />
-      <SectionTitle>告警地图与轨迹回放</SectionTitle>
-      <Replay points={track} air={a.kind === "air"} marks />
+    </>
+  );
+}
+
+function Overview({ a }: { a: AlertItem }) {
+  const track = alertTrack(a);
+  const events = [...alertTimeline(a), ...(a.history ?? []).map((h) => ({ time: h.at, text: h.text, by: h.by }))]
+    .filter((x, i, arr) => arr.findIndex((y) => y.time === x.time && y.text === x.text) === i)
+    .sort((x, y) => x.time.localeCompare(y.time));
+  return (
+    <>
+      <div className="rounded-md border border-line bg-paper-2/50 p-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <RiskTag risk={a.risk} />
+            <StatusTag s={dealState(a)} />
+            {a.closed ? null : <Tag tone="info">流程：{a.status}</Tag>}
+          </div>
+          <span className="num text-xs text-ink-500">{duration(a)}</span>
+        </div>
+        <FlowSteps a={a} />
+      </div>
+      <div className="mt-3 rounded-md border border-line bg-white px-3.5 py-2.5 text-xs leading-5 text-ink-700">{nextStepHint(a)}</div>
+
+      <SectionTitle>处置时间线</SectionTitle>
+      <Timeline items={events} />
+
       <SectionTitle>风险变化记录</SectionTitle>
       <MiniTable head={["时间", "风险等级", "说明"]} rows={[[track[0].time, "—", "目标进入监测范围"], [a.time, alertLevel(a), "触发告警规则"], ...(a.risk === "high" ? [[track[24].time, "严重", "进入跑道管控范围，风险升级（模拟）"]] : [])]} />
-      <SectionTitle>处置信息与操作日志</SectionTitle>
-      <Desc items={[{ label: "处理人员", value: a.handledBy ?? a.owner }, { label: "处理时间", value: a.handledAt ?? "—" }, { label: "误报原因", value: a.falseReason ?? "—" }, { label: "处置说明", value: a.note ?? "—" }]} />
-      <div className="mt-2" />
-      <MiniTable head={["时间", "事件", "操作人"]} rows={(a.history?.length ? [...alertTimeline(a).slice(0, 2), ...a.history.map((h) => ({ time: h.at, text: h.text, by: h.by }))] : alertTimeline(a)).map((x) => [x.time, x.text, x.by])} />
     </>
   );
 }
 
 export default function Alerts() {
-  const { data, op, has, focusAlert, openAlert } = useApp();
+  const { data, op, has, focusAlert, openAlert, refresh, toast } = useApp();
   const [dlg, setDlg] = useState<DialogSpec | null>(null);
   const act = has("security-operator");
+
   const report = () =>
     setDlg({
       title: "人工上报告警",
-      initial: { type: "person", risk: "mid" },
+      initial: { type: "person", risk: "mid", rule: RULES[0] },
       fields: [
         { key: "type", label: "目标类型", type: "select", options: ["person", "vehicle", "bird", "drone", "fod", "fence", "anomaly"].map((v) => ({ value: v, label: ALERT_TYPE_LABEL[v] })), required: true },
         { key: "risk", label: "风险等级", type: "select", options: [{ value: "high", label: "严重" }, { value: "mid", label: "一般" }], required: true },
-        { key: "rule", label: "触发规则", type: "select", options: RULES },
+        { key: "rule", label: "触发规则", type: "select", options: RULES, required: true },
         { key: "title", label: "标题", required: true },
         { key: "target", label: "目标编号/名称", required: true },
         { key: "area", label: "侵入区域", required: true },
@@ -95,6 +152,7 @@ export default function Alerts() {
   return (
     <>
       <ListPage<AlertItem>
+        ariaLabel="告警管理列表"
         data={data.alerts}
         rowKey={(a) => a.id}
         focusKey={focusAlert}
@@ -103,6 +161,7 @@ export default function Alerts() {
         searchText={(a) => `${a.id} ${a.target} ${a.area} ${a.title}`}
         addLabel={act ? "人工上报" : undefined}
         onAdd={report}
+        onRefresh={async () => { await refresh(true); toast("已刷新告警列表"); }}
         extraTabs={[{ key: "timeout", label: "跑道占用超时", render: () => <TimeoutHistory /> }]}
         tabs={[
           { key: "all", label: "全部", match: () => true },
@@ -117,16 +176,16 @@ export default function Alerts() {
           { kind: "date", key: "time", label: "告警时间", get: (a) => a.time },
         ]}
         columns={[
-          { key: "type", title: "告警类型", width: 210, grow: true, locked: true, card: "title", render: (a) => <div className="flex items-center gap-3"><AlertTile type={a.type} /><TwoLine title={a.title} sub={alertClass(a)} /></div> },
-          { key: "target", title: "目标编号", width: 130, render: (a) => <span className="block truncate">{a.target}</span> },
-          { key: "risk", title: "风险等级", width: 80, render: (a) => <RiskTag risk={a.risk} /> },
-          { key: "rule", title: "触发规则", width: 140, render: (a) => a.rule ?? "—" },
+          { key: "type", title: "告警标题 / 类型", width: 210, grow: true, locked: true, card: "title", render: (a) => <TwoLine title={a.title} sub={alertClass(a)} /> },
+          { key: "target", title: "目标编号", width: 128, render: (a) => <span className="block truncate" title={a.target}>{a.target}</span> },
+          { key: "risk", title: "风险等级", width: 88, render: (a) => <RiskTag risk={a.risk} /> },
+          { key: "rule", title: "触发规则", width: 140, optional: true, render: (a) => <span className="block truncate" title={a.rule}>{a.rule ?? "—"}</span> },
           { key: "area", title: "侵入区域", width: 170, render: (a) => <span className="block truncate" title={a.area}>{a.area}</span> },
-          { key: "time", title: "告警时间", width: 160, sort: (a, b) => a.time.localeCompare(b.time), render: (a) => <DateTime v={a.time} /> },
-          { key: "src", title: "告警来源", width: 130, optional: true, render: (a) => a.source },
-          { key: "st", title: "处理状态", width: 130, card: "badge", render: (a) => <div className="flex items-center gap-1.5"><StatusTag s={dealState(a)} />{dealState(a) === "未处置" && <span className="text-[11px] text-ink-500">{a.status}</span>}</div> },
-          { key: "by", title: "处理人员", width: 90, render: (a) => a.handledBy ?? (a.owner === "未分配" ? "—" : a.owner) },
-          { key: "at", title: "处理时间", width: 160, render: (a) => <DateTime v={a.handledAt ?? "—"} /> },
+          { key: "time", title: "告警时间", width: 156, sort: (a, b) => a.time.localeCompare(b.time), render: (a) => <DateTime v={a.time} /> },
+          { key: "src", title: "告警来源", width: 128, optional: true, render: (a) => a.source },
+          { key: "st", title: "处理状态", width: 128, card: "badge", render: (a) => <div><StatusTag s={dealState(a)} />{dealState(a) === "未处置" && <span className="mt-1 block truncate text-[11px] leading-4 text-ink-500" title={a.status}>{a.status}</span>}</div> },
+          { key: "by", title: "处理人员", width: 96, optional: true, render: (a) => a.handledBy ?? (a.owner === "未分配" ? "—" : a.owner) },
+          { key: "at", title: "处理时间", width: 156, optional: true, render: (a) => <DateTime v={a.handledAt ?? "—"} /> },
         ]}
         rowActions={(a) => [
           { key: "ok", icon: Check, label: "标记已处置", disabled: !act || a.closed, reason: a.closed ? "已闭环" : "需告警处置权限", onClick: () => setDlg(disposeDialog(a, op, false)) },
@@ -134,12 +193,35 @@ export default function Alerts() {
         ]}
         renderDetail={(a, close) => ({
           title: a.title,
-          subtitle: <span className="num">{a.id}</span>,
+          subtitle: <span className="num">{a.id} · {alertClass(a)}</span>,
           width: 780,
-          body: <Detail a={a} />,
+          body: null,
+          tabs: [
+            { key: "flow", label: "处理概览", body: <Overview a={a} /> },
+            { key: "archive", label: "告警档案", body: <ArchiveInfo a={a} /> },
+            {
+              key: "map",
+              label: "地图与处置记录",
+              body: (
+                <>
+                  <SectionTitle>告警地图与轨迹回放</SectionTitle>
+                  <Replay points={alertTrack(a)} air={a.kind === "air"} marks />
+                  <SectionTitle>处置信息</SectionTitle>
+                  <Desc items={[{ label: "处理人员", value: a.handledBy ?? a.owner }, { label: "处理时间", value: a.handledAt ?? "—" }, { label: "误报原因", value: a.falseReason ?? "—" }, { label: "处置说明", value: a.note ?? "—" }]} />
+                </>
+              ),
+            },
+          ],
           footer: act && !a.closed ? (
             <>
-              {a.status !== "处置中" && <Button icon={Plus} onClick={() => void op("alert.update", { id: a.id, status: a.status === "已确认" ? "处置中" : "已确认" }, "状态已更新")}>{a.status === "已确认" ? "派单处置" : "核实确认"}</Button>}
+              {a.status !== "处置中" && (
+                <Button
+                  icon={Check}
+                  onClick={() => void op("alert.update", { id: a.id, status: a.status === "已确认" ? "处置中" : "已确认" }, "状态已更新")}
+                >
+                  {a.status === "已确认" ? "派单处置" : "核实确认"}
+                </Button>
+              )}
               <Button onClick={() => { close(); setDlg(disposeDialog(a, op, true)); }}>标记误报</Button>
               <Button variant="primary" onClick={() => { close(); setDlg(disposeDialog(a, op, false)); }}>标记已处置</Button>
             </>

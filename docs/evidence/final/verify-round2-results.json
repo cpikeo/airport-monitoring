@@ -1,0 +1,12 @@
+{
+  "passed": 2,
+  "failed": 2,
+  "pass": [
+    "batch cross-page hint + Modal affected list preview; cancel keeps server unchanged",
+    "/vehicles all 4 detail tabs fields, footer edit modal open/cancel/close, list row review action state"
+  ],
+  "fail": [
+    "RBAC: watch QuickNav hides /users and shows empty search state",
+    "topbar capsule shows 锁定 when runway locked by real workflow, then demo.reset restores 空闲"
+  ]
+}

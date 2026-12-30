@@ -19,6 +19,7 @@ export default function Portal() {
       <header className="flex h-14 items-center justify-between bg-navy-900 px-5 text-white">
         <div className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-md bg-white text-navy-900"><Icon icon={Radar} /></span><span className="text-sm font-semibold">保山机场 5G-A 防侵入监测平台</span></div>
         <div className="flex items-center gap-3 text-xs">
+          <span className="hidden rounded-sm border border-warn-dot/40 px-1.5 py-0.5 text-[10px] text-amber-200 md:inline-block">SIMULATED</span>
           <span className="num hidden text-navy-200 sm:block">{fmtNow}</span>
           <span className="hidden sm:block">{me?.name}</span>
           <Popover trigger={(_, toggle) => <IconButton icon={Bell} label="系统通知" onClick={toggle} className="!text-white" />}>
@@ -32,13 +33,23 @@ export default function Portal() {
           <Button size="sm" icon={LogOut} onClick={() => void logout()}>退出登录</Button>
         </div>
       </header>
-      <main className="mx-auto max-w-[1600px] space-y-6 p-5 lg:p-8">
+      <main className="w-full space-y-6 px-5 py-6 lg:px-10 lg:py-8">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-white px-5 py-4">
+          <div className="flex items-center gap-4">
+            <span className={`size-2.5 rounded-full ${board.lock ? "bg-warn-dot" : "bg-ok-dot"}`} />
+            <div>
+              <div className="text-xs text-ink-500">跑道 01/19 当前状态</div>
+              <div className="mt-0.5 text-sm font-semibold text-ink-900">{board.lock ? `锁定中 · ${board.lock.unit || "场务巡检"} · ${board.lock.reason || "作业"}` : "空闲 · 无锁定业务"}</div>
+            </div>
+          </div>
+          <span className="num text-xs text-ink-500">{me?.account} · 权限由服务端统一校验</span>
+        </section>
         <section className="grid gap-4 md:grid-cols-3">
           {systems.map((s) => (
-            <button key={s.to} type="button" disabled={!s.ok} onClick={() => navigate(s.to)} className="group flex items-center gap-4 rounded-lg border border-line bg-white p-5 text-left transition-colors hover:border-brand-500 disabled:cursor-not-allowed disabled:opacity-50">
-              <span className="grid size-12 place-items-center rounded-md bg-navy-900 text-white"><Icon icon={s.icon} size="lg" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-ink-900">{s.title}</span><span className="block text-xs text-ink-500">{s.ok ? s.desc : "当前账号无访问权限"}</span></span>
-              <Icon icon={ArrowRight} className="text-ink-300 group-hover:text-brand-600" />
+            <button key={s.to} type="button" disabled={!s.ok} onClick={() => navigate(s.to)} className="group flex items-center gap-4 rounded-lg border border-line bg-white p-5 text-left transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:bg-wash disabled:opacity-60">
+              <span className={`grid size-12 shrink-0 place-items-center rounded-md ${s.ok ? "bg-navy-900 text-white" : "bg-line text-ink-500"}`}><Icon icon={s.icon} size="lg" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-ink-900">{s.title}</span><span className="mt-1 block text-xs text-ink-500">{s.ok ? s.desc : "当前账号无访问权限"}</span></span>
+              <Icon icon={ArrowRight} className="text-ink-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-600" />
             </button>
           ))}
         </section>

@@ -1,0 +1,527 @@
+[
+  {
+    "name": "matrix home 1920x1080 ov=0 mainW=1704 headerAct=0",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工作台首页\",\"crumb\":true,\"headerActions\":0,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":2}"
+  },
+  {
+    "name": "matrix runway 1920x1080 ov=0 mainW=1704 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"跑道进出管理\",\"crumb\":true,\"headerActions\":2,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix patrol 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"场务巡检管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix alerts 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"告警管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix badges 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工牌管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix terminals 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车载终端管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":7}"
+  },
+  {
+    "name": "matrix vehicles 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车辆管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix auth-plans 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"授权方案管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix personnel 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"人员管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix users 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"用户管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix departments 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"部门管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix roles 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"角色管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix permissions 1920x1080 ov=0 mainW=1704 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"权限管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix logs 1920x1080 ov=0 mainW=1704 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"系统日志\",\"crumb\":true,\"headerActions\":2,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix holidays 1920x1080 ov=0 mainW=1704 headerAct=6",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"年度节假日\",\"crumb\":true,\"headerActions\":6,\"mainW\":1704,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix home 1440x900 ov=0 mainW=1224 headerAct=0",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工作台首页\",\"crumb\":true,\"headerActions\":0,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":2}"
+  },
+  {
+    "name": "matrix runway 1440x900 ov=0 mainW=1224 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"跑道进出管理\",\"crumb\":true,\"headerActions\":2,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix patrol 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"场务巡检管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix alerts 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"告警管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix badges 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工牌管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix terminals 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车载终端管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":7}"
+  },
+  {
+    "name": "matrix vehicles 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车辆管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix auth-plans 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"授权方案管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix personnel 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"人员管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix users 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"用户管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix departments 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"部门管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix roles 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"角色管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix permissions 1440x900 ov=0 mainW=1224 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"权限管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix logs 1440x900 ov=0 mainW=1224 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"系统日志\",\"crumb\":true,\"headerActions\":2,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix holidays 1440x900 ov=0 mainW=1224 headerAct=6",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"年度节假日\",\"crumb\":true,\"headerActions\":6,\"mainW\":1224,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix home 1366x768 ov=0 mainW=1150 headerAct=0",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工作台首页\",\"crumb\":true,\"headerActions\":0,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":2}"
+  },
+  {
+    "name": "matrix runway 1366x768 ov=0 mainW=1150 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"跑道进出管理\",\"crumb\":true,\"headerActions\":2,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix patrol 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"场务巡检管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix alerts 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"告警管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix badges 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工牌管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix terminals 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车载终端管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":7}"
+  },
+  {
+    "name": "matrix vehicles 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车辆管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix auth-plans 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"授权方案管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix personnel 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"人员管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix users 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"用户管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix departments 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"部门管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix roles 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"角色管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix permissions 1366x768 ov=0 mainW=1150 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"权限管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix logs 1366x768 ov=0 mainW=1150 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"系统日志\",\"crumb\":true,\"headerActions\":2,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix holidays 1366x768 ov=0 mainW=1150 headerAct=6",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"年度节假日\",\"crumb\":true,\"headerActions\":6,\"mainW\":1150,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix home 1024x768 ov=0 mainW=808 headerAct=0",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工作台首页\",\"crumb\":true,\"headerActions\":0,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":2}"
+  },
+  {
+    "name": "matrix runway 1024x768 ov=0 mainW=808 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"跑道进出管理\",\"crumb\":true,\"headerActions\":2,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix patrol 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"场务巡检管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix alerts 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"告警管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix badges 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工牌管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix terminals 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车载终端管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":7}"
+  },
+  {
+    "name": "matrix vehicles 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车辆管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix auth-plans 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"授权方案管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix personnel 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"人员管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix users 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"用户管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix departments 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"部门管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix roles 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"角色管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix permissions 1024x768 ov=0 mainW=808 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"权限管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix logs 1024x768 ov=0 mainW=808 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"系统日志\",\"crumb\":true,\"headerActions\":2,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix holidays 1024x768 ov=0 mainW=808 headerAct=6",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"年度节假日\",\"crumb\":true,\"headerActions\":6,\"mainW\":808,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix home 768x1024 ov=0 mainW=768 headerAct=0",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工作台首页\",\"crumb\":true,\"headerActions\":0,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":2}"
+  },
+  {
+    "name": "matrix runway 768x1024 ov=0 mainW=768 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"跑道进出管理\",\"crumb\":true,\"headerActions\":2,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix patrol 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"场务巡检管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix alerts 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"告警管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix badges 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工牌管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":11}"
+  },
+  {
+    "name": "matrix terminals 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车载终端管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":7}"
+  },
+  {
+    "name": "matrix vehicles 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车辆管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix auth-plans 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"授权方案管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix personnel 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"人员管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix users 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"用户管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix departments 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"部门管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix roles 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"角色管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix permissions 768x1024 ov=0 mainW=768 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"权限管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix logs 768x1024 ov=0 mainW=768 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"系统日志\",\"crumb\":true,\"headerActions\":2,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix holidays 768x1024 ov=0 mainW=768 headerAct=6",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"年度节假日\",\"crumb\":true,\"headerActions\":6,\"mainW\":768,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix home 390x844 ov=0 mainW=390 headerAct=0",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工作台首页\",\"crumb\":true,\"headerActions\":0,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":2}"
+  },
+  {
+    "name": "matrix runway 390x844 ov=0 mainW=390 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"跑道进出管理\",\"crumb\":true,\"headerActions\":2,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix patrol 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"场务巡检管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix alerts 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"告警管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":10}"
+  },
+  {
+    "name": "matrix badges 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"工牌管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":10}"
+  },
+  {
+    "name": "matrix terminals 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车载终端管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":6}"
+  },
+  {
+    "name": "matrix vehicles 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"车辆管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix auth-plans 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"授权方案管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix personnel 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"人员管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix users 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"用户管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix departments 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"部门管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix roles 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"角色管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix permissions 390x844 ov=0 mainW=390 headerAct=1",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"权限管理\",\"crumb\":true,\"headerActions\":1,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix logs 390x844 ov=0 mainW=390 headerAct=2",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"系统日志\",\"crumb\":true,\"headerActions\":2,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "matrix holidays 390x844 ov=0 mainW=390 headerAct=6",
+    "status": "PASS",
+    "info": "{\"pageOv\":0,\"h1\":\"年度节假日\",\"crumb\":true,\"headerActions\":6,\"mainW\":390,\"overflowTables\":0,\"transparentSticky\":0,\"tinyButtons\":0}"
+  },
+  {
+    "name": "portal 1920x1080 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "portal 1024x768 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "portal 390x844 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "mobile 390x844 layout & bottom nav",
+    "status": "PASS",
+    "info": "{\"ov\":0,\"hasNav\":true,\"navBottom\":844}"
+  },
+  {
+    "name": "mobile 360x800 layout & bottom nav",
+    "status": "PASS",
+    "info": "{\"ov\":0,\"hasNav\":true,\"navBottom\":800}"
+  },
+  {
+    "name": "login 1920x1080 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "login 1440x900 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "login 1366x768 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "login 1024x768 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "login 768x1024 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "login 390x844 no overflow ov=0",
+    "status": "PASS",
+    "info": 0
+  },
+  {
+    "name": "admin 15 routes zero pageerror",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "admin 15 routes zero unexpected console errors",
+    "status": "PASS",
+    "info": ""
+  },
+  {
+    "name": "cockpit 1920x1080 loaded with queue and canvas",
+    "status": "PASS",
+    "info": "{\"ov\":0,\"queueCount\":4,\"canvas\":true}"
+  },
+  {
+    "name": "cockpit zero pageerror",
+    "status": "PASS",
+    "info": ""
+  }
+]

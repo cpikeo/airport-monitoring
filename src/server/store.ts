@@ -10,7 +10,7 @@ export const KEY_OF: Record<string, string> = {
 const keyOf = (c: string, row: Record<string, unknown>) => String(row[KEY_OF[c] ?? "id"]);
 type Row = { collection: string; key: string; data: unknown; seq: number };
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-export type State = Record<string, any[]>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type State = Record<string, any[]>;
 
 const NAMES = ["alerts", "persons", "badges", "terminals", "vehicles", "reviews", "grants", "bindings", "plans", "users", "roles", "depts", "logs", "loginLogs", "holidays", "holidayVersions", "jobs", "creds", "sessions", "otps", "keys", "meta"];
 

@@ -21,7 +21,8 @@ interface AppState {
   has: (...rights: string[]) => boolean;
   /** 服务端业务操作：成功返回结果（或 true），失败提示并返回 false */
   op: <T = unknown>(name: string, args: unknown, okMsg?: string) => Promise<T | true | false>;
-  refresh: () => Promise<void>;
+  refresh: (manual?: boolean) => Promise<void>;
+  refreshing: boolean;
   logout: () => Promise<void>;
   offline: boolean;
   alerts: AlertItem[];
@@ -50,6 +51,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const pathname = useHashPath();
   const [snap, setSnap] = useState<Snapshot | null | undefined>(undefined);
   const [offline, setOffline] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [focusAlert, setFocus] = useState<string | null>(null);
   const [toasts, setToasts] = useState<{ id: number; msg: string; tone: ToastTone }[]>([]);
   const [now, setNow] = useState(() => new Date());
@@ -57,8 +59,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const tag = useRef("");
   const seq = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (manual = false) => {
     const mine = ++seq.current;
+    if (manual) setRefreshing(true);
     try {
       const res = await fetch(`/api/state?tag=${encodeURIComponent(tag.current)}`, { cache: "no-store" });
       if (mine !== seq.current) return; // 丢弃过期响应
@@ -79,14 +82,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       setOffline(true);
       setSnap((s) => (s === undefined ? null : s));
+    } finally {
+      if (manual) setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    void refresh();
+    const initial = setTimeout(() => void refresh(), 0);
     const poll = setInterval(() => !document.hidden && void refresh(), 3000);
     const clock = setInterval(() => setNow(new Date(Date.now() + skew.current)), 1000);
     return () => {
+      clearTimeout(initial);
       clearInterval(poll);
       clearInterval(clock);
     };
@@ -145,6 +151,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       has: (...r) => r.some((x) => snap?.me.rights.includes(x)),
       op,
       refresh,
+      refreshing,
       logout,
       offline,
       alerts: data.alerts,
@@ -156,20 +163,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       now,
       fmtNow: fmtDate(now),
     }),
-    [pathname, navigate, snap, data, op, refresh, logout, offline, updateAlert, focusAlert, toast, now],
+    [pathname, navigate, snap, data, op, refresh, refreshing, logout, offline, updateAlert, focusAlert, toast, now],
   );
 
   return (
     <Ctx.Provider value={value}>
       {children}
       {offline && (
-        <div role="alert" className="fixed inset-x-0 top-0 z-[80] bg-[#8a5a12] px-4 py-1.5 text-center text-xs text-white">
-          OFFLINE · 业务服务连接中断，当前显示 STALE 数据，写操作暂不可用
+        <div role="alert" className="fixed inset-x-0 top-0 z-[80] bg-[#82540f] px-4 py-2 text-center text-xs font-medium text-white shadow-sm">
+          OFFLINE · 业务服务连接中断，当前展示 STALE 缓存数据，请勿据此执行现场判断
         </div>
       )}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[90] flex flex-col items-center gap-2 px-4">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-[90] flex flex-col items-center gap-2 px-4 sm:bottom-8">
         {toasts.map((t) => (
-          <div key={t.id} className="anim-toast pointer-events-auto flex items-center gap-2 rounded-md bg-navy-900 px-3.5 py-2.5 text-[13px] text-white shadow-pop">
+          <div key={t.id} className="anim-toast pointer-events-auto flex max-w-md items-center gap-2 rounded-md bg-navy-900 px-4 py-2.5 text-[13px] text-white shadow-pop">
             <Icon icon={t.tone === "ok" ? CircleCheck : t.tone === "danger" ? CircleAlert : Info} size="md" className={cn(t.tone === "ok" && "text-[#7fc4a0]", t.tone === "danger" && "text-[#ef9a90]", t.tone === "info" && "text-navy-200")} />
             {t.msg}
           </div>
